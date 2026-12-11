@@ -5,16 +5,37 @@
 | Path under `frontend/public/` | Source and use |
 | --- | --- |
 | `brand/sportclubx-horizontal.svg`, `brand/sportclubx-on-dark.svg`, `brand/sportclubx-symbol.svg`, `favicon.svg` | Original hand-authored vector identity. See [Design](DESIGN.md) for geometry and minimum sizes. |
-| `images/backgrounds/track-hero.jpg` | Original generated track-sprint editorial poster for public and account surfaces. |
+| `images/backgrounds/track-hero.jpg` | Original generated track-sprint editorial artwork. The desktop and mobile WebP derivatives are the lead frames and fallbacks for the homepage and account media. |
 | `images/sports/tennis.jpg`, `images/sports/basketball.jpg`, `images/sports/football.jpg` | Original generated sport catalogue imagery. |
 | `images/facilities/club-courts.jpg`, `images/coaches/training.jpg` | Original generated facilities and coaching editorial imagery. |
 | `fonts/plus-jakarta-sans.woff2`, `fonts/barlow-condensed-700.woff2`, `fonts/barlow-condensed-800.woff2` | Latin WOFF2 subsets from Google Fonts. Each family has its SIL Open Font License in the same directory. |
 
 The six photographs were generated with the built-in ImageGen tool and encoded to JPEG at bounded widths for the site. They depict illustrative people and places. The club should approve final media before publication. [Plus Jakarta Sans license](https://github.com/google/fonts/blob/main/ofl/plusjakartasans/OFL.txt) · [Barlow Condensed license](https://github.com/google/fonts/blob/main/ofl/barlowcondensed/OFL.txt)
 
-## Adding approved footage
+## Licensed live-action footage
 
-There is no approved sports footage in the workspace. To add an approved clip, place it under `frontend/public/videos/`. Pass a local ordered source list to the video background in the homepage template, using `[{src: 'videos/club-track.webm', type: 'video/webm'}, {src: 'videos/club-track.mp4', type: 'video/mp4'}]`. Retain the poster and overlay. Recommended starting masters are a short 6–10 second loop, 16:9 safe crop, VP9 WebM and H.264 MP4, no audio track, and 720p/1080p variants sized to an agreed delivery budget. Verify the crop at 320 px and desktop. Use `[defer]="true"` below the fold. Obtain commercial rights and participant consent before publishing footage. Use captions or a transcript if an asset conveys information through speech or time-based action.
+Retrieved 11 December 2026. Original download files remain in the ignored local preparation cache. Published renditions are original SportClubX edits combining live footage with existing original poster art. The edits include timed dissolves, framing and colour adjustments, and omit the source audio. The tennis shot is mirrored to keep the player in frame across crops. The opening and closing artwork form the loop seam.
+
+| Sport | Original source and credit | License |
+| --- | --- | --- |
+| Tennis | [Tennis serve aerial view](https://mixkit.co/free-stock-video/tennis-serve-aerial-view-879/) · Mixkit | The item is marked for commercial and personal use under the [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree). |
+| Basketball | [A Man Shooting A Basketball With A Jump Shot](https://www.pexels.com/video/a-man-shooting-a-basketball-with-a-jump-shot-5192152/) · Pavel Danilyuk | [Pexels License](https://www.pexels.com/license/) |
+| Football | [A Person Playing with a Soccer Ball](https://www.pexels.com/video/a-person-playing-with-a-soccer-ball-5449935/) · Gustavo Fring | [Pexels License](https://www.pexels.com/license/) |
+
+Both licenses permit editing and commercial website use for this integrated project. Attribution is optional and recorded above. The Pexels terms distinguish new creative works from distributing a source clip by itself or applying only resizing or grading. The Mixkit terms restrict stock redistribution and sale of items without creative alteration. Keep the edits with the SportClubX experience and preserve these terms if transferring any media. The people shown are illustrative participants in stock footage. [Pexels terms](https://www.pexels.com/terms-of-service/) · [Mixkit terms](https://mixkit.co/terms/)
+
+## Media mapping and replacement
+
+The typed registry is [club-media.ts](../frontend/src/app/data-access/media/club-media.ts). It keeps stable sport identifiers, display names, poster paths, photo alternatives, playback descriptions, responsive crops, format choices and source credits together.
+
+| Surface | Configured local rendition family | Loading policy |
+| --- | --- | --- |
+| Homepage | `club-montage` desktop, `club-montage-mobile` at 800 px and below and on short touch viewports | Selects one source. VP9 WebM first, H.264 MP4 on codec or load failure. |
+| Sign-in, signup and recovery | Shared desktop `club-montage`; mobile WebP poster | Desktop video waits until visible. Mobile renders only the poster. |
+| Tennis, basketball and football details | `tennis-practice`, `basketball-practice`, `football-practice` | Each sport card is a photo. The detail dialog loads video only after Play. |
+| Facilities and coaching | Existing original images | Lazy-loaded photographs. |
+
+To replace an asset, put the edited source variants under `frontend/public/videos/` and update the matching registry entry. Keep the renditions silent, publish a matching poster in desktop and mobile crops, and supply licenses and source metadata for any replacement. Keep the composition to one short loop per surface. The component owns loading, reduced-motion preferences, reduced-data preferences where available, and fallback behavior. See [Phase 04A](PHASE_04A.md) for exact sizes.
 
 ## Image generation prompt set
 

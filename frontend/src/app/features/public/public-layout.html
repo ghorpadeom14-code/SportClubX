@@ -3,6 +3,22 @@
     <a routerLink="/" class="brand-link" aria-label="SportClubX home"><scx-brand [onDark]="true" /></a>
     <nav class="desktop-nav" aria-label="Main navigation">
       @for (link of links; track link.href) { <a [href]="link.href">{{ link.label }}</a> }
+      <div class="nav-dropdown" (keydown.escape)="closePortals(true)">
+        <button #portalsTrigger type="button" class="nav-dropdown-trigger" aria-haspopup="menu"
+          [attr.aria-expanded]="portalsOpen()" aria-controls="portals-menu" (click)="togglePortals()">
+          Portals <scx-icon name="chevron" [class.rotated]="portalsOpen()" />
+        </button>
+        @if (portalsOpen()) {
+          <div id="portals-menu" class="nav-dropdown-menu panel" role="menu" aria-label="Portal previews">
+            @for (portal of portalLinks; track portal.route) {
+              <a [routerLink]="portal.route" role="menuitem" (click)="closePortals()">
+                <span>{{ portal.label }}</span>
+                <small>{{ portal.hint }}</small>
+              </a>
+            }
+          </div>
+        }
+      </div>
     </nav>
     <div class="header-actions">
       <scx-theme-control />
@@ -15,9 +31,16 @@
 
 <scx-dialog #menu title="Explore SportClubX" [drawer]="true">
   <nav class="mobile-links" aria-label="Mobile navigation">
+    <p class="mobile-group-label">Club</p>
     @for (link of links; track link.href) { <a [href]="link.href" (click)="menu.close()">{{ link.label }}</a> }
-    <a routerLink="/auth/sign-in" (click)="menu.close()">Log in</a>
-    <a routerLink="/auth/register" class="button button--primary" (click)="menu.close()">Join now <scx-icon name="diagonal" /></a>
+    <p class="mobile-group-label">Portals</p>
+    @for (portal of portalLinks; track portal.route) {
+      <a [routerLink]="portal.route" (click)="menu.close()">{{ portal.label }} <scx-icon name="diagonal" /></a>
+    }
+    <div class="mobile-auth-actions">
+      <a routerLink="/auth/sign-in" class="button button--outline" (click)="menu.close()">Log in</a>
+      <a routerLink="/auth/register" class="button button--primary" (click)="menu.close()">Join now <scx-icon name="diagonal" /></a>
+    </div>
   </nav>
 </scx-dialog>
 

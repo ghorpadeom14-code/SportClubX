@@ -4,9 +4,26 @@
     --motion-duration-standard: 0ms;
   }
   *, *::before, *::after { scroll-behavior: auto !important; }
+  .scx-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .scx-reveal {
+    opacity: 0;
+    transform: translateY(.85rem);
+    transition: opacity var(--motion-duration-standard) var(--motion-ease),
+      transform var(--motion-duration-standard) var(--motion-ease);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .scx-reveal.scx-revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  ::view-transition-old(root) { animation: scx-route-out 150ms var(--motion-ease) both; }
+  ::view-transition-new(root) { animation: scx-route-in 210ms var(--motion-ease) both; }
+
   @supports (animation-timeline: view()) {
     .section-entrance {
       animation: section-entrance linear both;
@@ -15,6 +32,9 @@
     }
   }
 }
+
+@keyframes scx-route-out { to { opacity: 0; } }
+@keyframes scx-route-in { from { opacity: 0; transform: translateY(4px); } }
 
 @keyframes section-entrance {
   from { opacity: .82; transform: translateY(.5rem); }

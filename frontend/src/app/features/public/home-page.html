@@ -1,5 +1,8 @@
 <main id="main-content" tabindex="-1">
-  <scx-video-background class="hero forest-dark" scxSpotlight poster="images/backgrounds/track-hero.jpg" [priority]="true">
+  <scx-video-background class="hero forest-dark" scxSpotlight
+    [poster]="hero.poster" [mobilePoster]="hero.mobilePoster" [sources]="hero.desktop" [mobileSources]="hero.mobile"
+    [desktopPosition]="hero.desktopPosition" [mobilePosition]="hero.mobilePosition" [description]="hero.description"
+    [priority]="true" [suspended]="selectedSport() !== null">
     <section class="container hero-content" aria-labelledby="hero-title">
       <p class="kicker hero-kicker"><span></span> The multi-sport club</p>
       <h1 id="hero-title">Beyond the <span>Game.</span></h1>
@@ -18,30 +21,80 @@
         <p class="kicker">Featured sports</p>
         <h2 class="display-title" id="sports-title">Find your game.</h2>
       </div>
-      <label class="filter">
-        <span>Sport type</span>
-        <select class="control" #sportType [value]="filter()" (change)="filter.set(sportType.value)">
-          @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
-        </select>
-      </label>
+      <div class="catalogue-controls">
+        <label class="filter">
+          <span>Sport type</span>
+          <select class="control" #sportType [value]="filter()" (change)="filter.set(sportType.value)">
+            @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
+          </select>
+        </label>
+        <label class="filter search-filter">
+          <span>Search sports</span>
+          <div class="search-input-wrap">
+            <scx-icon name="search" class="search-icon" />
+            <input class="control" type="search" #sportSearch [value]="searchQuery()"
+              placeholder="Tennis, court, pitch..." (input)="searchQuery.set(sportSearch.value)">
+            @if (searchQuery()) {
+              <button type="button" class="icon-button search-clear" aria-label="Clear sport search" (click)="searchQuery.set('')">
+                <scx-icon name="close" />
+              </button>
+            }
+          </div>
+        </label>
+        <label class="filter">
+          <span>Sort by</span>
+          <select class="control" #sportSort [value]="sortBy()" (change)="sortBy.set($any(sportSort.value))">
+            @for (option of sortOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+          </select>
+        </label>
+      </div>
     </div>
-    <p class="sr-only" role="status">{{ shownSports().length }} sports shown</p>
-    <div class="three-grid">
-      @for (sport of shownSports(); track sport.name) { <scx-sport-card [sport]="sport" (inspect)="showSport($event, sportDialog)" /> }
+
+    <div class="filter-bar">
+      <div class="filter-chips" role="group" aria-label="Quick sport category filter">
+        @for (category of categories; track category) {
+          <button type="button" class="chip" [class.selected]="filter() === category"
+            [attr.aria-pressed]="filter() === category" (click)="filter.set(category)">
+            {{ category }}
+          </button>
+        }
+      </div>
+      <div class="filter-status">
+        <p role="status" class="muted">{{ shownSports().length }} {{ shownSports().length === 1 ? 'sport' : 'sports' }} shown</p>
+        @if (hasActiveFilters()) {
+          <button type="button" class="text-link reset-link" (click)="resetFilters()">Reset filters</button>
+        }
+      </div>
     </div>
+
+    @if (shownSports().length) {
+      <div class="three-grid">
+        @for (sport of shownSports(); track sport.media.id) {
+          <scx-sport-card [sport]="sport" (inspect)="showSport($event, sportDialog, false)" (play)="showSport($event, sportDialog, true)" />
+        }
+      </div>
+    } @else {
+      <scx-preview-state icon="search" title="No matching sports" description="Try clearing your search or switching back to all sports.">
+        <button type="button" class="button button--outline empty-reset" (click)="resetFilters()">Show all sports</button>
+      </scx-preview-state>
+    }
     <p class="preview-note">The sports, spaces, plans and events below illustrate the club experience.</p>
   </section>
 
-  <scx-dialog #sportDialog [title]="selectedSport()?.name ?? 'Sport preview'">
+  <scx-dialog #sportDialog [title]="selectedSport()?.media.name ?? 'Sport preview'" (closed)="selectedSport.set(null); autoPlaySport.set(false)">
     @if (selectedSport(); as sport) {
-      <img class="sport-dialog-image" [src]="sport.image" [alt]="sport.alt" width="760" height="500">
+      <scx-video-background class="sport-dialog-media forest-dark"
+        [poster]="sport.media.poster" [sources]="sport.media.desktop" [mobileSources]="sport.media.mobile"
+        [description]="sport.media.description" [desktopPosition]="sport.media.desktopPosition"
+        [mobilePosition]="sport.media.mobilePosition" [autoplay]="autoPlaySport()" [defer]="true" />
+      <p class="dialog-meta"><scx-icon name="mapPin" /> {{ sport.type }} · {{ sport.surface }}</p>
       <p class="muted">{{ sport.detail }}</p>
       <a href="#coaches" class="text-link" (click)="sportDialog.close()">Explore coaching <scx-icon name="arrow" /></a>
     }
   </scx-dialog>
 
   <section class="purpose forest-dark section" id="purpose" aria-labelledby="purpose-title">
-    <div class="container purpose-grid">
+    <div class="container purpose-grid" scxScrollReveal>
       <div><p class="kicker">Our purpose</p><h2 class="display-title" id="purpose-title">Space for every kind of athlete.</h2></div>
       <div>
         <p>SportClubX brings courts, training and club life together. Start a new sport, get better at the one you love, or make time for a match with friends.</p>
@@ -51,7 +104,7 @@
   </section>
 
   <section class="container section previews" aria-label="Club facilities and coaching">
-    @for (preview of editorialPreviews; track preview.id) { <scx-editorial-card [preview]="preview" /> }
+    @for (preview of editorialPreviews; track preview.id) { <scx-editorial-card [preview]="preview" scxScrollReveal /> }
   </section>
 
   <section class="section plans" id="membership" aria-labelledby="membership-title">
@@ -61,7 +114,9 @@
         <p class="muted section-intro">Preview three proposed tiers. Pricing and benefits will be confirmed by the club.</p>
       </div>
       <div class="three-grid">
-        @for (plan of plans; track plan.name) { <scx-membership-card [plan]="plan" /> }
+        @for (plan of plans; track plan.name; let i = $index) {
+          <scx-membership-card [plan]="plan" scxScrollReveal [revealDelay]="i * 60" />
+        }
       </div>
     </div>
   </section>
@@ -72,13 +127,8 @@
       <p class="muted section-intro">Example formats for future club events. Dates and registration are pending.</p>
     </div>
     <div class="three-grid">
-      @for (event of events; track event.title) {
-        <article class="panel event">
-          <scx-icon name="calendar" />
-          <p class="kicker">{{ event.type }}</p>
-          <h3>{{ event.title }}</h3>
-          <p class="muted">{{ event.description }}</p>
-        </article>
+      @for (event of events; track event.title; let i = $index) {
+        <scx-event-card [event]="event" (register)="notifyEventPreview($event)" scxScrollReveal [revealDelay]="i * 60" />
       }
     </div>
   </section>
@@ -87,7 +137,7 @@
     <div class="container">
       <p class="kicker">Why SportClubX</p>
       <h2 id="why-title" class="display-title">A club that fits your game.</h2>
-      <div class="three-grid why-grid">
+      <div class="three-grid why-grid" scxScrollReveal>
         <div><scx-icon name="court" /><h3>More ways to play</h3><p>Discover different sports and places to practise in one club.</p></div>
         <div><scx-icon name="team" /><h3>Progress together</h3><p>Connect with coaching, fellow players and club events.</p></div>
         <div><scx-icon name="calendar" /><h3>Plan your time</h3><p>Find training, membership and booking information in one place.</p></div>
@@ -95,7 +145,7 @@
     </div>
   </section>
 
-  <section class="container section join" aria-labelledby="join-title">
+  <section class="container section join" aria-labelledby="join-title" scxScrollReveal>
     <div><p class="kicker">Join the club</p><h2 id="join-title" class="display-title">See you out there.</h2></div>
     <a routerLink="/auth/register" class="button button--primary button--large">Preview signup <scx-icon name="diagonal" /></a>
   </section>

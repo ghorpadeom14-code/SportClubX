@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, input, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { authHero } from '../../data-access/media/club-media';
 import { VideoBackground } from '../../shared/motion/video-background';
 import { BrandLogo } from '../../shared/ui/brand-logo';
 import { Dialog } from '../../shared/ui/dialog';
@@ -30,6 +31,7 @@ const copyByMode = {
 })
 export class AuthPage {
   readonly authMode = input<AuthMode>('sign-in');
+  protected readonly hero = authHero;
   protected readonly copy = computed(() => copyByMode[this.authMode()]);
   protected readonly reveal = signal(false);
   protected readonly notice = signal('');

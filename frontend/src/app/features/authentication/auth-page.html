@@ -1,5 +1,7 @@
 <div class="auth-layout">
-  <scx-video-background class="visual forest-dark" poster="images/backgrounds/track-hero.jpg">
+  <scx-video-background class="visual forest-dark"
+    [poster]="hero.poster" [mobilePoster]="hero.mobilePoster" [sources]="hero.desktop" [mobileSources]="hero.mobile"
+    [desktopPosition]="hero.desktopPosition" [mobilePosition]="hero.mobilePosition" [description]="hero.description" [defer]="true">
     <div class="visual-copy">
       <p>Beyond the<br><em>Game.</em></p>
     </div>
@@ -46,7 +48,8 @@
                 [autocomplete]="authMode() === 'register' ? 'new-password' : 'current-password'"
                 formControlName="password" required [attr.aria-invalid]="!!fieldError('password')"
                 [attr.aria-describedby]="fieldError('password') ? 'auth-password-error' : authMode() === 'register' ? 'password-hint' : null">
-              <button class="icon-button" type="button" [attr.aria-label]="reveal() ? 'Hide password' : 'Show password'"
+              <button class="icon-button" type="button" [attr.aria-pressed]="reveal()"
+                [attr.aria-label]="reveal() ? 'Hide password' : 'Show password'"
                 (click)="reveal.update(value => !value)">
                 <scx-icon [name]="reveal() ? 'eyeOff' : 'eye'" />
               </button>

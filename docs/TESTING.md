@@ -27,7 +27,7 @@ The Django tests exercise the health response and rejection of writes without cr
 
 Use synthetic data generated for the isolated environment. All schema, integrations, and security controls in the Phase 02 models require tests when implemented. Dependency, infrastructure and migration verification occur after their respective approvals. [Django transaction testing background](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)
 
-## Phase 03 visual verification
+## Chrome visual and media verification
 
 From the workspace root, build the Angular app with the README setup. Run the repository browser test with the project-local Node.js and an installed Chrome. Set `SPORTCLUBX_CHROME` to the executable path when Chrome is installed elsewhere.
 
@@ -36,4 +36,4 @@ $nodePath = (Resolve-Path -LiteralPath '.tools\node_modules\node-win-x64\bin').P
 & (Join-Path $nodePath 'node.exe') .\scripts\verify-visual.cjs
 ```
 
-Add `--capture` to refresh the Phase 03 screenshots in [the gallery](PHASE_03.md). The harness serves the production build on a random loopback port and uses a separate profile under `.cache/`. It checks eight routes across the seven requested widths and one landscape viewport, section filtering, keyboard and focus behavior, theme changes and contrast, motion controls, and browser errors. The component suite checks video source, reduced-motion and failure states. A separate Chrome smoke test exercised playback and fallback with an in-memory synthetic WebM. The website uses only a poster until approved footage is available.
+Add `--capture` to write new Phase 04A screenshots. Earlier captures remain in the [Phase 03 gallery](PHASE_03.md). The harness serves the production build on a random loopback port and uses a separate profile under `.cache/`. It checks eight routes across the seven requested widths and one landscape viewport, section filtering, keyboard and focus behavior, theme changes and contrast, motion controls, and browser errors. The Chrome harness also checks the packaged footage. Use `--media-only` to run that subset. It verifies decoded playback and looping, keyboard and touch pause, viewport and dialog cleanup, desktop and mobile request selection, reduced-motion opt-in, a forced autoplay rejection, MP4 failover and the poster when both encodings fail. The Angular component suite also checks reduced-data behavior and visibility changes. The Chrome fixture serves byte ranges like a static media host. Its request counts describe the local test, not production latency or CDN performance.

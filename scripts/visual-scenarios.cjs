@@ -4,22 +4,22 @@ module.exports = async ({assert,evaluate,send,viewport,screenshot,goto,media,del
   await goto('/','BEYOND THE GAME.');
   await waitFor(async ()=>assert.equal(await evaluate('document.querySelector(".hero img")?.complete && document.querySelector(".hero img")?.naturalWidth > 0'),true));
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".hero h1")).color'),'rgb(245, 248, 246)');
-  await media('light'); await delay(800); await screenshot('phase03-desktop');
+  await media('light'); await delay(800); await screenshot('visual-desktop');
   await viewport(390,844);
   await goto('/','BEYOND THE GAME.');
-  await delay(800); await screenshot('phase03-mobile'); await media('light','reduce');
+  await delay(800); await screenshot('visual-mobile'); await media('light','reduce');
   await viewport(1440,950);
   await goto('/auth/sign-in','SIGN IN');
-  await screenshot('phase03-sign-in-desktop');
+  await screenshot('visual-sign-in-desktop');
   await viewport(390,844);
   await goto('/auth/register','CREATE YOUR ACCOUNT');
-  await screenshot('phase03-signup-mobile');
+  await screenshot('visual-signup-mobile');
   await viewport(1440,900);
   for(const [route,heading,name] of [
     ['/member','MEMBER PORTAL','member'], ['/admin','ADMIN PORTAL','admin'], ['/super-admin','SUPER ADMIN PORTAL','super-admin']
   ]){
     await goto(route,heading);
-    await screenshot('phase03-'+name+'-desktop');
+    await screenshot('visual-'+name+'-desktop');
   }
   const routes = [['/','BEYOND THE GAME.'],['/auth','SIGN IN'],['/auth/register','CREATE YOUR ACCOUNT'],['/auth/forgot-password','RESET YOUR PASSWORD'],['/member','MEMBER PORTAL'],['/admin','ADMIN PORTAL'],['/super-admin','SUPER ADMIN PORTAL'],['/not-found','PAGE NOT FOUND']];
   const checkWidth = async (width,height,mobile=width<700)=>{
@@ -47,7 +47,7 @@ module.exports = async ({assert,evaluate,send,viewport,screenshot,goto,media,del
   await changeTheme('dark');
   await waitFor(async()=>assert.equal(await evaluate('getComputedStyle(document.documentElement).colorScheme'),'dark'));
   await delay(350);
-  await screenshot('phase03-member-dark');
+  await screenshot('visual-member-dark');
   await changeTheme('system');
   await media('light');
   await waitFor(async()=>assert.equal(await evaluate('getComputedStyle(document.documentElement).colorScheme'),'light'));
@@ -73,7 +73,6 @@ module.exports = async ({assert,evaluate,send,viewport,screenshot,goto,media,del
   await viewport(1440,950);
   await media('light');
   await goto('/','BEYOND THE GAME.');
-  assert.equal(await evaluate('document.querySelector(".hero video") === null'), true);
   if(await evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches")){
     await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:800,y:280});
     await waitFor(async()=>assert.equal(await evaluate('document.querySelector(".hero").classList.contains("spotlight-active")'),true));

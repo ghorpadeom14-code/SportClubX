@@ -7,6 +7,7 @@ export class Spotlight {
 
   constructor() {
     afterNextRender(() => {
+      if (typeof window.matchMedia !== 'function') return;
       const capability = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
       let frame = 0;
 
@@ -15,7 +16,7 @@ export class Spotlight {
         this.host.classList.remove('spotlight-active');
       };
       const move = (event: PointerEvent) => {
-        if (event.pointerType !== 'mouse') return;
+        if (event.pointerType && event.pointerType !== 'mouse') return;
 
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
@@ -28,13 +29,16 @@ export class Spotlight {
       const configure = () => {
         if (capability.matches) {
           this.host.addEventListener('pointermove', move, { passive: true });
+          this.host.addEventListener('pointerleave', deactivate);
+          this.host.addEventListener('pointercancel', deactivate);
         } else {
           this.host.removeEventListener('pointermove', move);
+          this.host.removeEventListener('pointerleave', deactivate);
+          this.host.removeEventListener('pointercancel', deactivate);
           deactivate();
         }
       };
 
-      this.host.addEventListener('pointerleave', deactivate);
       capability.addEventListener('change', configure);
       configure();
       this.destroy.onDestroy(() => {
@@ -42,6 +46,7 @@ export class Spotlight {
         capability.removeEventListener('change', configure);
         this.host.removeEventListener('pointermove', move);
         this.host.removeEventListener('pointerleave', deactivate);
+        this.host.removeEventListener('pointercancel', deactivate);
       });
     });
   }

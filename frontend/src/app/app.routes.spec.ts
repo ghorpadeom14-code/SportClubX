@@ -84,4 +84,52 @@ describe('SportClubX routes', () => {
     expect(page.querySelector<HTMLElement>('#workspace-panel-updates')?.hidden).toBe(false);
     expect(page.querySelector<HTMLElement>('#workspace-panel-activity')?.hidden).toBe(true);
   });
+
+  it('filters, searches, sorts, and resets the sports catalogue', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    const page = harness.routeNativeElement!;
+
+    expect(page.querySelectorAll('scx-sport-card').length).toBe(3);
+
+    const search = page.querySelector<HTMLInputElement>('#sports input[type="search"]')!;
+    search.value = 'football';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    harness.detectChanges();
+    expect(page.querySelectorAll('scx-sport-card').length).toBe(1);
+    expect(page.querySelector('#sports [role="status"]')?.textContent).toContain('1 sport shown');
+
+    search.value = 'swimming';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    harness.detectChanges();
+    expect(page.querySelectorAll('scx-sport-card').length).toBe(0);
+    expect(page.textContent).toContain('No matching sports');
+
+    page.querySelector<HTMLButtonElement>('.empty-reset')!.click();
+    harness.detectChanges();
+    expect(page.querySelectorAll('scx-sport-card').length).toBe(3);
+
+    const sort = page.querySelectorAll<HTMLSelectElement>('#sports select')[1]!;
+    sort.value = 'name-asc';
+    sort.dispatchEvent(new Event('change', { bubbles: true }));
+    harness.detectChanges();
+    const names = [...page.querySelectorAll('scx-sport-card h3')].map(el => el.textContent?.trim());
+    expect(names).toEqual(['Basketball', 'Football', 'Tennis']);
+  });
+
+  it('toggles the portals dropdown and closes it on Escape', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    const page = harness.routeNativeElement!;
+    const trigger = page.querySelector<HTMLButtonElement>('.nav-dropdown-trigger')!;
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
+    harness.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(page.querySelectorAll('#portals-menu a').length).toBe(3);
+
+    page.querySelector('.nav-dropdown')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    harness.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(page.querySelector('#portals-menu')).toBeNull();
+  });
 });
