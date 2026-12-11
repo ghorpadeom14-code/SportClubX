@@ -1,10 +1,25 @@
-# Roadmap
+# Roadmap and approval checkpoints
 
-| Phase | Checkpoint |
+| Stage | Outcome |
 | --- | --- |
-| 01 | Independent workspace, reproducible dependencies, Angular shells, Django liveness API, and foundation checks |
-| 02 | Approve domain rules, roles, data model, custom user decision and the MySQL strategy |
-| 03 | Review brand identity, tokens, typography, accessible components, asset sourcing and motion prototypes |
-| Later | Schedule approved public and portal journeys, authentication, integrations, operations, reporting and deployment |
+| Phase 01 · completed | Independent workspace, Angular shells, Django liveness, local runtime and versioned dependencies. |
+| Phase 02 · design checkpoint | Domain boundaries, MySQL blueprint, identity decision, permission matrix, workflows, API contracts and verification plan. |
+| Phase 03 · proposed next | Approve visual system, original mark, typography, token roles, accessible components, responsive portal layouts and media/motion prototypes using synthetic fixtures. |
+| Later approved foundation | Prepare isolated MySQL and migration tests. Apply the custom-user migration first. Implement identity, sessions, authorization, provider approval gates and audit/outbox. |
+| Later approved product increments | Implement public read catalogue and member onboarding, then versioned plans and manual billing, shared scheduling/reservations, participation and operational tooling. Follow with equipment, communications, achievement projections and role-scoped reporting. |
+| Launch preparation | Verify production identity and data security, load and concurrency, restore/rollback, staff training, business policies and deployment architecture. |
 
-Each phase begins after approval of the prior checkpoint and the next scope.
+## Decisions for the club
+
+| Decision | Default and impact |
+| --- | --- |
+| Club location, time and currency | Select an IANA timezone and one two-decimal currency before schema/config. Changing them later affects reports, hours and invoice interpretation. Confirm tax treatment, receipt policy and retention with the responsible owner. |
+| Membership and entitlements | Approve price, plan duration, tier limits, paid activation, changes at next term and overdue booking restriction. Confirm suspension and early termination policy. |
+| Scheduling | Confirm booking window, duration, quotas, cutoff, no-show outcomes, staff override guardrails, program enrollment criteria and event withdrawal. Decide whether group bookings require named guests in a later model. |
+| Finance governance | Confirm source evidence rules, manual adjustment/refund approval boundaries, high-value escalation and separated settlement duties. Confirm currency scale, taxes and reconciliation audit requirements. Gateway remains a later integration. |
+| Identity governance | Approve staff MFA factor, recovery/review policy, onboarding disclosures and signed-in email change roadmap. Obtain Google credentials and consent approval before provider launch. |
+| Staff templates and reporting | Approve granular staff bundles and review powers, access to emergency contacts, finance scope, executive metrics, small cohorts and retention. Keep Sales and Reception in Admin. |
+| Hosting and operations | Choose frontend/backend origin and service hosts, backups/restore objectives, email delivery and retention. Confirm production access and isolation before touching a database. |
+| Experience | Approve Phase 03 mark, visual roles, accessibility acceptance criteria, assets/rights, video performance budget and motion interactions. |
+
+Pause at the Phase 02 checkpoint for approval. Phase 03 can use the route and contract blueprint for prototypes without live authentication, transactions, media commitments or production data.

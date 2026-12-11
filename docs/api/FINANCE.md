@@ -1,0 +1,46 @@
+# Membership and finance API
+
+Balances are computed from authoritative ledger records. Manual receipts and future provider-confirmed receipts have distinct sources.
+
+Use the [shared API conventions](../API.md). Paths below are relative to `/api/v1`. The authorization expression uses the [permission catalogue](../PERMISSIONS.md). All rows are planned contracts.
+
+## Representations
+
+- **Membership** `{id, memberId, planVersionId, planCode, priorTermId?, startsAt?, endsAt?, requestedAt, effectiveStatus, activatedAt?}`. **MembershipPurchase** `{membership: Membership, invoice: InvoiceSummary, nextAction}` with `nextAction=CONTACT_CLUB_FOR_PAYMENT` or `AWAIT_APPROVAL` for zero balance. **MemberPass** `{memberNo, displayName, planCode?, effectiveStatus, validThrough?, evaluatedAt}`. Pass status also supports `NONE` when no term exists.
+- **InvoiceSummary** `{id, membershipId?, memberId, invoiceNo?, currency, lifecycle, collectionState?, aging?, issuedAt?, dueAt?, chargeTotal, approvedAdjustments, netApplied, outstanding}`; balances are unset for draft/void. **Invoice** adds `{lines: Charge[], adjustments: Adjustment[], receipts: Receipt[]}`, projecting only member-visible approved adjustments and posted reversals for Members. **Charge** `{label, amount}` (response adds position).
+- **Receipt** `{id, invoiceId, receiptNo, amount, currency, source, method, receivedAt, reconciledAt?, reversalState, reversals: Reversal[]}`; reversalState is `NONE`, `PARTIAL` or `FULL` derived from posted reversals. **Adjustment** `{id, invoiceId, kind, amount, state, decidedAt?}`. **Reversal** `{id, paymentId, kind, amount, state, postedAt?}`. Finance staff may see permitted reason and actor fields through their scoped review projection.
+- **ReviewEntry** `{kind, id, invoiceId, state, amount, requestedAt}` with linked decision record ID and kind to disambiguate source. **PlanAdmin** adds `{status, visibleFrom?}` to [PlanVersion](CATALOGUE.md); plan benefits use an approved typed key catalogue, initially explanatory `includedBenefits: string[]`. Enforceable limits live in explicit plan fields.
+
+## Endpoints (25)
+
+| Method and path | Access | Request | Success | Validation and additional errors | Model |
+| --- | --- | --- | --- | --- | --- |
+| `GET /member/memberships/` | M | page, status? | 200 Page<Membership> | Owner term history; status filter uses effective status. | memberships, membership_plan_versions |
+| `POST /member/memberships/` | M | planVersionId, priorTermId? | 201 MembershipPurchase | I; create a pending term without activating it. Require current published version and matching owner predecessor; 409 plan_changed, term_already_requested or eligibility_changed. | memberships, invoices, invoice_lines |
+| `GET /member/pass/` | M | — | 200 MemberPass | Return active/inactive view; server recalculates effective entitlement and never issues a bearer credential here. | members, memberships, membership_suspensions |
+| `GET /member/invoices/` | M | page, state?, aging?, from?, to?, sort? | 200 Page<InvoiceSummary> | Owner only; issued/void projections. Positive outstanding computed from ledger. | invoices, payments, invoice_adjustments, payment_reversals |
+| `GET /member/invoices/{id}/` | M | — | 200 Invoice | Owner only; hide approval evidence and internal notes. | invoices, invoice_lines, payments, invoice_adjustments, payment_reversals |
+| `GET /member/payments/` | M | page, invoiceId?, from?, to?, sort? | 200 Page<Receipt> | Own receipts with reference safe for member display and posted reversals. | payments, payment_reversals |
+| `GET /admin/memberships/` | A + membership.manage | page, memberId?, planCode?, status?, sort? | 200 Page<Membership> | Authorized term history. | memberships |
+| `POST /admin/memberships/{id}/actions/` | A + membership.manage | action (APPROVE, SUSPEND, RESUME, CANCEL), reason | 200 Membership | I; no payment mutation; approval needs settled invoice, cancellation checks invoice policy, suspend/resume audit dates; 409 balance_outstanding or invalid_transition. | memberships, membership_suspensions, invoices |
+| `GET /admin/invoices/` | A + finance.read | page, q?, memberId?, state?, aging?, from?, to?, sort? | 200 Page<InvoiceSummary> | Scoped amounts and calculated aging. | invoices, payment_reversals, invoice_adjustments |
+| `GET /admin/invoices/{id}/` | A + finance.read | — | 200 Invoice | Business projection; restrict evidence to settlement role or dedicated approved review. | invoices, invoice_lines, invoice_adjustments, payments, payment_reversals |
+| `POST /admin/invoices/` | A + finance.read + finance.record | memberId, lines: Charge[], dueAt | 201 Invoice | I; draft manual charges under approved item policies. Membership invoice uses the separate plan request command. | invoices, invoice_lines |
+| `POST /admin/invoices/{id}/actions/` | A + finance.read + finance.record | action (ISSUE, VOID), reason | 200 Invoice | I; check issuance and history, 409 invalid_transition or invoice_has_entries. | invoices, invoice_lines, audit_events |
+| `GET /admin/payments/` | A + finance.read | page, q?, memberId?, invoiceId?, method?, source?, reconciled?, from?, to?, sort? | 200 Page<Receipt> | Scoped receipts; never include account numbers or sensitive evidence. | payments, payment_reversals |
+| `POST /admin/invoices/{id}/payments/` | A + finance.read + finance.record | amount, method (CASH, TRANSFER, TERMINAL), receivedAt, sourceReference?, replacesReceiptId? | 201 Receipt | I; verify actual manual receipt and require unique evidence reference or a fully corrected original. Replacement also requires finance.approve and recent step-up. 409 amount_exceeds_balance, duplicate_receipt_reference or invalid_transition. | invoices, payments |
+| `POST /admin/payments/{id}/reconciliation/` | A + finance.read + finance.settle | reconciliationRef, reason | 200 Receipt | I, recent step-up; reconcile observed receipt; 409 already_reconciled. | payments, audit_events |
+| `POST /admin/invoices/{id}/adjustments/` | A + finance.read + finance.record | kind (DISCOUNT, CREDIT, DEBIT), amount, reason | 201 Adjustment | I; positive amount, issued invoice, 409 invalid_transition. | invoice_adjustments |
+| `POST /admin/adjustments/{id}/decision/` | A + finance.read + finance.approve | decision (APPROVE, REJECT), reason | 200 Adjustment | I, step-up, different requester and approver, 409 invalid_transition or negative_effective_balance. | invoice_adjustments, invoices |
+| `POST /admin/payments/{id}/reversals/` | A + finance.read + finance.record | kind (REFUND, CORRECTION), amount, reason | 201 Reversal | I; positive amount and current remaining receipt; 409 amount_exceeds_refundable. | payment_reversals, payments |
+| `POST /admin/reversals/{id}/decision/` | A + finance.read + finance.approve | decision (APPROVE, REJECT), reason | 200 Reversal | I, step-up, different requester and approver; reserve approved amount, 409 amount_exceeds_refundable or invalid_transition. | payment_reversals |
+| `POST /admin/reversals/{id}/settlement/` | A + finance.read + finance.settle | settlementRef?, reason | 200 Reversal | I, step-up; require verified disbursement evidence for refunds, prohibit it for corrections. 409 amount_exceeds_refundable or invalid_transition. | payment_reversals, invoices, audit_events |
+| `POST /admin/reversals/{id}/cancellation/` | A + finance.read + finance.approve | reason | 200 Reversal | I, step-up; approved but unposted or requested only; release reserved amount, 409 invalid_transition. | payment_reversals |
+| `GET /admin/financial-review/` | A + finance.read + finance.approve | page, kind?, state? | 200 Page<ReviewEntry> | Review queue is a bounded signed cursor over normalized adjustment/reversal entries. | invoice_adjustments, payment_reversals |
+| `GET /super-admin/plan-versions/` | S + plans.configure | page, planCode?, status? | 200 Page<PlanAdmin> | Includes draft and retired versions. | membership_plans, membership_plan_versions |
+| `POST /super-admin/plans/{code}/versions/` | S + plans.configure | price, currency, termMonths, activeBookingLimit, weeklyBookingLimit, advanceBookingDays, benefits | 201 PlanAdmin | I; validate benefits and currency, allocate next version under plan lock. | membership_plan_versions |
+| `POST /super-admin/plan-versions/{id}/actions/` | S + plans.configure | action (PUBLISH, RETIRE), reason | 200 PlanAdmin | I; audit, set visibleFrom at publication and retire the displaced saleable version in the same transaction; 409 invalid_transition or stale_plan_version. | membership_plans, membership_plan_versions |
+
+## List queries
+
+Membership lists default to `-requestedAt`. Invoice lists support exact invoice reference/prefix through admin `q`, plus state (lifecycle or collection, disjoint enumerations), aging and requested filters. Invoice date ranges use `issuedAt`; use `-issuedAt` (default), `issuedAt` or `dueAt` with NULL dates sorted last. Payments use `receivedAt` ranges with max 366 days, `-receivedAt` (default), `receivedAt` or `-amount`. Admin payment `q` matches receipt or invoice reference prefix. Review queue sorts by requestedAt descending with kind and ID tie-breakers. Plan versions default to tier and descending version.
