@@ -3,4 +3,20 @@
     --motion-duration-fast: 0ms;
     --motion-duration-standard: 0ms;
   }
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .section-entrance {
+      animation: section-entrance linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+  }
+}
+
+@keyframes section-entrance {
+  from { opacity: .82; transform: translateY(.5rem); }
+  to { opacity: 1; transform: translateY(0); }
 }

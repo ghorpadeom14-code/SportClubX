@@ -1,0 +1,86 @@
+<div class="auth-layout">
+  <scx-video-background class="visual forest-dark" poster="images/backgrounds/track-hero.jpg">
+    <div class="visual-copy">
+      <p>Beyond the<br><em>Game.</em></p>
+    </div>
+  </scx-video-background>
+
+  <main class="auth-main" id="main-content" tabindex="-1">
+    <header class="auth-header">
+      <a routerLink="/" aria-label="SportClubX home"><scx-brand /></a>
+      <div class="auth-header-actions">
+        <a routerLink="/" class="return-link" aria-label="Back to the club">Back to club <scx-icon name="diagonal" /></a>
+        <scx-theme-control />
+      </div>
+    </header>
+
+    <section class="auth-card" aria-labelledby="auth-heading">
+      <p class="kicker">Account preview</p>
+      <h1 id="auth-heading">{{ copy().title }}</h1>
+      <p class="muted introduction">{{ copy().introduction }}</p>
+
+      @if (authMode() !== 'recovery') {
+        <button type="button" class="button button--outline google" (click)="google.open()">
+          <span aria-hidden="true" class="google-mark">G</span> Continue with Google <span class="google-preview">Preview</span>
+        </button>
+        <div class="separator"><span>or use email</span></div>
+      }
+
+      <form #formElement [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (authMode() === 'register') {
+          <scx-field label="Full name" controlId="auth-name" [error]="fieldError('name')">
+            <input class="control" id="auth-name" type="text" autocomplete="name" formControlName="name"
+              required [attr.aria-invalid]="!!fieldError('name')" [attr.aria-describedby]="fieldError('name') ? 'auth-name-error' : null">
+          </scx-field>
+        }
+
+        <scx-field label="Email address" controlId="auth-email" [error]="fieldError('email')">
+          <input class="control" id="auth-email" type="email" autocomplete="email" formControlName="email"
+            required [attr.aria-invalid]="!!fieldError('email')" [attr.aria-describedby]="fieldError('email') ? 'auth-email-error' : null">
+        </scx-field>
+
+        @if (authMode() !== 'recovery') {
+          <scx-field label="Password" controlId="auth-password" [error]="fieldError('password')">
+            <div class="password-field">
+              <input class="control" id="auth-password" [type]="reveal() ? 'text' : 'password'"
+                [autocomplete]="authMode() === 'register' ? 'new-password' : 'current-password'"
+                formControlName="password" required [attr.aria-invalid]="!!fieldError('password')"
+                [attr.aria-describedby]="fieldError('password') ? 'auth-password-error' : authMode() === 'register' ? 'password-hint' : null">
+              <button class="icon-button" type="button" [attr.aria-label]="reveal() ? 'Hide password' : 'Show password'"
+                (click)="reveal.update(value => !value)">
+                <scx-icon [name]="reveal() ? 'eyeOff' : 'eye'" />
+              </button>
+            </div>
+            @if (authMode() === 'register' && !fieldError('password')) {
+              <p id="password-hint" class="hint muted">Use at least 10 characters.</p>
+            }
+          </scx-field>
+        }
+
+        @if (authMode() === 'sign-in') {
+          <div class="form-options">
+            <label><input type="checkbox" formControlName="remember"> Keep me signed in</label>
+            <a routerLink="/auth/forgot-password">Forgot password?</a>
+          </div>
+        }
+
+        <button class="button button--primary button--large submit" type="submit">{{ copy().submit }} <scx-icon name="arrow" /></button>
+        <p class="muted hint">Frontend preview. Use sample details. Account actions and Google sign-in are pending.</p>
+        @if (notice()) { <scx-notice [message]="notice()" (dismiss)="notice.set('')" /> }
+      </form>
+
+      <p class="alternate">
+        @if (authMode() === 'sign-in') {
+          New to SportClubX? <a routerLink="/auth/register">Create an account</a>
+        } @else {
+          <a routerLink="/auth/sign-in">Back to sign in</a>
+        }
+      </p>
+    </section>
+  </main>
+</div>
+
+<scx-dialog #google title="Google sign-in preview">
+  <p class="muted">Google sign-in will be available once the club configures secure account linking.</p>
+  <button type="button" class="button button--primary dialog-action" (click)="google.close()">Back to form</button>
+</scx-dialog>

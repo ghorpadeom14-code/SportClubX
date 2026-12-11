@@ -1,0 +1,59 @@
+.hero { color: var(--ink); --media-position: 67% 36%; --media-overlay: linear-gradient(90deg, #091918 0%, rgb(9 25 24 / 88%) 27%, rgb(9 25 24 / 23%) 68%, rgb(9 25 24 / 9%) 100%), linear-gradient(0deg, rgb(9 25 24 / 50%), transparent 45%); }
+.hero::after { content: ''; pointer-events: none; position: absolute; inset: 0; background: radial-gradient(ellipse 21rem 16rem at var(--spot-x, 0px) var(--spot-y, 0px), rgb(197 244 103 / 16%), transparent 75%); opacity: 0; transition: opacity var(--motion-duration-standard); }
+.hero.spotlight-active::after { opacity: 1; }
+.hero-content { display: flex; position: relative; z-index: 1; flex-direction: column; min-height: clamp(33rem, 47vw, 44rem); align-items: flex-start; justify-content: center; padding-block: clamp(3rem, 8vw, 7rem); }
+.hero-kicker { display: flex; align-items: center; gap: .7rem; }
+.hero-kicker span { display: block; width: 1.55rem; height: 2px; background: var(--electric-lime); }
+h1 { margin-block: 1rem 1.45rem; font: 800 clamp(5rem, 11vw, 10.4rem) / .76 var(--font-display); text-transform: uppercase; letter-spacing: -.025em; text-wrap: initial; }
+h1 span { color: var(--electric-lime); display: block; }
+.hero-summary { color: var(--soft-mint); max-width: 30rem; font-size: clamp(.95rem, 1.35vw, 1.15rem); }
+.actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.8rem; }
+.hero .button--outline { border-color: rgb(220 239 232 / 67%); background: rgb(9 25 24 / 38%); }
+.hero .button--outline:hover { background: var(--graphite-green); }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-content > * { animation: entrance .55s both var(--motion-ease); }
+  .hero-content h1 { animation-delay: 80ms; }
+  .hero-summary { animation-delay: 145ms; }
+  .hero-content .actions { animation-delay: 210ms; }
+}
+@keyframes entrance { from { opacity: 0; transform: translateY(.75rem); } }
+
+.section { padding-block: var(--section-space); scroll-margin-top: .5rem; }
+.section-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: clamp(1.5rem, 4vw, 2.65rem); }
+.section-header h2, .purpose h2, .why h2, .join h2 { margin-top: .48rem; }
+.section-intro { max-width: 25rem; font-size: .9rem; }
+.filter { display: grid; gap: .18rem; min-width: 9.5rem; font-size: .75rem; font-weight: 750; }
+.three-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.8rem, 2.2vw, 1.6rem); }
+.preview-note { margin-top: 1rem; color: var(--ink-muted); font-size: .77rem; }
+.sport-dialog-image { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); margin-bottom: .8rem; }
+
+.purpose, .why { color: var(--ink); background: var(--deep-forest); }
+.purpose-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem; align-items: center; }
+.purpose-grid > div:nth-child(2) { max-width: 31rem; color: var(--soft-mint); }
+.purpose .text-link { margin-top: .6rem; }
+.previews { display: grid; gap: clamp(3.35rem, 8vw, 7rem); }
+
+.plans { background: var(--surface-muted); }
+.event { padding: clamp(1rem, 2vw, 1.5rem); }
+.event scx-icon { color: var(--accent-ink); margin-bottom: .75rem; }
+.event h3 { font: 700 1.95rem / 1.1 var(--font-display); text-transform: uppercase; margin: .35rem 0; }
+.event > p:last-child { font-size: .85rem; }
+.why-grid { margin-top: 2rem; }
+.why-grid > div { padding: 1rem 0; border-top: 1px solid var(--border); }
+.why-grid scx-icon { color: var(--electric-lime); }
+.why-grid h3 { margin-block: .5rem; font-size: 1.1rem; }
+.why-grid p { color: var(--ink-muted); font-size: .87rem; }
+.join { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1.4rem; }
+@media (max-width: 720px) {
+  .hero { --media-position: 80% center; --media-overlay: linear-gradient(90deg, rgb(9 25 24 / 83%), rgb(9 25 24 / 25%)), linear-gradient(0deg, rgb(9 25 24 / 84%), transparent 72%); }
+  .hero-content { min-height: clamp(29rem, 116vw, 35rem); padding-block: 3rem; }
+  h1 { font-size: clamp(4.1rem, 13vw, 6.6rem); }
+  .hero-summary { max-width: 26rem; }
+  .purpose-grid { grid-template-columns: 1fr; gap: 1.2rem; }
+  .three-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 525px) {
+  .three-grid { grid-template-columns: 1fr; }
+  .actions .button { padding-inline: .8rem; font-size: .78rem; }
+  .section-header { align-items: flex-start; }
+}

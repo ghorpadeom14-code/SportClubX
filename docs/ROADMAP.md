@@ -4,7 +4,7 @@
 | --- | --- |
 | Phase 01 · completed | Independent workspace, Angular shells, Django liveness, local runtime and versioned dependencies. |
 | Phase 02 · design checkpoint | Domain boundaries, MySQL blueprint, identity decision, permission matrix, workflows, API contracts and verification plan. |
-| Phase 03 · proposed next | Approve visual system, original mark, typography, token roles, accessible components, responsive portal layouts and media/motion prototypes using synthetic fixtures. |
+| Phase 03 · visual checkpoint | Forest Volt identity, typography, reusable components, public homepage, account prototypes, portal layouts and initial media/motion components. |
 | Later approved foundation | Prepare isolated MySQL and migration tests. Apply the custom-user migration first. Implement identity, sessions, authorization, provider approval gates and audit/outbox. |
 | Later approved product increments | Implement public read catalogue and member onboarding, then versioned plans and manual billing, shared scheduling/reservations, participation and operational tooling. Follow with equipment, communications, achievement projections and role-scoped reporting. |
 | Launch preparation | Verify production identity and data security, load and concurrency, restore/rollback, staff training, business policies and deployment architecture. |
@@ -22,4 +22,4 @@
 | Hosting and operations | Choose frontend/backend origin and service hosts, backups/restore objectives, email delivery and retention. Confirm production access and isolation before touching a database. |
 | Experience | Approve Phase 03 mark, visual roles, accessibility acceptance criteria, assets/rights, video performance budget and motion interactions. |
 
-Pause at the Phase 02 checkpoint for approval. Phase 03 can use the route and contract blueprint for prototypes without live authentication, transactions, media commitments or production data.
+Pause at the Phase 03 checkpoint for approval. Phase 04 preparation includes approved sports footage, branded poster crops, motion performance budgets and accessibility acceptance criteria.

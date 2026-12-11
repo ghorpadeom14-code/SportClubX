@@ -1,0 +1,72 @@
+<div class="portal" [class.member]="portalKind() === 'member'" [class.super]="portalKind() === 'super-admin'">
+  <aside class="sidebar forest-dark">
+    <a routerLink="/" class="sidebar-brand" aria-label="SportClubX home"><scx-brand [onDark]="true" /></a>
+    <p class="sidebar-label">{{ config().section }}</p>
+    <nav class="side-links" [attr.aria-label]="config().title + ' navigation'">
+      @for (item of config().items; track item.id) {
+        <button type="button" [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null"
+          (click)="choose(item.id)"><scx-icon [name]="item.icon" /> {{ item.label }}</button>
+      }
+    </nav>
+    <a routerLink="/" class="sidebar-exit"><scx-icon name="diagonal" /> Club website</a>
+  </aside>
+
+  <div class="workspace">
+    <header class="workspace-header">
+      <div class="workspace-header-start">
+        <button class="icon-button drawer-toggle" type="button" aria-label="Open portal navigation" (click)="drawer.open()"><scx-icon name="menu" /></button>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a routerLink="/">Club</a><span aria-hidden="true">/</span><span aria-current="page">{{ config().title }}</span>
+        </nav>
+      </div>
+      <div class="workspace-actions">
+        <scx-theme-control />
+        <button class="icon-button" type="button" aria-label="Open notifications" (click)="inbox.open()"><scx-icon name="bell" /></button>
+        <scx-portal-profile [title]="config().title" (account)="choose('account')" />
+      </div>
+    </header>
+
+    <main class="workspace-main" id="main-content" tabindex="-1">
+      <div class="workspace-title">
+        <div><p class="kicker">Development shell</p><h1>{{ config().title }}</h1></div>
+        @if (sectionId() !== 'overview') { <span class="section-name">{{ selected().label }}</span> }
+      </div>
+
+      @if (sectionId() === 'overview') {
+        <section class="workspace-banner forest-dark" aria-labelledby="workspace-intro">
+          <h2 id="workspace-intro">{{ config().headline }}</h2>
+          <p>{{ config().description }}</p>
+        </section>
+        <div class="stats" aria-label="Dashboard cards">
+          @for (stat of config().stats; track stat.label) { <scx-stat [label]="stat.label" [detail]="stat.detail" [icon]="stat.icon" /> }
+        </div>
+
+        <section class="overview-tab">
+          <scx-tabs label="Dashboard panels" group="workspace" [options]="tabs" [selected]="focusTab()" (selectedChange)="focusTab.set($event)" />
+          <div role="tabpanel" tabindex="0" id="workspace-panel-activity" aria-labelledby="workspace-tab-activity" [hidden]="focusTab() !== 'activity'">
+            <scx-preview-state [title]="config().emptyTitle" [description]="config().emptyDescription" icon="calendar" />
+          </div>
+          <div role="tabpanel" tabindex="0" id="workspace-panel-updates" aria-labelledby="workspace-tab-updates" [hidden]="focusTab() !== 'updates'">
+            <scx-preview-state title="No updates yet" description="Club messages and alerts will appear once the notification service is connected." icon="bell" />
+          </div>
+        </section>
+      } @else {
+        <scx-preview-state [title]="selected().label" [description]="selected().description" [icon]="selected().icon" />
+      }
+    </main>
+  </div>
+</div>
+
+<scx-dialog #drawer [title]="config().title" [drawer]="true">
+  <nav class="side-links mobile-links" aria-label="Portal navigation">
+    @for (item of config().items; track item.id) {
+      <button type="button" [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null"
+        (click)="choose(item.id); drawer.close()"><scx-icon [name]="item.icon" /> {{ item.label }}</button>
+    }
+    <a routerLink="/" (click)="drawer.close()">Club website <scx-icon name="diagonal" /></a>
+  </nav>
+</scx-dialog>
+
+<scx-dialog #inbox title="Notifications preview">
+  <scx-preview-state title="No notifications yet" description="Your inbox will appear when club notifications are connected." icon="bell" />
+</scx-dialog>

@@ -1,15 +1,13 @@
 # Motion and interaction
 
-Approved future effects include cinematic and sport-specific video backgrounds, an interactive cursor spotlight, subtle card tilt, magnetic-button feedback, parallax and scroll-driven motion, and smooth page transitions. Preserve access, focus, text contrast and form entry on every surface. Use motion to signal state or orientation where possible.
+Phase 03 uses a locally scoped hero spotlight, restrained hero entrance, subtle sport card hover, interactive disclosure and dialog transitions, form focus feedback, and color transitions on theme changes. The spotlight uses requestAnimationFrame and runs only for a fine hover pointer without reduced motion. Touch and keyboard interactions keep all primary actions independently available.
 
-| Surface | Planned treatment |
-| --- | --- |
-| Public home and sport pages | Cinematic arena or featured sport footage with approved poster and readable overlay. |
-| Authentication | Optimized sports photography with a stable, high-contrast form area. |
-| Member | restrained athletic or track-inspired movement in non-critical areas. |
-| Admin | subtle grid or ambient surface motion; prioritize table and form readability. |
-| Super Admin | low-motion feedback on dashboards and controls, with stable labels and values. |
+## Marquee
 
-Use fine-pointer and hover capability checks for spotlight, tilt and magnetic animation. Preserve target position and click area. Touch devices use visible pressed states or static feedback, and keyboard uses language and focus styling. Provide system reduced-motion support, in-product pause for background media and motion preference persistence. Prefer transform/opacity, suspend offscreen effects and disable them in inactive tabs. If motion assets fail or data/memory constraints apply, show the static fallback with the same information.
+Two equal-width groups slide by one complete group width, so repetition loops without a gap. The pause button freezes the current position. Only one accessible text copy is present. Reduced motion replaces scrolling with static, wrapping text. [WCAG guidance for continuous motion](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)
 
-Muted autoplay is allowed for approved decorative video only with visible pause/play, a static poster and fallback. Skip autoplay for reduced motion and offer intentional playback where appropriate. Key status changes, form errors, schedules and financial data remain legible at rest. Phase 03 should prototype the simplest accessible behavior first and budget media, transitions and JS together.
+## Video-ready surfaces
+
+`scx-video-background` keeps a responsive poster behind the media and content overlay. It supports ordered MP4/WebM sources, muted inline looping, pause and play, optional deferred loading, offscreen suspension, and a poster on load or error. Reduced motion prevents autoplay and leaves an explicit play option when sources exist. [MDN autoplay guidance](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay)
+
+The homepage and account panel currently use the track poster. Phase 04 preparation includes approving licensed sports clips, poster crops, mobile size and performance budgets, and a media sequence review. Multi-sport sequencing, particles, parallax, magnetic effects and global route choreography remain later-phase work.

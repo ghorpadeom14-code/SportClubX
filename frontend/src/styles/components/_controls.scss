@@ -1,0 +1,71 @@
+.button, .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: transparent;
+  font-size: .85rem;
+  line-height: 1.35;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color var(--motion-duration-fast), border-color var(--motion-duration-fast), color var(--motion-duration-fast), transform var(--motion-duration-fast);
+}
+.button { padding: .75rem 1.12rem; }
+.button--large { min-block-size: 50px; padding: .85rem 1.35rem; }
+.button--primary { background: var(--action); color: var(--action-ink); }
+.button--primary:hover { background: var(--action-hover); }
+.button--outline, .icon-button { border-color: var(--border); }
+.button--outline:hover, .icon-button:hover { background: var(--hover-surface); }
+.button:active, .icon-button:active { transform: translateY(1px); }
+.button:disabled { opacity: .65; }
+
+.icon-button {
+  inline-size: 44px;
+  padding: 0;
+  flex: none;
+  font-size: 1rem;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--accent-ink);
+  font-size: .86rem;
+  font-weight: 800;
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+.panel {
+  min-inline-size: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: background-color var(--motion-duration-standard), border-color var(--motion-duration-standard);
+}
+
+.control {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 47px;
+  padding: .63rem .8rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--motion-duration-fast), box-shadow var(--motion-duration-fast);
+  &:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+  &[aria-invalid='true'] { border-color: var(--danger); }
+  &::placeholder { color: var(--ink-muted); opacity: .9; }
+}

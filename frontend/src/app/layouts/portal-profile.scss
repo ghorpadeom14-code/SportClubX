@@ -1,0 +1,7 @@
+.profile { position: relative; }
+.profile summary { list-style: none; background: var(--surface-muted); cursor: pointer; font-size: .72rem; }
+.profile summary::-webkit-details-marker { display: none; }
+.profile-menu { position: absolute; z-index: 5; inset: calc(100% + .45rem) 0 auto auto; width: 13rem; padding: .65rem; box-shadow: var(--elevation-shadow); }
+.profile-menu p { font-size: .74rem; color: var(--ink-muted); padding: .35rem .45rem; }
+.profile-menu button, .profile-menu a { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .4rem; min-height: 44px; text-align: start; font-size: .82rem; font-weight: 700; color: var(--ink); background: transparent; border: 0; border-radius: var(--radius-sm); text-decoration: none; }
+.profile-menu button:hover, .profile-menu a:hover { background: var(--hover-surface); }

@@ -2,7 +2,7 @@
 
 *Beyond the Game.*
 
-SportClubX is an independent Sports Club Management System for one club. Phase 01 delivers an Angular application with development route shells, a Django REST Framework liveness endpoint and the architecture for later phases. The administrative shells contain no privileged actions.
+SportClubX is an independent Sports Club Management System for one club. The Angular app provides the Forest Volt homepage, account form prototypes and visual shells for three portals. Django exposes an independent liveness endpoint.
 
 ## Local development with PowerShell
 
@@ -40,8 +40,8 @@ The Windows npm launcher uses the Node.js executable beside it. These commands i
 
 | Local URL | Purpose |
 | --- | --- |
-| [127.0.0.1:4200](http://127.0.0.1:4200/) | Angular development shell |
-| `/auth`, `/member`, `/admin`, `/super-admin`, `/not-found` | Angular lazy-loaded development routes |
+| [127.0.0.1:4200](http://127.0.0.1:4200/) | SportClubX homepage |
+| `/auth`, `/member`, `/admin`, `/super-admin`, `/not-found` | Account, member, admin, and error routes |
 | [127.0.0.1:8000/api/v1/health/](http://127.0.0.1:8000/api/v1/health/) | Direct Django API liveness |
 | [127.0.0.1:4200/api/v1/health/](http://127.0.0.1:4200/api/v1/health/) | Liveness through the Angular dev proxy |
 
@@ -57,4 +57,4 @@ The Windows npm launcher uses the Node.js executable beside it. These commands i
 | `scripts/` | Shared development and verification scripts |
 | `.github/` | Future repository automation |
 
-See [Testing](docs/TESTING.md), [Architecture](docs/ARCHITECTURE.md), [Deployment](docs/DEPLOYMENT.md) and the [Roadmap](docs/ROADMAP.md). Phase 02 starts only after approval.
+See [Testing](docs/TESTING.md), [Architecture](docs/ARCHITECTURE.md), [Deployment](docs/DEPLOYMENT.md) and the [Roadmap](docs/ROADMAP.md). Phase 03 ends at the visual experience checkpoint.

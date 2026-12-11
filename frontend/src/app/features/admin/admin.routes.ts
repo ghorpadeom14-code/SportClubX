@@ -1,15 +1,6 @@
 import { Routes } from '@angular/router';
-
-import { RouteShell } from '../../shared/components/feedback/route-shell';
+import { PortalShell } from '../../layouts/portal-shell';
 
 export const adminRoutes: Routes = [
-  {
-    path: '',
-    component: RouteShell,
-    title: 'Admin portal | SportClubX',
-    data: {
-      heading: 'Admin portal',
-      description: 'Development shell for future club operations.',
-    },
-  },
+  { path: '', component: PortalShell, title: 'Admin portal | SportClubX', data: { portalKind: 'admin' } },
 ];

@@ -22,7 +22,7 @@ flowchart LR
 | `features/super-admin` | `/super-admin`, staff, roles, security actions, configuration, plan publishing, audit and executive/financial analytics | [Identity](api/IDENTITY.md), [finance](api/FINANCE.md), [operations](api/OPERATIONS.md) |
 | `features/account`, `features/errors` | Account settings, sessions, notice preferences, Google linking, forbidden, unavailable and `/not-found` | [Identity](api/IDENTITY.md), [operations](api/OPERATIONS.md) |
 
-Use lazy feature routes and responsive layout shells under `layouts/`. The existing Phase 01 paths `/`, `/auth`, `/member`, `/admin`, `/super-admin` and `/not-found` still load the original development shells with a wildcard fallback. The planned features above require backend contracts or explicitly gated mock adapters before their routes become functional.
+Use lazy feature routes and responsive layout shells under `layouts/`. Phase 03 preserves the original entry paths and fallback, replaces the public shell with the Forest Volt homepage, and adds account form prototypes and styled portal previews. The planned features above require backend contracts or explicitly gated mock adapters before their routes become functional.
 
 ## Angular implementation planning
 

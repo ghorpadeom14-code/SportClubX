@@ -1,0 +1,36 @@
+<header class="site-header forest-dark">
+  <div class="container header-inner">
+    <a routerLink="/" class="brand-link" aria-label="SportClubX home"><scx-brand [onDark]="true" /></a>
+    <nav class="desktop-nav" aria-label="Main navigation">
+      @for (link of links; track link.href) { <a [href]="link.href">{{ link.label }}</a> }
+    </nav>
+    <div class="header-actions">
+      <scx-theme-control />
+      <a routerLink="/auth/sign-in" class="login-link">Log in</a>
+      <a routerLink="/auth/register" class="button button--primary header-join">Join now <scx-icon name="diagonal" /></a>
+      <button type="button" class="icon-button mobile-menu" aria-label="Open navigation" (click)="menu.open()"><scx-icon name="menu" /></button>
+    </div>
+  </div>
+</header>
+
+<scx-dialog #menu title="Explore SportClubX" [drawer]="true">
+  <nav class="mobile-links" aria-label="Mobile navigation">
+    @for (link of links; track link.href) { <a [href]="link.href" (click)="menu.close()">{{ link.label }}</a> }
+    <a routerLink="/auth/sign-in" (click)="menu.close()">Log in</a>
+    <a routerLink="/auth/register" class="button button--primary" (click)="menu.close()">Join now <scx-icon name="diagonal" /></a>
+  </nav>
+</scx-dialog>
+
+<router-outlet />
+
+<footer class="site-footer forest-dark">
+  <div class="container footer-inner">
+    <div><a routerLink="/" aria-label="SportClubX home"><scx-brand [onDark]="true" /></a><p>Beyond the Game.</p></div>
+    <nav aria-label="Footer navigation">
+      <a href="#sports">Sports</a><a href="#membership">Membership</a><a href="#purpose">Our Purpose</a>
+    </nav>
+    <nav aria-label="Portal previews">
+      <a routerLink="/member">Member preview</a><a routerLink="/admin">Admin preview</a><a routerLink="/super-admin">Super Admin preview</a>
+    </nav>
+  </div>
+</footer>

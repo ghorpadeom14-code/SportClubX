@@ -1,0 +1,102 @@
+<main id="main-content" tabindex="-1">
+  <scx-video-background class="hero forest-dark" scxSpotlight poster="images/backgrounds/track-hero.jpg" [priority]="true">
+    <section class="container hero-content" aria-labelledby="hero-title">
+      <p class="kicker hero-kicker"><span></span> The multi-sport club</p>
+      <h1 id="hero-title">Beyond the <span>Game.</span></h1>
+      <p class="hero-summary">Find your sport, build your skills, and play with people who love the game as much as you do.</p>
+      <div class="actions">
+        <a href="#sports" class="button button--primary button--large">Explore sports <scx-icon name="arrow" /></a>
+        <a href="#membership" class="button button--outline button--large">View memberships</a>
+      </div>
+    </section>
+  </scx-video-background>
+  <scx-tagline-marquee />
+
+  <section class="container section" id="sports" aria-labelledby="sports-title">
+    <div class="section-header section-entrance">
+      <div>
+        <p class="kicker">Featured sports</p>
+        <h2 class="display-title" id="sports-title">Find your game.</h2>
+      </div>
+      <label class="filter">
+        <span>Sport type</span>
+        <select class="control" #sportType [value]="filter()" (change)="filter.set(sportType.value)">
+          @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
+        </select>
+      </label>
+    </div>
+    <p class="sr-only" role="status">{{ shownSports().length }} sports shown</p>
+    <div class="three-grid">
+      @for (sport of shownSports(); track sport.name) { <scx-sport-card [sport]="sport" (inspect)="showSport($event, sportDialog)" /> }
+    </div>
+    <p class="preview-note">The sports, spaces, plans and events below illustrate the club experience.</p>
+  </section>
+
+  <scx-dialog #sportDialog [title]="selectedSport()?.name ?? 'Sport preview'">
+    @if (selectedSport(); as sport) {
+      <img class="sport-dialog-image" [src]="sport.image" [alt]="sport.alt" width="760" height="500">
+      <p class="muted">{{ sport.detail }}</p>
+      <a href="#coaches" class="text-link" (click)="sportDialog.close()">Explore coaching <scx-icon name="arrow" /></a>
+    }
+  </scx-dialog>
+
+  <section class="purpose forest-dark section" id="purpose" aria-labelledby="purpose-title">
+    <div class="container purpose-grid">
+      <div><p class="kicker">Our purpose</p><h2 class="display-title" id="purpose-title">Space for every kind of athlete.</h2></div>
+      <div>
+        <p>SportClubX brings courts, training and club life together. Start a new sport, get better at the one you love, or make time for a match with friends.</p>
+        <a class="text-link" href="#facilities">Explore club facilities <scx-icon name="arrow" /></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section previews" aria-label="Club facilities and coaching">
+    @for (preview of editorialPreviews; track preview.id) { <scx-editorial-card [preview]="preview" /> }
+  </section>
+
+  <section class="section plans" id="membership" aria-labelledby="membership-title">
+    <div class="container">
+      <div class="section-header section-entrance">
+        <div><p class="kicker">Membership</p><h2 class="display-title" id="membership-title">Make it your club.</h2></div>
+        <p class="muted section-intro">Preview three proposed tiers. Pricing and benefits will be confirmed by the club.</p>
+      </div>
+      <div class="three-grid">
+        @for (plan of plans; track plan.name) { <scx-membership-card [plan]="plan" /> }
+      </div>
+    </div>
+  </section>
+
+  <section class="container section" id="events" aria-labelledby="events-title">
+    <div class="section-header section-entrance">
+      <div><p class="kicker">Upcoming events preview</p><h2 class="display-title" id="events-title">Play on.</h2></div>
+      <p class="muted section-intro">Example formats for future club events. Dates and registration are pending.</p>
+    </div>
+    <div class="three-grid">
+      @for (event of events; track event.title) {
+        <article class="panel event">
+          <scx-icon name="calendar" />
+          <p class="kicker">{{ event.type }}</p>
+          <h3>{{ event.title }}</h3>
+          <p class="muted">{{ event.description }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="why section forest-dark" aria-labelledby="why-title">
+    <div class="container">
+      <p class="kicker">Why SportClubX</p>
+      <h2 id="why-title" class="display-title">A club that fits your game.</h2>
+      <div class="three-grid why-grid">
+        <div><scx-icon name="court" /><h3>More ways to play</h3><p>Discover different sports and places to practise in one club.</p></div>
+        <div><scx-icon name="team" /><h3>Progress together</h3><p>Connect with coaching, fellow players and club events.</p></div>
+        <div><scx-icon name="calendar" /><h3>Plan your time</h3><p>Find training, membership and booking information in one place.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section join" aria-labelledby="join-title">
+    <div><p class="kicker">Join the club</p><h2 id="join-title" class="display-title">See you out there.</h2></div>
+    <a routerLink="/auth/register" class="button button--primary button--large">Preview signup <scx-icon name="diagonal" /></a>
+  </section>
+</main>

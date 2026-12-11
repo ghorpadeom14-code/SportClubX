@@ -1,10 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-
 import { routes } from './app.routes';
 
-describe('development routes', () => {
+describe('SportClubX routes', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes, withComponentInputBinding())],
@@ -12,16 +11,19 @@ describe('development routes', () => {
   });
 
   it.each([
-    ['/', 'SportClubX'],
-    ['/auth', 'Authentication'],
+    ['/', 'Beyond the Game.'],
+    ['/auth', 'Sign in'],
+    ['/auth/register', 'Create your account'],
+    ['/auth/forgot-password', 'Reset your password'],
     ['/member', 'Member portal'],
     ['/admin', 'Admin portal'],
-    ['/super-admin', 'Super admin portal'],
+    ['/super-admin', 'Super Admin portal'],
     ['/not-found', 'Page not found'],
-  ])('renders the shell for %s', async (url, heading) => {
+  ])('renders %s', async (url, heading) => {
     const harness = await RouterTestingHarness.create(url);
+    const actual = harness.routeNativeElement?.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim();
 
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe(heading);
+    expect(actual).toBe(heading);
   });
 
   it('redirects unknown URLs to the not-found shell', async () => {
@@ -31,10 +33,55 @@ describe('development routes', () => {
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Page not found');
   });
 
-  it('keeps shell content when query parameters collide with the component input names', async () => {
-    const harness = await RouterTestingHarness.create('/admin?heading=Other&description=Other');
+  it('keeps a portal route identified by its route data', async () => {
+    const harness = await RouterTestingHarness.create('/admin?portalKind=super-admin');
 
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Admin portal');
-    expect(harness.routeNativeElement?.querySelector('p')?.textContent).toContain('Development shell');
+    expect(harness.routeNativeElement?.querySelector('.kicker')?.textContent).toContain('Development shell');
+  });
+
+  it('validates signup, supports password visibility, and reports the preview outcome', async () => {
+    const harness = await RouterTestingHarness.create('/auth/register');
+    const page = harness.routeNativeElement!;
+    const form = page.querySelector('form')!;
+
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness.detectChanges();
+    expect(page.textContent).toContain('Enter your name.');
+
+    function fill(selector: string, value: string): void {
+      const control = form.querySelector<HTMLInputElement>(selector)!;
+      control.value = value;
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    fill('#auth-name', 'Sample Member');
+    fill('#auth-email', 'sample@example.invalid');
+    fill('#auth-password', 'sample-test-password');
+    const password = form.querySelector<HTMLInputElement>('#auth-password')!;
+    const visibility = page.querySelector<HTMLButtonElement>('button[aria-label="Show password"]')!;
+    visibility.click();
+    harness.detectChanges();
+    expect(password.type).toBe('text');
+
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness.detectChanges();
+
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('No account was created.');
+    expect(password.value).toBe('');
+    expect(TestBed.inject(Router).url).toBe('/auth/register');
+  });
+
+  it('changes portal tabs with the arrow keys', async () => {
+    const harness = await RouterTestingHarness.create('/member');
+    const page = harness.routeNativeElement!;
+    const activity = page.querySelector<HTMLButtonElement>('#workspace-tab-activity')!;
+    activity.focus();
+    activity.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    harness.detectChanges();
+
+    expect(page.querySelector('#workspace-tab-updates')?.getAttribute('aria-selected')).toBe('true');
+    expect(page.querySelector<HTMLElement>('#workspace-panel-updates')?.hidden).toBe(false);
+    expect(page.querySelector<HTMLElement>('#workspace-panel-activity')?.hidden).toBe(true);
   });
 });

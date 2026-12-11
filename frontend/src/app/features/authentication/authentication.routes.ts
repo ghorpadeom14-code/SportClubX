@@ -1,15 +1,9 @@
 import { Routes } from '@angular/router';
-
-import { RouteShell } from '../../shared/components/feedback/route-shell';
+import { AuthPage } from './auth-page';
 
 export const authenticationRoutes: Routes = [
-  {
-    path: '',
-    component: RouteShell,
-    title: 'Authentication | SportClubX',
-    data: {
-      heading: 'Authentication',
-      description: 'Development shell for future sign-in and account recovery.',
-    },
-  },
+  { path: '', pathMatch: 'full', redirectTo: 'sign-in' },
+  { path: 'sign-in', component: AuthPage, title: 'Sign in | SportClubX', data: { authMode: 'sign-in' } },
+  { path: 'register', component: AuthPage, title: 'Create your account | SportClubX', data: { authMode: 'register' } },
+  { path: 'forgot-password', component: AuthPage, title: 'Reset your password | SportClubX', data: { authMode: 'recovery' } },
 ];
