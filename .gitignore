@@ -1,0 +1,58 @@
+# Local runtimes and dependency folders
+.venv/
+node_modules/
+/.tools/
+/.cache/
+
+# Python and Angular outputs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.angular/
+dist/
+build/
+coverage/
+*.egg-info/
+.vercel/
+
+# Local configuration, databases and logs
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+logs/
+
+# Credential material
+.aws/
+.ssh/
+.netrc
+.npmrc
+.pypirc
+secrets/
+credentials/
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor and OS files
+.idea/
+.vscode/
+*.swp
+*.suo
+*.user
+*~
+Thumbs.db
+.DS_Store

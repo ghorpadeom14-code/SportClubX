@@ -1,0 +1,33 @@
+@mixin dark-theme {
+  color-scheme: dark;
+  --color-background: var(--midnight-forest);
+  --color-surface: var(--deep-forest);
+  --color-text: var(--mist-white);
+  --color-text-secondary: var(--soft-mint);
+  --color-link: var(--electric-mint);
+  --color-border: var(--graphite-green);
+  --color-focus: var(--electric-mint);
+  --elevation-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 35%);
+}
+
+:root {
+  color-scheme: light;
+  --color-background: var(--mist-white);
+  --color-surface: var(--card-white);
+  --color-text: var(--deep-forest);
+  --color-text-secondary: var(--graphite-green);
+  --color-link: var(--emerald-teal);
+  --color-border: var(--soft-mint);
+  --color-focus: var(--emerald-teal);
+}
+
+:root[data-theme='dark'] {
+  @include dark-theme;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]),
+  :root[data-theme='system'] {
+    @include dark-theme;
+  }
+}
