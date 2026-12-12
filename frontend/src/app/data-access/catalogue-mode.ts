@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { InjectionToken, inject } from '@angular/core';
+import { DemoSession } from '../core/auth/demo-session';
 
 export type CatalogueMode = 'preview' | 'live';
 
@@ -10,3 +11,7 @@ export const CATALOGUE_MODE = new InjectionToken<CatalogueMode>('SportClubX cata
     ? 'live'
     : 'preview',
 });
+
+export function injectCatalogueMode(): CatalogueMode {
+  return inject(DemoSession).active() ? 'preview' : inject(CATALOGUE_MODE);
+}

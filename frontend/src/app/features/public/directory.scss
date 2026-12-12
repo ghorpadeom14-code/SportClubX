@@ -9,12 +9,45 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
+.directory-header[data-kind='sports']:has(+ scx-featured-sports),
+.directory-header[data-kind='sports']:has(+ .featured-placeholder) {
+  margin-block-end: clamp(.9rem, 2vw, 1.6rem);
+  padding: .25rem 0 0;
+  border: 0;
+  background: transparent;
+}
+.directory-header[data-kind='sports'] h1 { font-size: clamp(2.75rem, 5.1vw, 4.5rem); }
 .directory-header[data-kind='facilities'] { background: var(--surface-muted); }
 .directory-header[data-kind='coaches'] { border-inline-start-color: var(--accent-ink); }
 .directory-header h1 { margin-block: .3rem .65rem; }
 .directory-header p { max-inline-size: 65ch; margin-block-start: .45rem; }
 .directory-header .muted { font-size: .84rem; }
 .directory-header .button { margin-top: .8rem; }
+.featured-placeholder {
+  margin-block-end: clamp(1.65rem, 4vw, 3.25rem);
+}
+.featured-placeholder span {
+  display: block;
+  inline-size: min(100%, 18rem);
+  block-size: clamp(1.65rem, 4vw, 2.9rem);
+  margin-block-end: .65rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+.featured-placeholder > div {
+  display: grid;
+  grid-template-columns: 2.17fr 1fr 1fr;
+  gap: clamp(.45rem, 1.2vw, .85rem);
+}
+.featured-placeholder i {
+  min-block-size: clamp(17rem, 30vw, 24rem);
+  border-radius: var(--radius-lg);
+}
+@media (max-width: 640px) {
+  .featured-placeholder > div { grid-template-columns: 1fr; }
+  .featured-placeholder i { min-block-size: 4.25rem; }
+  .featured-placeholder i:first-child { min-block-size: 13.25rem; }
+}
 .directory-controls, .count { margin-block: .8rem; }
 .directory-controls { gap: .75rem; }
 .directory-controls .control { max-inline-size: 100%; }

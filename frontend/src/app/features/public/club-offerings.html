@@ -3,7 +3,7 @@
   <nav aria-label="Breadcrumb" class="crumbs"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">{{ title }}</span></nav>
   <header class="directory-header" [attr.data-kind]="memberships ? 'facilities' : 'sports'">
     @if (preview) { <p class="kicker">Catalogue preview</p> }
-    <h1 class="display-title">{{ title }}</h1>
+    <h1 class="display-title" scxScrollReveal>{{ title }}</h1>
     @if (memberships) {
       <p>Compare club benefits, booking limits and membership terms.</p>
       @if (preview) { <p class="muted">Example tiers. Pricing and terms are pending confirmation.</p> }
@@ -38,8 +38,8 @@
   }
   <ng-template #plansList>
     <div class="three-grid">
-      @for (plan of visiblePlans(); track plan.tier) {
-        <scx-membership-card [plan]="plan" [preview]="preview" [selected]="selected() === plan.tier" (selectPlan)="select(plan.tier)" />
+      @for (plan of visiblePlans(); track plan.tier; let index = $index) {
+        <scx-membership-card scxScrollReveal [revealDelay]="index * 35" [plan]="plan" [preview]="preview" [selected]="selected() === plan.tier" (selectPlan)="select(plan.tier)" />
       }
     </div>
     @if (visiblePlans().length > 1) {
@@ -51,7 +51,7 @@
   </ng-template>
   <ng-template #eventList>
     <div class="three-grid">
-      @for (event of visibleEvents(); track event.id) { <scx-event-card [event]="event" [showDetails]="true" /> }
+      @for (event of visibleEvents(); track event.id; let index = $index) { <scx-event-card scxScrollReveal [revealDelay]="index * 35" [event]="event" [showDetails]="true" /> }
     </div>
   </ng-template>
 </main>

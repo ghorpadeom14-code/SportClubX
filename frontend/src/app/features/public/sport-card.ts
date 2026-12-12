@@ -1,23 +1,25 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Spotlight } from '../../shared/motion/spotlight';
+import { ImageFallback } from '../../shared/ui/image-fallback';
 import { Icon } from '../../shared/ui/icon';
 import type { SportCardModel } from './public-preview';
 
 @Component({
   selector: 'scx-sport-card',
-  imports: [Icon, RouterLink],
+  imports: [Icon, RouterLink, Spotlight, ImageFallback],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="panel">
-      @if (sport().media; as media) {
-        <div class="picture media-skeleton">
-          <img [src]="media.poster" [alt]="media.posterAlt" width="760" height="500" loading="lazy" decoding="async">
-          <span class="status-badge type-badge">{{ sport().type }}</span>
-        </div>
-      }
+    <article class="panel catalogue-card catalogue-spotlight" scxSpotlight>
+      <div class="picture">
+        @if (sport().media; as media) {
+          <img [src]="media.poster" [scxImageFallback]="media.poster" [alt]="media.posterAlt"
+            width="760" height="500" loading="lazy" decoding="async">
+        }
+        @if (sport().type) { <span class="status-badge type-badge">{{ sport().type }}</span> }
+      </div>
       <div class="card-body">
         <div class="card-copy">
-          @if (!sport().media) { <span class="status-badge">{{ sport().type }}</span> }
           <h3>{{ sport().name }}</h3>
           @if (sport().tagline) { <p class="muted">{{ sport().tagline }}</p> }
           @if (sport().surface) { <p class="surface-note"><scx-icon name="mapPin" /> {{ sport().surface }}</p> }
@@ -45,16 +47,18 @@ import type { SportCardModel } from './public-preview';
   `,
   styles: [`
     :host { display: block; min-width: 0; }
-    article {
-      height: 100%; display: flex; flex-direction: column; overflow: hidden;
-      transition: box-shadow var(--motion-duration-standard) var(--motion-ease),
-        border-color var(--motion-duration-standard) var(--motion-ease),
-        transform var(--motion-duration-standard) var(--motion-ease);
+    article { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    .picture {
+      position: relative; overflow: hidden; aspect-ratio: 1.58;
+      background: linear-gradient(145deg, var(--graphite-green), var(--midnight-forest));
     }
-    .picture { position: relative; overflow: hidden; aspect-ratio: 1.53; }
-    img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform var(--motion-duration-standard) var(--motion-ease); }
+    .picture::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(157deg, rgb(9 25 24 / 32%), transparent 60%);
+    }
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .type-badge {
-      position: absolute; inset: .75rem auto auto .75rem;
+      position: absolute; inset: .75rem auto auto .75rem; z-index: 1;
       padding: .24rem .6rem;
       background: rgb(9 25 24 / 78%); color: var(--mist-white);
       border: 1px solid rgb(220 239 232 / 24%);
@@ -68,14 +72,6 @@ import type { SportCardModel } from './public-preview';
     .card-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
     .card-actions .button { flex: 1 1 6.5rem; }
     article:focus-within { box-shadow: var(--elevation-shadow); border-color: var(--accent-ink); }
-    @media (hover: hover) and (pointer: fine) {
-      article:hover { box-shadow: var(--elevation-shadow); border-color: var(--accent-ink); transform: translateY(-2px); }
-      article:hover img { transform: scale(1.045); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      article:hover { transform: none; }
-      img { transform: none !important; }
-    }
   `],
 })
 export class SportCard {

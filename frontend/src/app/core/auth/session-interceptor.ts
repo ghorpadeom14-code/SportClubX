@@ -3,12 +3,23 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { API_CONFIG } from '../../data-access/api/api-config';
+import { ApiError } from '../../data-access/api/api-error';
 import { AuthSession } from './auth-session';
+import { DemoSession } from './demo-session';
 import { portalForUrl } from './portal-access';
 
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   const base = inject(API_CONFIG).baseUrl.replace(/\/$/, '') + '/';
-  if (!['member/', 'admin/', 'account/'].some(path => request.url.startsWith(base + path))) return next(request);
+  if (!request.url.startsWith(base)) return next(request);
+  const path = request.url.slice(base.length);
+  if (inject(DemoSession).active()) {
+    const realAccountAction = (request.method === 'GET' && path === 'auth/csrf/') ||
+      (request.method === 'POST' && (path === 'auth/login/' || path === 'auth/register/'));
+    if (!realAccountAction) {
+      return throwError(() => new ApiError('forbidden', {}, 'This action requires a real club account.'));
+    }
+  }
+  if (!['member/', 'admin/', 'account/'].some(prefix => path.startsWith(prefix))) return next(request);
   const session = inject(AuthSession);
   const router = inject(Router);
   const user = session.user();

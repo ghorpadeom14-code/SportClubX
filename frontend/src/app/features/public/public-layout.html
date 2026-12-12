@@ -52,6 +52,15 @@
   </nav>
 </scx-dialog>
 
+@if (demo.active()) {
+  <div class="demo-navigation">
+    <div class="container">
+      <span class="status-badge">Demo Mode</span>
+      <a routerLink="/member" class="text-link">Back to member demo <scx-icon name="arrow" /></a>
+    </div>
+  </div>
+}
+
 <router-outlet />
 
 <footer class="site-footer forest-dark">

@@ -4,32 +4,46 @@
   </nav>
   <header class="directory-header" [attr.data-kind]="kind">
     @if (isPreview) { <p class="kicker">Catalogue preview</p> }
-    <h1 class="display-title">{{ labels.title }}</h1>
+    <h1 class="display-title" scxScrollReveal>{{ labels.title }}</h1>
     <p>{{ labels.description }}</p>
-    @if (isPreview) { <p class="muted">Illustrative entries. Club schedules, availability and coach credentials are pending.</p> }
+    @if (isPreview) {
+      <p class="muted">{{ kind === 'sports' ? 'Illustrative sports. Club schedules and availability are pending.' :
+        'Illustrative entries. Club schedules, availability and coach credentials are pending.' }}</p>
+    }
   </header>
 
+  @if (kind === 'sports' && featured().length) {
+    <scx-featured-sports [sports]="featured()" />
+  } @else if (featuredLoading()) {
+    <div class="featured-placeholder" aria-hidden="true">
+      <span></span>
+      <div><i class="media-skeleton"></i><i class="media-skeleton"></i><i class="media-skeleton"></i></div>
+    </div>
+  }
+
   @let filters = form();
+  @if (kind === 'sports' && categories().length) {
+    <div #filterTrack class="sport-filters" role="group" aria-label="Sport categories">
+      <button type="button" value="" class="chip" [class.selected]="!filters.type" [attr.aria-pressed]="!filters.type"
+        aria-controls="directory-results" (click)="update({ type: '' })">All categories</button>
+      @for (category of categories(); track category) {
+        <button type="button" class="chip" [value]="category" [class.selected]="filters.type === category"
+          [attr.aria-pressed]="filters.type === category" aria-controls="directory-results"
+          (click)="update({ type: category })">{{ category }}</button>
+      }
+      <span class="category-dot" aria-hidden="true"></span>
+    </div>
+  }
   <div class="catalogue-controls directory-controls">
     <label class="filter search-filter">
       Search {{ labels.title.toLowerCase() }}
       <input class="control" type="search" #search maxlength="100" [value]="filters.q" (input)="update({ q: search.value })">
     </label>
-    @if (kind === 'sports') {
-      @if (isPreview) {
-        <label class="filter">
-          Category
-          <select class="control" #type [value]="filters.type" (change)="update({ type: type.value })">
-            <option value="">All categories</option>
-            @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
-          </select>
-        </label>
-      } @else {
-        <label class="filter">
-          Sport category
-          <input class="control" type="text" #category [value]="filters.type" (input)="update({ type: category.value })">
-        </label>
-      }
+    @if (kind === 'sports' && !isPreview) {
+      <label class="filter">
+        Sport category
+        <input class="control" type="text" #category [value]="filters.type" (input)="update({ type: category.value })">
+      </label>
     }
     @if (kind === 'facilities') {
       <label class="filter">
@@ -68,7 +82,8 @@
     }
   </div>
 
-  <h2 class="sr-only">{{ labels.title }} results</h2>
+  <section id="directory-results" aria-labelledby="directory-results-heading">
+    <h2 class="sr-only" id="directory-results-heading">{{ labels.title }} results</h2>
   @if (live; as listing) {
     <scx-live-catalogue-panel [catalogue]="listing" [itemsLabel]="labels.title.toLowerCase()" emptyDescription="Try changing the filters or check back for published entries.">
       <ng-container [ngTemplateOutlet]="cards" />
@@ -84,13 +99,15 @@
       (pageChange)="listing.goTo($event)" />
   }
 
+  </section>
+
   <ng-template #cards>
     <div class="three-grid">
-      @for (entry of rows(); track entry.id) {
+      @for (entry of rows(); track entry.id; let index = $index) {
         @switch (entry.kind) {
-          @case ('sports') { <scx-sport-card [sport]="entry.card" [detailPath]="['/sports', entry.slug]" /> }
-          @case ('facilities') { <scx-facility-card [entry]="entry" /> }
-          @case ('coaches') { <scx-coach-card [entry]="entry" /> }
+          @case ('sports') { <scx-sport-card scxScrollReveal [revealDelay]="index * 60" [sport]="entry.card" [detailPath]="['/sports', entry.slug]" /> }
+          @case ('facilities') { <scx-facility-card scxScrollReveal [revealDelay]="index * 60" [entry]="entry" /> }
+          @case ('coaches') { <scx-coach-card scxScrollReveal [revealDelay]="index * 60" [entry]="entry" /> }
         }
       }
     </div>

@@ -22,24 +22,34 @@
       <div class="workspace-actions">
         <scx-theme-control />
         <button class="icon-button" type="button" aria-label="Open notifications" (click)="inbox.open()"><scx-icon name="bell" /></button>
-        <scx-portal-profile [title]="config().title" (account)="choose('account')" />
+        @if (demoActive()) {
+          <button type="button" class="icon-button demo-avatar" aria-label="Open demo member profile" (click)="choose('account', true)">AS</button>
+        } @else {
+          <scx-portal-profile [title]="config().title" (account)="choose('account')" />
+        }
       </div>
     </header>
 
     <main #workspace class="workspace-main" id="main-content" tabindex="-1"
       [attr.aria-label]="sectionId() === 'overview' ? null : selected().label">
+      @if (demoActive()) {
+        <div class="demo-notice">
+          <p><strong class="status-badge">Demo Mode</strong><span>All member information is fictional.</span></p>
+          <button type="button" class="button button--outline button--small" (click)="exitDemo()">Exit Demo</button>
+        </div>
+      }
       <div class="workspace-title">
-        <div><p class="kicker">Dashboard preview</p><h1>{{ config().title }}</h1></div>
+        <div><p class="kicker">{{ demoActive() ? 'Member demo' : 'Dashboard preview' }}</p><h1>{{ config().title }}</h1></div>
         @if (sectionId() !== 'overview') { <span class="section-name">{{ selected().label }}</span> }
       </div>
 
       @if (sectionId() === 'overview') {
-        <scx-portal-dashboard [config]="config()" [showExamples]="showExamples" [(selectedTab)]="focusTab" (navigate)="choose($event, true)" />
-      } @else if (showExamples && portalKind() === 'admin' && sectionId() === 'facilities') {
+        <scx-portal-dashboard [config]="config()" [showExamples]="showExamples()" [(selectedTab)]="focusTab" (navigate)="choose($event, true)" />
+      } @else if (showExamples() && portalKind() === 'admin' && sectionId() === 'facilities') {
         <scx-facilities-table-preview />
       } @else if (portalKind() === 'super-admin' && sectionId() === 'analytics') {
         <scx-analytics-preview />
-      } @else if (showExamples && portalKind() === 'super-admin' && sectionId() === 'staff') {
+      } @else if (showExamples() && portalKind() === 'super-admin' && sectionId() === 'staff') {
         <scx-staff-access-preview />
       } @else if (selected().feeds; as feeds) {
         <section class="workspace-detail" aria-labelledby="section-title">
@@ -47,13 +57,48 @@
           <p class="muted">{{ selected().description }}</p>
           <div class="detail-feeds">
             @for (feed of feeds; track feed.title) { <scx-dashboard-feed [feed]="feed" /> }
-            @if (showExamples && selected().exampleFeed; as example) {
+            @if (showExamples() && selected().exampleFeed; as example) {
               <scx-dashboard-feed [feed]="example" />
             }
           </div>
         </section>
-      } @else {
+      } @else if (!demoActive() || sectionId() !== 'account') {
         <scx-preview-state [title]="selected().label" [description]="selected().description" [icon]="selected().icon" />
+      }
+      @if (demoActive()) {
+        @switch (sectionId()) {
+          @case ('account') {
+            <section class="panel demo-profile" aria-labelledby="demo-member-name">
+              <h2 id="demo-member-name">{{ member.name }}</h2>
+              <p class="muted">Fictional member profile</p>
+              <dl>
+                <div><dt>Membership</dt><dd>{{ member.plan }}</dd></div>
+                <div><dt>Status</dt><dd><span class="status-badge status-badge--success">{{ member.status }}</span></dd></div>
+              </dl>
+            </section>
+          }
+          @case ('training') {
+            <nav class="demo-links" aria-label="Browse sports and training">
+              @for (sport of enrolledSports; track sport.id) {
+                <a class="button button--outline button--small" [routerLink]="['/sports', sport.id]">{{ sport.name }} <scx-icon name="diagonal" /></a>
+              }
+              <a class="button button--outline button--small" routerLink="/sports">Sports catalogue <scx-icon name="diagonal" /></a>
+              <a class="button button--outline button--small" routerLink="/coaches">Browse coaches <scx-icon name="diagonal" /></a>
+            </nav>
+          }
+          @case ('reservations') {
+            <nav class="demo-links" aria-label="Browse facilities">
+              <a class="button button--outline button--small" routerLink="/facilities">Browse facilities <scx-icon name="diagonal" /></a>
+              <a class="button button--outline button--small" routerLink="/facilities/club-courts">View club courts <scx-icon name="diagonal" /></a>
+            </nav>
+          }
+          @case ('membership') {
+            <a class="button button--outline button--small demo-link" routerLink="/memberships">Compare membership plans <scx-icon name="diagonal" /></a>
+          }
+          @case ('events') {
+            <a class="button button--outline button--small demo-link" routerLink="/events">Browse club events <scx-icon name="diagonal" /></a>
+          }
+        }
       }
     </main>
   </div>

@@ -1,19 +1,21 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef, computed, inject, linkedSignal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { NameSort } from '../../data-access/contracts/list-queries';
 import type { FacilityKind } from '../../data-access/models/catalogue';
 import { CoachesCatalogue, FacilitiesCatalogue, SportsCatalogue } from '../../data-access/state/published-catalogues';
+import { ScrollReveal } from '../../shared/motion/scroll-reveal';
 import { CatalogueState } from '../../shared/ui/catalogue-state';
 import { compareValues, createCatalogue } from '../../shared/ui/catalogue';
 import { Pagination } from '../../shared/ui/pagination';
 import { CoachCard } from './coach-card';
 import {
   PublicDirectoryData, directoryLabels, facilityKinds, publishedCoach, publishedFacility, publishedSport,
-  type DirectoryEntry, type DirectoryKind,
+  type DirectoryEntry, type DirectoryKind, type SportEntry,
 } from './directory-data';
 import { FacilityCard } from './facility-card';
+import { FeaturedSports } from './featured-sports';
 import { projectCatalogue } from './live-catalogue-data';
 import { LiveCataloguePanel } from './live-catalogue-panel';
 import { SportCard } from './sport-card';
@@ -73,10 +75,10 @@ function liveDirectory(kind: DirectoryKind, sportId: string) {
 @Component({
   selector: 'scx-directory-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, CatalogueState, Pagination, SportCard, FacilityCard, CoachCard, LiveCataloguePanel],
-  providers: [SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue],
+  imports: [NgTemplateOutlet, RouterLink, CatalogueState, Pagination, SportCard, FacilityCard, CoachCard, LiveCataloguePanel, FeaturedSports, ScrollReveal],
+  providers: [PublicDirectoryData, SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue],
   templateUrl: './directory-page.html',
-  styleUrl: './directory.scss',
+  styleUrls: ['./directory.scss', './sport-filters.scss'],
 })
 export class DirectoryPage {
   private readonly route = inject(ActivatedRoute);
@@ -107,7 +109,6 @@ export class DirectoryPage {
   });
   protected readonly sportsChoices = computed(() => this.choices.hasValue() ? this.choices.value() : []);
   protected readonly kinds = Object.entries(facilityKinds);
-  protected readonly categories = [...new Set(this.data.previewRows('sports').flatMap(entry => entry.kind === 'sports' ? [entry.card.type] : []))];
   protected readonly rows = computed<readonly DirectoryEntry[]>(() => this.live?.rows() ?? this.preview?.rows() ?? []);
   protected readonly form = computed<DirectoryCriteria>(() => this.live?.form() ?? {
     q: this.preview!.query(), ...this.preview!.filter(), sort: this.preview!.order(),
@@ -116,6 +117,55 @@ export class DirectoryPage {
     const value = this.form();
     return !!(value.q.trim() || value.type || value.sportId || value.sort !== defaults.sort);
   });
+
+  private readonly previewSports = this.data.previewRows('sports').filter(entry => entry.kind === 'sports');
+  protected readonly featured = linkedSignal({
+    source: () => ({
+      sports: this.kind === 'sports' ? this.rows().filter(entry => entry.kind === 'sports') : [],
+      unfilteredFirstPage: !!this.live && !this.active() && this.live.pageNumber() === 1,
+      status: this.live?.status().kind,
+    }),
+    computation: ({ sports, status, unfilteredFirstPage }, previous): readonly SportEntry[] => {
+      if (this.kind !== 'sports') return [];
+      if (this.isPreview) return this.previewSports.slice(0, 3);
+      if (unfilteredFirstPage && (status === 'success' || status === 'empty')) return sports.slice(0, 3);
+      if (status === 'success' && !previous?.value.length) return sports.slice(0, 3);
+      return previous?.value ?? [];
+    },
+  });
+  protected readonly featuredLoading = computed(() => this.kind === 'sports' && !this.active() &&
+    this.live?.status().kind === 'loading' && !this.featured().length);
+  protected readonly categories = linkedSignal<string[], readonly string[]>({
+    source: () => this.rows().flatMap(entry => entry.kind === 'sports' && entry.card.type ? [entry.card.type] : []),
+    computation: (categories, previous) => [...new Set(this.isPreview
+      ? this.previewSports.map(entry => entry.card.type)
+      : [...(previous?.value ?? []), ...categories])].sort((a, b) => compareValues(a, b)),
+  });
+
+  private readonly filterTrack = viewChild<ElementRef<HTMLElement>>('filterTrack');
+
+  constructor() {
+    afterRenderEffect({
+      mixedReadWrite: onCleanup => {
+        const track = this.filterTrack()?.nativeElement;
+        if (!track) return;
+        const category = this.form().type;
+        this.categories(); // Re-measure after the live response adds a category pill.
+        const buttons = Array.from(track.querySelectorAll<HTMLButtonElement>('button'));
+        const active = buttons.find(button => button.value === category);
+        const positionDot = () => {
+          track.toggleAttribute('data-selected', !!active);
+          if (active) track.style.setProperty('--category-dot-x', (active.offsetLeft + active.offsetWidth / 2) + 'px');
+        };
+        positionDot();
+        if (typeof ResizeObserver !== 'undefined') {
+          const resize = new ResizeObserver(positionDot);
+          buttons.forEach(button => resize.observe(button));
+          onCleanup(() => resize.disconnect());
+        }
+      },
+    });
+  }
 
   protected update(values: Partial<DirectoryCriteria>): void {
     const next = { ...this.form(), ...values };

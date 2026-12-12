@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { CoachEntry } from './directory-data';
+import { Spotlight } from '../../shared/motion/spotlight';
 import { Dialog } from '../../shared/ui/dialog';
 import { Icon } from '../../shared/ui/icon';
 import { EditorialCard, EditorialPreview } from './editorial-card';
@@ -14,11 +15,11 @@ export interface CoachPreview extends EditorialPreview {
 
 @Component({
   selector: 'scx-coach-card',
-  imports: [RouterLink, Dialog, Icon, EditorialCard],
+  imports: [RouterLink, Dialog, Icon, EditorialCard, Spotlight],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entry(); as item) {
-      <article class="panel directory-card">
+      <article class="panel catalogue-card catalogue-spotlight directory-card" scxSpotlight>
         <scx-icon name="team" class="profile-icon" />
         <div>
           <h3>{{ item.name }}</h3>
@@ -53,8 +54,9 @@ export interface CoachPreview extends EditorialPreview {
   `,
   styles: [`
     :host { display: block; min-inline-size: 0; }
-    .directory-card { height: 100%; display: flex; gap: .8rem; align-items: start; padding: 1rem; }
+    .directory-card { height: 100%; display: flex; gap: .8rem; align-items: start; padding: clamp(1rem, 2vw, 1.35rem); }
     .directory-card > div { min-inline-size: 0; }
+    .directory-card h3 { font-size: 1.07rem; line-height: 1.3; }
     .directory-card p { margin-block: .4rem; font-size: .85rem; }
     .directory-card a { margin-top: .45rem; }
     .profile { display: flex; align-items: center; gap: .8rem; padding: .95rem; margin-top: 1.1rem; }

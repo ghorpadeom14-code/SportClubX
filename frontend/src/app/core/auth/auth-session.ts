@@ -3,10 +3,12 @@ import { Observable, catchError, defer, finalize, of, shareReplay, tap, throwErr
 import { AccountsApi, type LoginRequest, type RegistrationRequest } from '../../data-access/api/accounts-api';
 import { ApiError } from '../../data-access/api/api-error';
 import type { AccountSession } from '../../data-access/models/identity';
+import { DemoSession } from './demo-session';
 
 @Injectable({ providedIn: 'root' })
 export class AuthSession {
   private readonly injector = inject(Injector);
+  private readonly demo = inject(DemoSession);
   private readonly identity = signal<AccountSession | null>(null);
   private readonly lookupFailed = signal(false);
   private checked = false;
@@ -16,6 +18,7 @@ export class AuthSession {
   readonly unavailable = this.lookupFailed.asReadonly();
 
   restore(): Observable<AccountSession | null> {
+    if (this.demo.active()) return of(null);
     const current = this.user();
     if (this.checked && (!current || Date.parse(current.expiresAt) > Date.now())) return of(current);
     if (this.pending) return this.pending;
@@ -40,7 +43,10 @@ export class AuthSession {
   }
 
   signIn(request: LoginRequest) {
-    return this.injector.get(AccountsApi).login(request).pipe(tap(user => this.setUser(user)));
+    return this.injector.get(AccountsApi).login(request).pipe(tap(user => {
+      this.demo.exit();
+      this.setUser(user);
+    }));
   }
 
   register(request: RegistrationRequest) {

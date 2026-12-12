@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ImageFallback } from '../../shared/ui/image-fallback';
 import { Icon } from '../../shared/ui/icon';
 import { DatePipe } from '@angular/common';
 import type { EventCardModel } from './public-preview';
 
 @Component({
   selector: 'scx-event-card',
-  imports: [DatePipe, Icon],
+  imports: [DatePipe, Icon, ImageFallback],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="panel event">
+    <article class="panel catalogue-card event">
       @if (event().media; as media) {
         <div class="event-media media-skeleton">
-          <img [src]="media.poster" alt="" width="760" height="500" loading="lazy" decoding="async">
+          <img [src]="media.poster" [scxImageFallback]="media.poster" alt="" width="760" height="500" loading="lazy" decoding="async">
         </div>
       }
       <div class="event-body">
@@ -49,9 +50,7 @@ import type { EventCardModel } from './public-preview';
   `,
   styles: [`
     :host { display: block; min-width: 0; }
-    .event { overflow: hidden; display: flex; flex-direction: column; height: 100%; transition: transform var(--motion-duration-standard) var(--motion-ease), box-shadow var(--motion-duration-standard) var(--motion-ease), border-color var(--motion-duration-standard) var(--motion-ease); }
-    @media (hover: hover) and (pointer: fine) { .event:hover { transform: translateY(-2px); box-shadow: var(--elevation-shadow); border-color: var(--accent-ink); } }
-    @media (prefers-reduced-motion: reduce) { .event:hover { transform: none; } }
+    .event { overflow: hidden; display: flex; flex-direction: column; height: 100%; }
     .event-media { aspect-ratio: 2.15; }
     .event-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .event-body { flex: 1; display: flex; flex-direction: column; padding: clamp(1rem, 2vw, 1.5rem); }
@@ -64,7 +63,14 @@ import type { EventCardModel } from './public-preview';
     .event-meta dt { display: inline-flex; align-items: center; gap: .35rem; color: var(--ink-muted); font-weight: 700; }
     .event-meta dt scx-icon { color: var(--accent-ink); }
     .event-meta dd { margin: 0; font-weight: 650; text-align: end; }
-    summary { cursor: pointer; min-height: 44px; padding-block: .5rem; }
+    summary {
+      cursor: pointer; min-height: 44px; padding: .55rem .7rem;
+      border-radius: var(--radius-sm);
+      color: var(--accent-ink); font-size: .83rem; font-weight: 750;
+      transition: background-color var(--motion-duration-standard) var(--motion-ease);
+    }
+    summary:hover, details[open] summary { background: var(--surface-muted); }
+    details > p { margin-block-start: .45rem; padding-inline: .7rem; font-size: .82rem; }
     .event-cta { margin-top: auto; align-self: flex-start; }
   `],
 })

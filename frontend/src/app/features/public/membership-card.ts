@@ -8,7 +8,7 @@ import type { MembershipCardModel } from './public-preview';
   imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="panel" [class.highlight]="selected()" [class.platinum]="plan().tier === 'platinum'">
+    <article class="panel catalogue-card" [class.highlight]="selected()" [class.platinum]="plan().tier === 'platinum'">
       <div class="tier-head">
         @if (plan().tierTag) {
           <span class="tier-tag" [class.featured-tag]="plan().featured">{{ plan().tierTag }}</span>
@@ -53,16 +53,9 @@ import type { MembershipCardModel } from './public-preview';
     :host { display: block; }
     article {
       padding: clamp(1.25rem, 3vw, 2rem); height: 100%; display: flex; flex-direction: column;
-      transition: transform var(--motion-duration-standard) var(--motion-ease),
-        box-shadow var(--motion-duration-standard) var(--motion-ease),
-        border-color var(--motion-duration-standard) var(--motion-ease);
     }
     article.highlight { border-color: var(--accent-ink); box-shadow: var(--elevation-shadow); }
-    article.platinum { border-color: var(--ink-muted); }
-    @media (hover: hover) and (pointer: fine) {
-      article:hover { transform: translateY(-2px); box-shadow: var(--elevation-shadow); }
-    }
-    @media (prefers-reduced-motion: reduce) { article:hover { transform: none; } }
+    article.platinum:not(.highlight) { border-color: var(--ink-muted); }
     .tier-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .75rem; }
     .tier-tag {
       padding: .2rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 800;
@@ -76,7 +69,7 @@ import type { MembershipCardModel } from './public-preview';
     li { display: flex; gap: .5rem; align-items: center; font-size: .86rem; }
     li scx-icon { color: var(--accent-ink); }
     article:focus-within { border-color: var(--accent-ink); }
-    .plan-actions { margin-top: auto; display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+    .plan-actions { margin-top: auto; padding-block-start: .85rem; display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
     .button--platinum { background: var(--ink); color: var(--page); border-color: var(--ink); }
     .button--platinum:hover { opacity: .9; }
   `],

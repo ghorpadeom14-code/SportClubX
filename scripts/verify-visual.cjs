@@ -10,6 +10,8 @@ const capture = process.argv.includes('--capture');
 const mediaOnly = process.argv.includes('--media-only');
 const catalogueOnly = process.argv.includes('--catalogue-only');
 const authOnly = process.argv.includes('--auth-only');
+const demoOnly = process.argv.includes('--demo-only');
+const localMotion = process.argv.includes('--local-motion');
 const directoryOnly = process.argv.includes('--directory-only');
 let liveFixtureMode = false;
 let visualPortalFixture = false;
@@ -19,6 +21,7 @@ const folder = resolve('docs/screenshots');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webm': 'video/webm', '.mp4': 'video/mp4' };
 const server = createServer(async (req,res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (demoOnly && url.pathname.startsWith('/api/v1/')) return res.writeHead(503).end();
   if (url.pathname === '/api/v1/auth/session/') {
     res.setHeader('Content-Type', 'application/json');
     if (!visualPortalFixture) return res.writeHead(401).end('{}');
@@ -75,7 +78,9 @@ async function main() {
   await mkdir(".cache", { recursive: true });
   if (capture) await mkdir(folder, { recursive: true });
   let origin = process.env.SPORTCLUBX_AUTH_TEST_ORIGIN;
-  if (authOnly) {
+  if (localMotion) {
+    origin = 'http://localhost:4200';
+  } else if (authOnly) {
     assert.match(origin ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
   } else {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
@@ -118,12 +123,13 @@ async function main() {
         const url = new URL(msg.params.request.url);
         if (url.origin === origin && url.pathname.startsWith('/videos/')) mediaRequests.push(url.pathname);
         if (url.origin === origin && url.pathname.startsWith('/api/v1/') &&
-          (authOnly || url.pathname !== '/api/v1/auth/session/')) apiRequests.push(url.pathname + url.search);
+          (authOnly || demoOnly || url.pathname !== '/api/v1/auth/session/')) apiRequests.push(url.pathname + url.search);
       }
       if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails);
       if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
         const { text, url } = msg.params.entry;
-        if (authOnly || url !== origin + '/api/v1/auth/session/' || !/\b401\b/.test(text)) errors.push(text);
+        const expectedSessionStatus = demoOnly ? /\b503\b/ : localMotion ? /\b(401|502)\b/ : /\b401\b/;
+        if (authOnly || url !== origin + '/api/v1/auth/session/' || !expectedSessionStatus.test(text)) errors.push(text);
       }
       if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') errors.push(msg.params.args.map(arg => arg.description || arg.value));
     });
@@ -151,7 +157,7 @@ async function main() {
         const current=await evaluate('document.querySelector("h1")?.innerText.replace(/\\s+/g," ").trim()');
         assert.equal(current,heading);
       });
-      if (!authOnly) await evaluate('document.fonts.ready.then(() => true)');
+      if (!authOnly && !localMotion) await evaluate('document.fonts.ready.then(() => true)');
     };
     const viewport=async(width,height,mobile=width<700)=>{
       await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
@@ -170,9 +176,26 @@ async function main() {
     await send('Network.enable');
     const context = { assert, evaluate, send, viewport, screenshot, goto, media, delay, waitFor, errors, mediaRequests, brokenMedia, apiRequests, failedResources,
       verifyPortalViews: () => { visualPortalFixture = true; },
+      useLiveCatalogueFixtures: () => { liveFixtureMode = true; },
     };
     if (authOnly) {
       await require('./auth-scenarios.cjs')(context, origin);
+    } else if (demoOnly) {
+      await require('./demo-scenarios.cjs')(context);
+    } else if (localMotion && process.argv.includes('--inspect')) {
+      await viewport(1440, 900);
+      await goto('/sports', 'SPORTS');
+      console.log(await evaluate(`({
+        title: document.title,
+        mode: document.querySelector('meta[name="sportclubx-data-mode"]')?.content,
+        gallery: document.querySelector('scx-featured-sports h2')?.textContent,
+        galleryTop: Math.round(document.querySelector('scx-featured-sports')?.getBoundingClientRect().top),
+        pills: document.querySelectorAll('.sport-filters button').length,
+        firstSpotlight: !!document.querySelector('scx-sport-card [scxSpotlight]'),
+        assets: [...document.scripts].map(script => script.getAttribute('src')).filter(Boolean)
+      })`));
+    } else if (localMotion || process.argv.includes('--motion-only')) {
+      await require('./motion-scenarios.cjs')(context, { local: localMotion, liveOnly: process.argv.includes('--live-only') });
     } else if (process.argv.includes('--club-pages-only')) {
       await require('./club-pages-scenarios.cjs')(context);
     } else if (directoryOnly) {

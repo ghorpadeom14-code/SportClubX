@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { facilityKinds, type FacilityEntry } from './directory-data';
+import { Spotlight } from '../../shared/motion/spotlight';
+import { ImageFallback } from '../../shared/ui/image-fallback';
 import { Icon } from '../../shared/ui/icon';
 import { EditorialCard, EditorialPreview } from './editorial-card';
 
@@ -13,13 +15,15 @@ export interface FacilityPreview extends EditorialPreview {
 
 @Component({
   selector: 'scx-facility-card',
-  imports: [RouterLink, Icon, EditorialCard],
+  imports: [RouterLink, Icon, EditorialCard, ImageFallback, Spotlight],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entry(); as item) {
-      <article class="panel directory-card">
+      <article class="panel catalogue-card catalogue-spotlight directory-card" scxSpotlight>
         @if (item.image; as image) {
-          <img class="media-skeleton" [src]="image.src" [alt]="image.alt" width="760" height="500" loading="lazy" decoding="async">
+          <div class="card-media media-skeleton">
+            <img [src]="image.src" [scxImageFallback]="image.src" [alt]="image.alt" width="760" height="500" loading="lazy" decoding="async">
+          </div>
         }
         <div class="card-content">
           <p class="kicker">{{ kinds[item.facilityKind] }}</p>
@@ -51,9 +55,11 @@ export interface FacilityPreview extends EditorialPreview {
   styles: [`
     :host { display: block; min-inline-size: 0; }
     .directory-card { height: 100%; overflow: hidden; display: flex; flex-direction: column; }
-    .directory-card img { display: block; width: 100%; aspect-ratio: 1.8; object-fit: cover; }
-    .card-content { flex: 1; display: grid; justify-items: start; align-content: start; gap: .4rem; padding: 1rem; }
-    .card-content .button { margin-top: .45rem; }
+    .card-media { overflow: hidden; aspect-ratio: 1.8; }
+    .directory-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .card-content { flex: 1; display: flex; flex-direction: column; align-items: start; gap: .5rem; padding: clamp(1rem, 2vw, 1.35rem); }
+    .card-content .button { margin-top: auto; }
+    .card-content h3 { font: 700 1.85rem / 1.05 var(--font-display); }
     .card-content .muted { font-size: .86rem; }
     .facility-specs { margin-top: 1.1rem; padding: .9rem 1rem; display: grid; gap: .65rem; }
     .facility-header { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: .5rem .75rem; }

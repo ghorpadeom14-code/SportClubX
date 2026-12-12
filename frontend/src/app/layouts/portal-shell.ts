@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { CATALOGUE_MODE } from '../data-access/catalogue-mode';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DemoSession } from '../core/auth/demo-session';
+import { createDemoDashboard, demoMember, demoSports } from '../features/member/demo-dashboard';
 import { BrandLogo } from '../shared/ui/brand-logo';
 import { Dialog } from '../shared/ui/dialog';
 import { Icon } from '../shared/ui/icon';
@@ -26,9 +29,22 @@ import { PortalKind, portalPreviews } from './portal-previews';
 })
 export class PortalShell {
   readonly portalKind = input.required<PortalKind>();
-  protected readonly showExamples = inject(CATALOGUE_MODE) === 'preview';
-  protected readonly config = computed(() => portalPreviews[this.portalKind()]);
-  protected readonly sectionId = signal('overview');
+  private readonly demo = inject(DemoSession);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap);
+  private readonly preview = inject(CATALOGUE_MODE) === 'preview';
+  private readonly localSection = signal('overview');
+  protected readonly demoActive = computed(() => this.portalKind() === 'member' && this.demo.active());
+  protected readonly showExamples = computed(() => this.preview || this.demoActive());
+  protected readonly member = demoMember;
+  protected readonly enrolledSports = demoSports;
+  protected readonly config = computed(() => this.demoActive() ? createDemoDashboard() : portalPreviews[this.portalKind()]);
+  protected readonly sectionId = computed(() => {
+    if (!this.demoActive()) return this.localSection();
+    const section = this.query()?.get('section');
+    return this.config().items.find(item => item.id === section)?.id ?? 'overview';
+  });
   protected readonly selected = computed(() =>
     this.config().items.find(item => item.id === this.sectionId()) ?? this.config().items[0],
   );
@@ -38,7 +54,22 @@ export class PortalShell {
   private readonly injector = inject(Injector);
 
   protected choose(sectionId: string, moveFocus = false): void {
-    this.sectionId.set(sectionId);
+    if (this.demoActive()) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { section: sectionId === 'overview' ? null : sectionId },
+        replaceUrl: true,
+      }).then(navigated => {
+        if (navigated && moveFocus) this.workspace().nativeElement.focus();
+      });
+      return;
+    }
+    this.localSection.set(sectionId);
     if (moveFocus) afterNextRender(() => this.workspace().nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected exitDemo(): void {
+    this.demo.exit();
+    void this.router.navigateByUrl('/', { replaceUrl: true });
   }
 }

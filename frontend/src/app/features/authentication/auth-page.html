@@ -80,6 +80,21 @@
         @if (notice(); as state) { <scx-notice [tone]="state.tone" [message]="state.message" (dismiss)="notice.set(null)" /> }
       </form>
 
+      @if (authMode() === 'sign-in') {
+        <section class="demo-option" aria-labelledby="demo-heading">
+          <h2 id="demo-heading">Explore SportClubX</h2>
+          <p class="muted">Experience the member portal without creating an account.</p>
+          <button class="button button--outline demo-entry" type="button" [disabled]="busy()" (click)="exploreDemo()">
+            <scx-icon class="demo-icon" name="team" />
+            <span>
+              <strong>Explore as Demo Member</strong>
+              <small>Discover your dashboard, sports, memberships and bookings with sample data.</small>
+            </span>
+            <scx-icon name="arrow" />
+          </button>
+        </section>
+      }
+
       <p class="alternate">
         @if (authMode() === 'sign-in') {
           New to SportClubX? <a routerLink="/auth/register" [queryParams]="returnQuery()">Create an account</a>

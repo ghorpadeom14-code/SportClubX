@@ -1,3 +1,5 @@
+.demo-navigation { border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+.demo-navigation .container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
 .site-header { position: relative; z-index: 2; background: var(--midnight-forest); color: var(--mist-white); border-bottom: 1px solid #36534d; }
 .header-inner, .header-actions, .desktop-nav { display: flex; align-items: center; }
 .header-inner { min-height: 74px; justify-content: space-between; gap: 1.25rem; }

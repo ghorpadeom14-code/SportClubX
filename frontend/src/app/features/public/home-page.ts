@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { CATALOGUE_MODE } from '../../data-access/catalogue-mode';
+import { injectCatalogueMode } from '../../data-access/catalogue-mode';
 import { RouterLink } from '@angular/router';
 import { homeHero } from '../../data-access/media/club-media';
 import { ScrollReveal } from '../../shared/motion/scroll-reveal';
@@ -38,7 +38,7 @@ export class HomePage {
   private readonly toast = inject(ToastService);
 
   protected readonly hero = homeHero;
-  protected readonly preview = inject(CATALOGUE_MODE) === 'preview' ? inject(PublicPreviewData) : null;
+  protected readonly preview = injectCatalogueMode() === 'preview' ? inject(PublicPreviewData) : null;
   protected readonly selectedTier = signal<MembershipTier | null>(null);
   protected readonly selectedSport = signal<SportCardModel | null>(null);
   protected readonly autoPlaySport = signal(false);

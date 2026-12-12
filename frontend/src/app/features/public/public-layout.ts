@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { AuthSession } from '../../core/auth/auth-session';
+import { DemoSession } from '../../core/auth/demo-session';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { BrandLogo } from '../../shared/ui/brand-logo';
 import { Dialog } from '../../shared/ui/dialog';
@@ -25,10 +26,11 @@ export class PublicLayout {
   ];
 
   private readonly session = inject(AuthSession);
+  protected readonly demo = inject(DemoSession);
   protected readonly portalLinks = computed(() => [
     { role: 'member', route: '/member', label: 'Member portal', hint: 'Sessions & bookings' },
     { role: 'admin', route: '/admin', label: 'Admin portal', hint: 'Club operations' },
-  ].filter(portal => this.session.user()?.portals.some(role => role === portal.role)));
+  ].filter(portal => !this.demo.active() && this.session.user()?.portals.some(role => role === portal.role)));
   protected readonly dashboard = computed(() => this.portalLinks().at(-1));
 
   protected togglePortals(): void {

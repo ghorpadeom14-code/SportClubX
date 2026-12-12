@@ -30,6 +30,21 @@ h1 { font: 800 clamp(2.6rem, 6.2vw, 5.25rem) / .92 var(--font-display); text-tra
 .super scx-portal-dashboard { --banner-surface: var(--midnight-forest); }
 .workspace-detail > p { margin-block: .45rem 1rem; font-size: .88rem; }
 .detail-feeds { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.demo-notice {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .55rem; padding: .6rem .8rem; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface-muted); margin-bottom: 1.1rem;
+}
+.demo-notice p { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; font-size: .8rem; }
+.demo-notice strong { color: var(--action-ink); background: var(--action); }
+.demo-avatar { color: var(--accent-ink); background: var(--surface-muted); font-size: .8rem; }
+.demo-profile { padding: clamp(1rem, 3vw, 1.6rem); }
+.demo-profile p { margin-block: .35rem; }
+.demo-profile dl { display: flex; flex-wrap: wrap; gap: .85rem 2rem; margin-block: 1rem 0; }
+.demo-profile dt { font-size: .78rem; color: var(--ink-muted); }
+.demo-profile dd { margin: .25rem 0 0; font-weight: 750; }
+.demo-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .9rem; }
+.demo-link { margin-top: .9rem; }
 .mobile-links .current { background: var(--surface-muted); color: var(--accent-ink); }
 
 @media (max-width: 900px) {

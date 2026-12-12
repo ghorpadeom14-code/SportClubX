@@ -8,6 +8,7 @@ import { ApiClient } from '../../data-access/api/api-client';
 import { AccountsApi } from '../../data-access/api/accounts-api';
 import type { AccountSession } from '../../data-access/models/identity';
 import { AuthSession } from './auth-session';
+import { DemoSession } from './demo-session';
 import { portalDestination } from './portal-access';
 import { sessionInterceptor } from './session-interceptor';
 
@@ -35,6 +36,7 @@ describe('Django authentication integration', () => {
   });
 
   afterEach(() => {
+    TestBed.inject(DemoSession).exit();
     document.cookie = 'csrftoken=; Max-Age=0; Path=/';
     http.verify();
   });
@@ -90,6 +92,30 @@ describe('Django authentication integration', () => {
     http.expectOne('/api/v1/member/profile/').flush(null, { status: 401, statusText: 'Unauthorized' });
     await profile;
     expect(session.user()).toBeNull();
+  });
+
+  it('blocks demo API traffic and clears the demo only after a successful real sign-in', async () => {
+    const demo = TestBed.inject(DemoSession);
+    demo.start();
+    expect(await firstValueFrom(session.restore())).toBeNull();
+    const api = TestBed.inject(ApiClient);
+    await expect(firstValueFrom(api.get(['member', 'profile']))).rejects.toMatchObject({ kind: 'forbidden' });
+    await expect(firstValueFrom(api.put(['member', 'bookings', '1'], {}))).rejects.toMatchObject({ kind: 'forbidden' });
+    await expect(firstValueFrom(api.post(['admin', 'payments'], {}))).rejects.toMatchObject({ kind: 'forbidden' });
+    http.expectNone(() => true);
+    expect(session.user()).toBeNull();
+
+    document.cookie = 'csrftoken=test-csrf; Path=/';
+    const rejected = expect(firstValueFrom(session.signIn(login))).rejects.toMatchObject({ kind: 'unauthorized' });
+    mutation('login').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await rejected;
+    expect(demo.active()).toBe(true);
+
+    const signedIn = firstValueFrom(session.signIn(login));
+    mutation('login').flush(member);
+    await signedIn;
+    expect(demo.active()).toBe(false);
+    expect(session.user()).toEqual(member);
   });
 
   it('only returns to internal destinations in an authorized portal', () => {

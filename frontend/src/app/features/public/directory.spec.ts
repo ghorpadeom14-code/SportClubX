@@ -55,12 +55,13 @@ describe('public directory routes', () => {
     const harness = await open('/sports');
     const names = () => Array.from(harness.routeNativeElement!.querySelectorAll('scx-sport-card h3'), heading => heading.textContent?.trim());
     expect(names()).toEqual(['Basketball', 'Football', 'Tennis']);
-    update(harness, 'select', 'Court sports', 'change');
-    expect(names()).toEqual(['Basketball', 'Tennis']);
-    const selects = harness.routeNativeElement!.querySelectorAll('main select');
-    (selects[1] as HTMLSelectElement).value = '-name';
-    selects[1].dispatchEvent(new Event('change'));
+    const court = [...harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('.sport-filters button')]
+      .find(button => button.textContent?.trim() === 'Court sports')!;
+    court.click();
     harness.detectChanges();
+    expect(court.getAttribute('aria-pressed')).toBe('true');
+    expect(names()).toEqual(['Basketball', 'Tennis']);
+    update(harness, 'main select', '-name', 'change');
     expect(names()).toEqual(['Tennis', 'Basketball']);
     expect(harness.routeNativeElement!.querySelector('scx-sport-card a')?.getAttribute('href')).toBe('/sports/tennis');
     update(harness, 'input[type=search]', 'swimming');
@@ -68,6 +69,28 @@ describe('public directory routes', () => {
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('button[empty-action]')!.click();
     harness.detectChanges();
     expect(names()).toEqual(['Basketball', 'Football', 'Tennis']);
+    http.expectNone(() => true);
+  });
+
+  it('expands one featured sport, preserves selection while filtering, and links to its detail', async () => {
+    const http = setup('preview');
+    const harness = await open('/sports');
+    const gallery = harness.routeNativeElement!.querySelector('scx-featured-sports')!;
+    const triggers = [...gallery.querySelectorAll<HTMLButtonElement>('h3 button')];
+    expect(triggers[0].getAttribute('aria-expanded')).toBe('true');
+    triggers[0].focus();
+    triggers[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(triggers[1]);
+    harness.detectChanges();
+    expect(triggers[1].getAttribute('aria-expanded')).toBe('true');
+    expect(triggers[0].getAttribute('aria-expanded')).toBe('false');
+    expect(gallery.querySelectorAll('.details:not([inert])')).toHaveLength(1);
+    expect(gallery.querySelector('.details:not([inert]) a')?.getAttribute('href')).toBe('/sports/basketball');
+    triggers[2].click();
+    harness.detectChanges();
+    expect(gallery.querySelector('.details:not([inert]) a')?.getAttribute('href')).toBe('/sports/football');
+    update(harness, 'main input[type=search]', 'tennis');
+    expect(triggers[2].getAttribute('aria-expanded')).toBe('true');
     http.expectNone(() => true);
   });
 
@@ -109,11 +132,13 @@ describe('public directory routes', () => {
       { status: 503, statusText: 'Service Unavailable' });
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelector('[role=alert]')?.textContent).toContain('Catalogue temporarily unavailable');
-    expect(harness.routeNativeElement!.querySelectorAll('scx-sport-card')).toHaveLength(0);
+    expect(harness.routeNativeElement!.querySelectorAll('scx-sport-card, scx-featured-sports')).toHaveLength(0);
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions > button')!.click();
     http.expectOne(api + 'sports/').flush({ items: [publishedSport], nextCursor: 'cursor+page' });
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('scx-sport-card h3')?.textContent).toContain('Published tennis');
+    expect(harness.routeNativeElement?.querySelector('scx-featured-sports h3')?.textContent).toContain('Published tennis');
+    expect(harness.routeNativeElement?.querySelector('.sport-filters')?.textContent).toContain('Court');
 
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions nav button:last-child')!.click();
     const next = http.expectOne(request => request.url === api + 'sports/' && request.params.get('cursor') === 'cursor+page');
@@ -125,6 +150,19 @@ describe('public directory routes', () => {
     });
     harness.detectChanges();
     expect(text(harness)).toContain('No sports found');
+    http.verify();
+  });
+
+  it('can feature the first successful live response when search cancels the initial request', async () => {
+    const http = setup('live');
+    const harness = await open('/sports');
+    const initial = http.expectOne(api + 'sports/');
+    update(harness, 'main input[type=search]', 'tennis');
+    expect(initial.cancelled).toBe(true);
+    await vi.waitFor(() => http.expectOne(request => request.url === api + 'sports/' && request.params.get('q') === 'tennis')
+      .flush({ items: [publishedSport], nextCursor: null }));
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('scx-featured-sports h3')?.textContent).toContain('Published tennis');
     http.verify();
   });
 

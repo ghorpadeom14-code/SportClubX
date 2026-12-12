@@ -5,7 +5,7 @@ import { CoachesApi } from '../../data-access/api/coaches-api';
 import { FacilitiesApi } from '../../data-access/api/facilities-api';
 import { SportsApi } from '../../data-access/api/sports-api';
 import type { Page } from '../../data-access/contracts/pagination';
-import { CATALOGUE_MODE } from '../../data-access/catalogue-mode';
+import { injectCatalogueMode } from '../../data-access/catalogue-mode';
 import { sportMedia, type SportId } from '../../data-access/media/club-media';
 import type { Coach, Facility, FacilityKind, Sport } from '../../data-access/models/catalogue';
 import { coachPreview, facilityPreview, sports, type SportCardModel } from './public-preview';
@@ -133,9 +133,9 @@ function collectPages<Row>(read: (cursor?: string) => Observable<Page<Row>>) {
   );
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class PublicDirectoryData {
-  readonly mode = inject(CATALOGUE_MODE);
+  readonly mode = injectCatalogueMode();
   private readonly sportApi = this.mode === 'live' ? inject(SportsApi) : null;
   private readonly facilityApi = this.mode === 'live' ? inject(FacilitiesApi) : null;
   private readonly coachApi = this.mode === 'live' ? inject(CoachesApi) : null;

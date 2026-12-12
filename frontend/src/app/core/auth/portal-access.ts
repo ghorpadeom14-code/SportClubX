@@ -3,6 +3,7 @@ import { CanActivateFn, PRIMARY_OUTLET, Router, UrlSegmentGroup } from '@angular
 import { map } from 'rxjs';
 import type { AccountSession } from '../../data-access/models/identity';
 import { AuthSession } from './auth-session';
+import { DemoSession } from './demo-session';
 
 export type Portal = 'member' | 'admin';
 
@@ -30,6 +31,13 @@ export function portalDestination(router: Router, user: AccountSession, intended
 export function requirePortal(portal: Portal): CanActivateFn {
   return (_, state) => {
     const router = inject(Router);
+    if (inject(DemoSession).active()) {
+      const root = router.parseUrl(state.url).root;
+      const primary = root.children[PRIMARY_OUTLET];
+      const demoMemberPage = portal === 'member' && Object.keys(root.children).length === 1 &&
+        primary?.segments.length === 1 && primary.segments[0].path === 'member' && !primary.hasChildren();
+      return demoMemberPage || router.parseUrl('/member');
+    }
     const session = inject(AuthSession);
     return session.restore().pipe(map(() => {
       const user = session.user();

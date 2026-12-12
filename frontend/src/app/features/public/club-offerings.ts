@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CATALOGUE_MODE } from '../../data-access/catalogue-mode';
+import { injectCatalogueMode } from '../../data-access/catalogue-mode';
 import { EventsCatalogue, MembershipPlansCatalogue } from '../../data-access/state/published-catalogues';
+import { ScrollReveal } from '../../shared/motion/scroll-reveal';
 import { CatalogueState } from '../../shared/ui/catalogue-state';
 import { EventCard } from './event-card';
 import { LiveCataloguePanel } from './live-catalogue-panel';
@@ -13,14 +14,14 @@ import { events, plans, type MembershipTier } from './public-preview';
 
 @Component({
   selector: 'scx-club-offerings',
-  imports: [NgTemplateOutlet, RouterLink, CatalogueState, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison],
+  imports: [NgTemplateOutlet, RouterLink, CatalogueState, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, ScrollReveal],
   providers: [EventsCatalogue, MembershipPlansCatalogue],
   templateUrl: './club-offerings.html',
   styleUrl: './directory.scss',
 })
 export class ClubOfferings {
   protected readonly memberships = inject(ActivatedRoute).snapshot.routeConfig?.path === 'memberships';
-  protected readonly preview = inject(CATALOGUE_MODE) === 'preview';
+  protected readonly preview = injectCatalogueMode() === 'preview';
   private readonly eventStore = !this.preview && !this.memberships ? inject(EventsCatalogue).catalogue : null;
   private readonly planStore = !this.preview && this.memberships ? inject(MembershipPlansCatalogue).catalogue : null;
   protected readonly liveEvents = this.eventStore ? projectCatalogue(this.eventStore, publishedEvent) : null;

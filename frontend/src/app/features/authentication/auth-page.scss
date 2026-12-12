@@ -33,6 +33,17 @@ form { display: grid; gap: .82rem; }
 .hint { font-size: .82rem; margin-bottom: .85rem; }
 .alternate { font-size: .83rem; margin-top: .9rem; }
 .alternate a { min-block-size: 44px; display: inline-flex; align-items: center; }
+.demo-option { margin-top: 1.25rem; padding-top: 1.15rem; border-top: 1px solid var(--border); }
+.demo-option h2 { font-size: 1.12rem; }
+.demo-option p { margin-block: .35rem .75rem; font-size: .82rem; }
+.demo-entry {
+  width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .65rem; padding: .75rem; text-align: start; background: var(--surface-muted);
+}
+.demo-entry strong, .demo-entry small { display: block; }
+.demo-entry small { margin-top: .2rem; color: var(--ink-muted); font-size: .75rem; font-weight: 500; }
+.demo-entry scx-icon { color: var(--accent-ink); }
+.demo-icon { font-size: 1.1rem; }
 .dialog-action { margin-top: .8rem; }
 @media (max-width: 800px), (max-height: 500px) and (pointer: coarse) {
   .auth-layout { grid-template-columns: 1fr; }

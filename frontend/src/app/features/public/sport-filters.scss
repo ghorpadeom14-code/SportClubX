@@ -1,0 +1,57 @@
+.sport-filters {
+  position: relative;
+  display: flex;
+  gap: .6rem;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: .25rem .3rem 1rem;
+  scroll-padding-inline: .3rem;
+  scrollbar-width: thin;
+}
+.sport-filters .chip {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  white-space: nowrap;
+  background: var(--surface-muted);
+  transition-duration: var(--motion-duration-standard);
+}
+.sport-filters .chip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  clip-path: inset(100% 0 0 round 999px);
+  background: color-mix(in srgb, var(--emerald-teal) 24%, var(--surface-muted));
+  transition: clip-path var(--motion-duration-standard) var(--motion-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sport-filters .chip:not(.selected):hover::before { clip-path: inset(0 round 999px); }
+}
+.sport-filters .chip:not(.selected):focus-visible::before { clip-path: inset(0 round 999px); }
+.sport-filters .chip:not(.selected):hover { background: var(--surface-muted); }
+.sport-filters .chip.selected {
+  background: var(--emerald-teal);
+  border-color: var(--emerald-teal);
+  color: var(--mist-white);
+}
+.category-dot {
+  position: absolute;
+  left: 0;
+  bottom: .26rem;
+  inline-size: .45rem;
+  block-size: .45rem;
+  border-radius: 50%;
+  background: var(--electric-lime);
+  box-shadow: 0 0 0 1px var(--emerald-teal);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(calc(var(--category-dot-x, 0px) - 50%));
+  transition: transform var(--motion-duration-standard) var(--motion-ease),
+    opacity var(--motion-duration-fast) var(--motion-ease);
+}
+.sport-filters[data-selected] .category-dot { opacity: 1; }
+.sport-filters .chip:active { box-shadow: inset 0 0 0 1px currentColor; }

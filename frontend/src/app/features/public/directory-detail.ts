@@ -12,6 +12,7 @@ import { PublicDirectoryData, directoryLabels, facilityKinds, type DirectoryKind
   selector: 'scx-directory-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, VideoBackground, Icon, PreviewState],
+  providers: [PublicDirectoryData],
   templateUrl: './directory-detail.html',
   styleUrl: './directory.scss',
 })

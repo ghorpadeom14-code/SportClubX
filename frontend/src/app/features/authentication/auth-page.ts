@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthSession } from '../../core/auth/auth-session';
+import { DemoSession } from '../../core/auth/demo-session';
 import { portalDestination, portalForUrl } from '../../core/auth/portal-access';
 import { ApiError } from '../../data-access/api/api-error';
 import { authHero } from '../../data-access/media/club-media';
@@ -37,6 +38,7 @@ const copyByMode = {
 export class AuthPage {
   readonly authMode = input<AuthMode>('sign-in');
   private readonly session = inject(AuthSession);
+  private readonly demo = inject(DemoSession);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -94,6 +96,12 @@ export class AuthPage {
       if (value !== this.form.controls.password.value) return 'Enter the same password in both fields.';
     }
     return this.serverFields()?.[field === 'name' ? 'displayName' : field]?.[0] ?? '';
+  }
+
+  protected exploreDemo(): void {
+    if (this.busy()) return;
+    this.demo.start();
+    void this.router.navigateByUrl('/member');
   }
 
   protected submit(): void {
