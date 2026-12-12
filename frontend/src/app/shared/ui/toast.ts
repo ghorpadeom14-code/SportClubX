@@ -19,17 +19,23 @@ const iconByTone: Record<NoticeTone, IconName> = {
 export class ToastService {
   private nextId = 0;
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
+  private readonly timed = new Set<number>();
   readonly items = signal<readonly ToastItem[]>([]);
 
   show(message: string, tone: NoticeTone = 'info', durationMs = 4500): number {
     const id = ++this.nextId;
-    this.items.update(current => [...current.slice(-2), { id, message, tone }]);
-    if (durationMs > 0) this.scheduleDismiss(id, durationMs);
+    const current = this.items();
+    for (const item of current.slice(0, -2)) this.clearDuration(item.id);
+    this.items.set([...current.slice(-2), { id, message, tone }]);
+    if (durationMs > 0) {
+      this.timed.add(id);
+      this.scheduleDismiss(id, durationMs);
+    }
     return id;
   }
 
   dismiss(id: number): void {
-    this.clearTimer(id);
+    this.clearDuration(id);
     this.items.update(current => current.filter(item => item.id !== id));
   }
 
@@ -38,7 +44,12 @@ export class ToastService {
   }
 
   resume(id: number, durationMs = 2500): void {
-    if (this.items().some(item => item.id === id)) this.scheduleDismiss(id, durationMs);
+    if (this.timed.has(id)) this.scheduleDismiss(id, durationMs);
+  }
+
+  private clearDuration(id: number): void {
+    this.timed.delete(id);
+    this.clearTimer(id);
   }
 
   private scheduleDismiss(id: number, durationMs: number): void {
@@ -63,9 +74,9 @@ export class ToastService {
     @if (toast.items().length) {
       <section class="toast-region" aria-label="Notifications" aria-live="polite">
         @for (item of toast.items(); track item.id) {
-          <div class="toast panel" [attr.data-tone]="item.tone" role="status"
-            (mouseenter)="toast.pause(item.id)" (mouseleave)="toast.resume(item.id)"
-            (focusin)="toast.pause(item.id)" (focusout)="toast.resume(item.id)"
+          <div #notification class="toast panel" [attr.data-tone]="item.tone" role="status"
+            (mouseenter)="toast.pause(item.id)" (mouseleave)="resumeWhenIdle(item.id, notification)"
+            (focusin)="toast.pause(item.id)" (focusout)="resumeWhenIdle(item.id, notification)"
             (keydown.escape)="toast.dismiss(item.id)">
             <scx-icon class="tone-icon" [name]="iconFor(item.tone)" />
             <p>{{ item.message }}</p>
@@ -112,6 +123,12 @@ export class ToastService {
 })
 export class ToastRegion {
   protected readonly toast = inject(ToastService);
+
+  protected resumeWhenIdle(id: number, element: HTMLElement): void {
+    queueMicrotask(() => {
+      if (!element.matches(':hover, :focus-within')) this.toast.resume(id);
+    });
+  }
 
   protected iconFor(tone: NoticeTone): IconName {
     return iconByTone[tone];

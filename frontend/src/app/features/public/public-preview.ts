@@ -1,15 +1,25 @@
 import { SportMedia, sportMedia } from '../../data-access/media/club-media';
-import type { EditorialPreview } from './editorial-card';
+import type { CoachPreview } from './coach-card';
+import type { FacilityPreview } from './facility-card';
 
-export interface SportPreview {
+export interface SportCardModel {
+  readonly id: string;
+  readonly name: string;
+  readonly type: string;
+  readonly tagline: string;
+  readonly surface?: string;
+  readonly detail?: string;
+  readonly media?: SportMedia;
+}
+
+export interface SportPreview extends SportCardModel {
   readonly media: SportMedia;
   readonly type: 'Court sports' | 'Field sports';
   readonly surface: string;
-  readonly tagline: string;
   readonly detail: string;
 }
 
-export const sports: readonly SportPreview[] = [
+export const sports: readonly SportPreview[] = ([
   {
     media: sportMedia.tennis,
     type: 'Court sports',
@@ -31,23 +41,33 @@ export const sports: readonly SportPreview[] = [
     tagline: 'Get on the pitch, build your touch and play together.',
     detail: 'Explore technical practice and small-sided games for players at different levels.',
   },
-];
+] satisfies readonly Omit<SportPreview, 'id' | 'name'>[]).map(sport => ({
+  ...sport, id: sport.media.id, name: sport.media.name,
+}));
 
-export interface MembershipPreview {
+export type MembershipTier = 'silver' | 'gold' | 'platinum';
+
+export interface MembershipCardModel {
   readonly name: string;
-  readonly tierTag: string;
-  readonly cadence: string;
-  readonly description: string;
+  readonly tierTag?: string;
+  readonly pricing: { readonly amount: string; readonly currency: string } | null;
+  readonly billingPeriod: string | null;
+  readonly bookingWindow: string;
+  readonly reservationPolicy: string;
+  readonly description?: string;
   readonly benefits: readonly string[];
   readonly featured?: boolean;
-  readonly tier?: 'silver' | 'gold' | 'platinum';
+  readonly tier: MembershipTier;
 }
 
-export const plans: readonly MembershipPreview[] = [
+export const plans: readonly MembershipCardModel[] = [
   {
     name: 'Silver',
     tierTag: 'Essential',
-    cadence: 'Pricing confirmed by club',
+    pricing: null,
+    billingPeriod: null,
+    bookingWindow: 'Standard',
+    reservationPolicy: 'Standard',
     description: 'Find your routine.',
     benefits: ['Club and sport discovery', 'Standard booking window', 'Member activity overview'],
     tier: 'silver',
@@ -55,7 +75,10 @@ export const plans: readonly MembershipPreview[] = [
   {
     name: 'Gold',
     tierTag: 'Recommended',
-    cadence: 'Pricing confirmed by club',
+    pricing: null,
+    billingPeriod: null,
+    bookingWindow: 'Extended',
+    reservationPolicy: 'Greater flexibility',
     description: 'Make more time to play.',
     benefits: ['Everything in Silver', 'Extended booking window', 'More reservation flexibility'],
     featured: true,
@@ -64,25 +87,43 @@ export const plans: readonly MembershipPreview[] = [
   {
     name: 'Platinum',
     tierTag: 'All-access',
-    cadence: 'Pricing confirmed by club',
+    pricing: null,
+    billingPeriod: null,
+    bookingWindow: 'Longest',
+    reservationPolicy: 'Highest proposed limits',
     description: 'Get the most from the club.',
     benefits: ['Everything in Gold', 'Longest booking window', 'Highest reservation limits'],
     tier: 'platinum',
   },
 ];
 
-export interface EventPreview {
-  readonly type: string;
+export interface EventCardModel {
+  readonly id: string;
   readonly title: string;
+  readonly registration: string;
+  readonly kind?: string;
+  readonly media?: SportMedia;
+  readonly description?: string;
+  readonly date?: string;
+  readonly startsAt?: string;
+  readonly endsAt?: string;
+  readonly registrationClosesAt?: string;
+  readonly capacity?: number;
+  readonly requiresMembership?: boolean;
+  readonly venue?: string;
+}
+
+export interface EventPreview extends EventCardModel {
+  readonly media: SportMedia;
   readonly description: string;
   readonly date: string;
   readonly venue: string;
-  readonly registration: string;
 }
 
 export const events: readonly EventPreview[] = [
   {
-    type: 'Tennis',
+    id: 'social-doubles',
+    media: sportMedia.tennis,
     title: 'Social doubles',
     description: 'A friendly format for getting to know other players.',
     date: 'Schedule pending',
@@ -90,7 +131,8 @@ export const events: readonly EventPreview[] = [
     registration: 'Registration pending',
   },
   {
-    type: 'Basketball',
+    id: 'skills-clinic',
+    media: sportMedia.basketball,
     title: 'Skills clinic',
     description: 'A practice-led session focused on movement and shooting.',
     date: 'Schedule pending',
@@ -98,7 +140,8 @@ export const events: readonly EventPreview[] = [
     registration: 'Registration pending',
   },
   {
-    type: 'Football',
+    id: 'five-a-side',
+    media: sportMedia.football,
     title: 'Five-a-side evening',
     description: 'Small teams, short matches and plenty of time on the ball.',
     date: 'Schedule pending',
@@ -107,35 +150,27 @@ export const events: readonly EventPreview[] = [
   },
 ];
 
-export const editorialPreviews: readonly EditorialPreview[] = [
-  {
-    id: 'facilities',
-    label: 'Facilities',
-    title: 'Room to play.',
-    description: 'Picture dedicated courts, outdoor playing areas, and space for focused training. Explore how the club could support your regular practice.',
-    image: 'images/facilities/club-courts.jpg',
-    alt: 'Indoor multi-sport courts in a light-filled club building',
-    availability: 'Daily schedule pending',
-    amenities: ['Indoor & outdoor courts', 'Floodlit pitches', 'Training studio space'],
-    bookingAction: 'Preview booking',
-    bookingLink: '/member',
-    action: 'See membership options',
-    link: '#membership',
-  },
-  {
-    id: 'coaches',
-    label: 'Coaching',
-    title: 'Better, together.',
-    description: 'From first sessions to focused drills, explore how structured time on court can help you practise with purpose.',
-    image: 'images/coaches/training.jpg',
-    alt: 'A coach working with players on an outdoor training court',
-    profile: {
-      role: 'Club Coaching Format',
-      experience: 'Structured multi-level progression',
-      specialization: 'Footwork, technique & match play',
-    },
-    action: 'Explore example sessions',
-    link: '#events',
-    reverse: true,
-  },
-];
+export const facilityPreview: FacilityPreview = {
+  id: 'facilities',
+  label: 'Facilities',
+  title: 'Room to play.',
+  description: 'Picture dedicated courts, outdoor playing areas, and space for focused training. Explore how the club could support your regular practice.',
+  image: 'images/facilities/club-courts.jpg',
+  alt: 'Indoor multi-sport courts in a light-filled club building',
+  name: 'Club courts and training spaces',
+  type: 'Multi-sport facility preview',
+  availability: 'Booking schedule pending',
+  amenities: ['Indoor & outdoor courts', 'Floodlit pitches', 'Training studio space'],
+};
+
+export const coachPreview: CoachPreview = {
+  id: 'coaches',
+  label: 'Coaching',
+  title: 'Better, together.',
+  description: 'From first sessions to focused drills, explore how structured time on court can help you practise with purpose.',
+  image: 'images/coaches/training.jpg',
+  alt: 'A coach working with players on an outdoor training court',
+  profileName: 'Club coaching profile preview',
+  specialization: 'Court sports · Footwork, technique and match play',
+  reverse: true,
+};

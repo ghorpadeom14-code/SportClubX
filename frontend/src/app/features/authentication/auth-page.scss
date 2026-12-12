@@ -26,12 +26,11 @@ form { display: grid; gap: .82rem; }
 .password-field input { padding-inline-end: 3.1rem; }
 .password-field button { position: absolute; inset: 1.5px 2px auto auto; border-color: transparent; background: transparent; }
 .password-field button:hover { background: var(--hover-surface); }
-.form-options { display: flex; gap: .2rem 1rem; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: .76rem; }
-.form-options label, .form-options a { min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; }
-.form-options input { margin: 0; accent-color: var(--emerald-teal); inline-size: 1.05rem; block-size: 1.05rem; }
+.form-options { font-size: .76rem; }
+.form-options a { min-height: 44px; display: inline-flex; align-items: center; }
 .form-options a, .alternate a { color: var(--accent-ink); font-weight: 800; }
 .submit { width: 100%; }
-.hint { font-size: .74rem; }
+.hint { font-size: .82rem; margin-bottom: .85rem; }
 .alternate { font-size: .83rem; margin-top: .9rem; }
 .alternate a { min-block-size: 44px; display: inline-flex; align-items: center; }
 .dialog-action { margin-top: .8rem; }

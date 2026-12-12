@@ -1,0 +1,47 @@
+:host { display: block; min-inline-size: 0; }
+figure { height: 100%; display: grid; align-content: start; gap: .75rem; padding: 1rem; overflow-wrap: anywhere; }
+h3 { font-size: 1rem; }
+figcaption p { margin-top: .35rem; font-size: .8rem; }
+.chart-empty {
+  padding: .75rem;
+  font-size: .84rem;
+  border-inline-start: 2px solid var(--border);
+  background: var(--surface-muted);
+  border-radius: var(--radius-sm);
+}
+.line { inline-size: 100%; block-size: auto; max-block-size: 11rem; }
+.line .gridline { fill: none; stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.line polyline { fill: none; stroke: var(--accent-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.line circle { fill: var(--accent-ink); }
+.ring {
+  display: grid;
+  place-items: center;
+  margin-inline: auto;
+  inline-size: min(7.5rem, 100%);
+  aspect-ratio: 1;
+  background: var(--surface-muted);
+  border-radius: 50%;
+}
+.ring span {
+  display: grid;
+  place-items: center;
+  inline-size: 63%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+}
+dl { display: grid; gap: .45rem; margin: 0; font-size: .83rem; }
+.point { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .6rem; align-items: baseline; }
+dd { margin: 0; font-weight: 750; text-align: end; font-variant-numeric: tabular-nums; }
+.key { display: inline-block; inline-size: .65rem; block-size: .65rem; border-radius: 50%; margin-inline-end: .25rem; }
+.track { grid-column: 1 / -1; display: block; block-size: .45rem; overflow: hidden; border-radius: 1rem; background: var(--surface-muted); }
+.track span { display: block; block-size: 100%; border-radius: inherit; background: var(--accent-ink); }
+.bars { row-gap: .65rem; }
+@media (forced-colors: active) {
+  .track, .line polyline, .line circle { forced-color-adjust: none; }
+  .track { background: Canvas; border: 1px solid CanvasText; }
+  .track span, .line circle { background: CanvasText; fill: CanvasText; }
+  .line polyline { stroke: CanvasText; }
+}

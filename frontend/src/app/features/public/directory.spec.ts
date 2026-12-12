@@ -1,0 +1,193 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from '../../app.routes';
+import { CATALOGUE_MODE, type CatalogueMode } from '../../data-access/catalogue-mode';
+
+const api = '/api/v1/public/';
+const publishedSport = {
+  id: '82', slug: 'tennis', name: 'Published tennis', category: 'Court', description: 'Published sport description.',
+  enrollmentRequired: false,
+};
+const publishedFacility = {
+  id: '18', slug: 'main-court', name: 'Main Court', kind: 'COURT', capacity: 12, memberBookable: false, sportIds: ['82'],
+};
+const publishedCoach = {
+  id: '23', slug: 'coach-profile', displayName: 'Published Coach', biography: 'Published profile biography.',
+  sportIds: ['82'], qualificationLabels: ['Published qualification'],
+};
+
+describe('public directory routes', () => {
+  function setup(mode: CatalogueMode) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: CATALOGUE_MODE, useValue: mode },
+      ],
+    });
+    return TestBed.inject(HttpTestingController);
+  }
+
+  async function open(path: string) {
+    const harness = await RouterTestingHarness.create(path);
+    TestBed.tick();
+    return harness;
+  }
+
+  function text(harness: RouterTestingHarness) {
+    return harness.routeNativeElement?.textContent ?? '';
+  }
+
+  function update(harness: RouterTestingHarness, target: string, value: string, type = 'input') {
+    const control = harness.routeNativeElement!.querySelector<HTMLInputElement | HTMLSelectElement>(target)!;
+    control.value = value;
+    control.dispatchEvent(new Event(type));
+    harness.detectChanges();
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it('filters, sorts and resets the sports preview and provides stable detail links', async () => {
+    const http = setup('preview');
+    const harness = await open('/sports');
+    const names = () => Array.from(harness.routeNativeElement!.querySelectorAll('scx-sport-card h3'), heading => heading.textContent?.trim());
+    expect(names()).toEqual(['Basketball', 'Football', 'Tennis']);
+    update(harness, 'select', 'Court sports', 'change');
+    expect(names()).toEqual(['Basketball', 'Tennis']);
+    const selects = harness.routeNativeElement!.querySelectorAll('main select');
+    (selects[1] as HTMLSelectElement).value = '-name';
+    selects[1].dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    expect(names()).toEqual(['Tennis', 'Basketball']);
+    expect(harness.routeNativeElement!.querySelector('scx-sport-card a')?.getAttribute('href')).toBe('/sports/tennis');
+    update(harness, 'input[type=search]', 'swimming');
+    expect(text(harness)).toContain('No sports found');
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('button[empty-action]')!.click();
+    harness.detectChanges();
+    expect(names()).toEqual(['Basketball', 'Football', 'Tennis']);
+    http.expectNone(() => true);
+  });
+
+  it.each([
+    ['/sports/tennis', 'Tennis', 'Tennis practice format', '/facilities/club-courts'],
+    ['/facilities/club-courts', 'Club courts', 'Booking times and availability are unavailable', '/sports/tennis'],
+    ['/coaches/club-coaching', 'Club coaching profile preview', 'No verified qualifications are published', '/sports/tennis#programs'],
+  ])('renders a preview detail at %s with related navigation', async (url, heading, expected, link) => {
+    const http = setup('preview');
+    const harness = await open(url);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe(heading);
+    expect(text(harness)).toContain(expected);
+    expect(harness.routeNativeElement?.querySelector(`main a[href="${link}"]`)).toBeTruthy();
+    http.expectNone(() => true);
+  });
+
+  it('filters facility and coach previews using the selected sport and handles unknown slugs', async () => {
+    const http = setup('preview');
+    const harness = await open('/facilities?sport=football');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(text(harness)).toContain('Training pitch');
+    expect(text(harness)).not.toContain('Marked courts');
+    await harness.navigateByUrl('/coaches?sport=football');
+    await harness.fixture.whenStable();
+    expect(text(harness)).toContain('No coaches found');
+    await harness.navigateByUrl('/sports/unknown-sport');
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Sport not found');
+    http.expectNone(() => true);
+  });
+
+  it('shows live list failures and retries without a preview fallback', async () => {
+    const http = setup('live');
+    const harness = await open('/sports');
+    http.expectOne(api + 'sports/').flush({ code: 'temporarily_unavailable', message: 'Catalogue temporarily unavailable.', requestId: 'r1' },
+      { status: 503, statusText: 'Service Unavailable' });
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('[role=alert]')?.textContent).toContain('Catalogue temporarily unavailable');
+    expect(harness.routeNativeElement!.querySelectorAll('scx-sport-card')).toHaveLength(0);
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions > button')!.click();
+    http.expectOne(api + 'sports/').flush({ items: [publishedSport], nextCursor: 'cursor+page' });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('scx-sport-card h3')?.textContent).toContain('Published tennis');
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions nav button:last-child')!.click();
+    const next = http.expectOne(request => request.url === api + 'sports/' && request.params.get('cursor') === 'cursor+page');
+    update(harness, 'main input[type=search]', 'tennis');
+    expect(next.cancelled).toBe(true);
+    await vi.waitFor(() => {
+      http.expectOne(request => request.url === api + 'sports/' && request.params.get('q') === 'tennis' && !request.params.has('cursor'))
+        .flush({ items: [], nextCursor: null });
+    });
+    harness.detectChanges();
+    expect(text(harness)).toContain('No sports found');
+    http.verify();
+  });
+
+  it('hydrates published sport details, cursor-paged programs and related catalogue entries', async () => {
+    const http = setup('live');
+    const harness = await open('/sports/tennis');
+    http.expectOne(api + 'sports/tennis/').flush(publishedSport);
+    const program = { id: '43', sportId: '82', slug: 'practice', title: 'Published practice', description: 'Club program details.', requiresMembership: true };
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(api + 'programs/?sportId=82').flush({ items: [program], nextCursor: 'next' });
+    });
+    http.expectOne(api + 'programs/?sportId=82&cursor=next').flush({ items: [{ ...program, id: '44', title: 'Second program' }], nextCursor: null });
+    http.expectOne(api + 'facilities/?sportId=82&limit=4').flush({ items: [publishedFacility], nextCursor: null });
+    http.expectOne(api + 'coaches/?sportId=82&limit=4').flush({ items: [publishedCoach], nextCursor: null });
+    await harness.fixture.whenStable();
+    expect(text(harness)).toContain('Published tennis');
+    expect(text(harness)).toContain('Second program');
+    expect(harness.routeNativeElement?.querySelector('a[href="/facilities/main-court"]')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('a[href="/coaches/coach-profile"]')).toBeTruthy();
+    http.verify();
+  });
+
+  it('uses the selected sport ID for live coach filters and treats facilities as availability previews', async () => {
+    const http = setup('live');
+    const harness = await open('/coaches');
+    http.expectOne(api + 'coaches/').flush({ items: [publishedCoach], nextCursor: null });
+    http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
+    await harness.fixture.whenStable();
+    update(harness, 'main select', '82', 'change');
+    await vi.waitFor(() => {
+      http.expectOne(request => request.url === api + 'coaches/' && request.params.get('sportId') === '82')
+        .flush({ items: [publishedCoach], nextCursor: null });
+    });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('a[href="/coaches/coach-profile"]')).toBeTruthy();
+
+    await harness.navigateByUrl('/facilities/main-court');
+    TestBed.tick();
+    http.expectOne(api + 'facilities/main-court/').flush(publishedFacility);
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
+    });
+    await harness.fixture.whenStable();
+    expect(text(harness)).toContain('Published capacity 12');
+    expect(text(harness)).toContain('Booking times and availability are unavailable');
+    expect(harness.routeNativeElement?.querySelector('main a[href="/sports/tennis"]')).toBeTruthy();
+    http.verify();
+  });
+
+  it('uses the published identity and sport association on a coach detail', async () => {
+    const http = setup('live');
+    const harness = await open('/coaches/coach-profile');
+    http.expectOne(api + 'coaches/coach-profile/').flush(publishedCoach);
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
+    });
+    await harness.fixture.whenStable();
+    expect(text(harness)).toContain('Published qualification');
+    expect(text(harness)).not.toContain('Club coaching profile preview');
+    expect(harness.routeNativeElement?.querySelector('a[href="/sports/tennis#programs"]')).toBeTruthy();
+    http.verify();
+  });
+});

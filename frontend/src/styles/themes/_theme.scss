@@ -33,6 +33,13 @@
   --danger: #9e302b;
   --disabled: #657770;
   --hover-surface: #e7f2ed;
+  --popover-surface: var(--surface);
+  --popover-ink: var(--ink);
+  --popover-border: var(--border);
+  --popover-selected: var(--surface-muted);
+  --popover-hover: var(--hover-surface);
+  --popover-accent: var(--accent-ink);
+  --popover-focus: var(--focus-ring);
   --action: var(--electric-lime);
   --action-ink: var(--midnight-forest);
   --action-hover: #d9f995;

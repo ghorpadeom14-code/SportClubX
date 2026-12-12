@@ -3,6 +3,9 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *
+from .database import mysql_database
+
+DATABASES = {"default": mysql_database()}
 
 
 SECRET_KEY = os.environ.get("SPORTCLUBX_SECRET_KEY", "").strip()
@@ -21,3 +24,6 @@ SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31_536_000
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.environ.get("SPORTCLUBX_CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
+if any(not origin.startswith("https://") or "*" in origin for origin in CSRF_TRUSTED_ORIGINS):
+    raise ImproperlyConfigured("CSRF trusted origins must be explicit HTTPS origins.")

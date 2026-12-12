@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 class HealthView(APIView):
     """Report API process liveness."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def get(self, request):

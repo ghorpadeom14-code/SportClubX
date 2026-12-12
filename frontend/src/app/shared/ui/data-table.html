@@ -1,0 +1,98 @@
+@if (searchable() || filters().length || mobileSorts().length) {
+  <div class="table-controls">
+    @if (searchable()) {
+      <label class="filter search-filter">
+        Search {{ label().toLowerCase() }}
+        <input type="search" class="control" #query [value]="catalogue.query()" (input)="catalogue.setQuery(query.value)">
+      </label>
+    }
+    @if (filters().length) {
+      <label class="filter">
+        {{ filterLabel() }}
+        <select class="control" #filter [value]="catalogue.filter()" (change)="catalogue.setFilter(filter.value)">
+          <option value="">All</option>
+          @for (option of filters(); track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (mobileSorts().length) {
+      <label class="filter mobile-sort">
+        Sort by
+        <select class="control" #sort [value]="sortIndex()" (change)="catalogue.setOrder(mobileSorts()[+sort.value] ?? null)">
+          <option value="-1">Default order</option>
+          @for (option of mobileSorts(); track option.column + option.direction) {
+            <option [value]="$index">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+    }
+    <button class="button button--ghost button--small reset" type="button"
+      [attr.aria-disabled]="!catalogue.active()" (click)="reset()">Reset filters and sort</button>
+  </div>
+}
+
+<scx-catalogue-state [state]="state()" [empty]="!catalogue.total()" emptyTitle="No matching rows">
+  <table class="panel" role="table">
+    <caption>{{ label() }}</caption>
+    <thead role="rowgroup">
+      <tr role="row">
+        @for (column of columns(); track column.id) {
+          @let direction = sortDirection(column);
+          <th scope="col" role="columnheader" [class.align-end]="column.align === 'end'" [attr.aria-sort]="direction">
+            @if (column.sortable) {
+              <button type="button" class="button column-sort" (click)="sortBy(column)">
+                {{ column.label }} <span aria-hidden="true">{{ direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕' }}</span>
+              </button>
+              <span class="mobile-heading">{{ column.label }}</span>
+            } @else {
+              {{ column.label }}
+            }
+          </th>
+        }
+        @if (actionLabel()) { <th scope="col" role="columnheader">Actions</th> }
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      @for (row of catalogue.rows(); track rowId()(row)) {
+        <tr role="row">
+          @for (column of columns(); track column.id; let first = $first) {
+            @if (first) {
+              <th scope="row" role="rowheader">{{ column.value(row) }}</th>
+            } @else {
+              @let badge = column.badge?.(row);
+              <td role="cell" [class.align-end]="column.align === 'end'">
+                <span class="mobile-heading" aria-hidden="true">{{ column.label }}</span>
+                <span [class.status-badge]="badge" [class.status-badge--success]="badge === 'success'"
+                  [class.status-badge--warning]="badge === 'warning'" [class.status-badge--danger]="badge === 'danger'">
+                  {{ column.value(row) }}
+                </span>
+              </td>
+            }
+          }
+          @if (actionLabel()) {
+            <td role="cell" class="table-action">
+              <button type="button" class="button button--outline button--small"
+                [attr.aria-label]="actionLabel() + ' ' + columns()[0]?.value(row)" (click)="rowAction.emit(row)">{{ actionLabel() }}</button>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</scx-catalogue-state>
+
+@if (state().kind === 'ready' && (searchable() || filters().length || catalogue.pageCount() > 1)) {
+  <div class="table-footer">
+    <p role="status" class="muted">
+      @if (catalogue.total()) {
+        Showing {{ catalogue.first() }}–{{ catalogue.last() }} of {{ catalogue.total() }}
+      } @else {
+        0 results
+      }
+    </p>
+    <scx-pagination [label]="label() + ' pages'" [page]="catalogue.page()" [pages]="catalogue.pageCount()"
+      (pageChange)="catalogue.goTo($event)" />
+  </div>
+}

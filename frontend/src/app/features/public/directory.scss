@@ -1,0 +1,34 @@
+.directory { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(3rem, 7vw, 6rem); overflow-wrap: anywhere; }
+.crumbs { display: flex; flex-wrap: wrap; gap: .25rem .65rem; align-items: center; color: var(--ink-muted); font-size: .83rem; }
+.crumbs a { display: inline-flex; min-block-size: 44px; align-items: center; color: var(--accent-ink); font-weight: 750; }
+.directory-header {
+  margin-block: .55rem clamp(1.35rem, 4vw, 2.5rem);
+  padding: clamp(1.2rem, 4vw, 3rem);
+  border: 1px solid var(--border);
+  border-inline-start: .3rem solid var(--emerald-teal);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.directory-header[data-kind='facilities'] { background: var(--surface-muted); }
+.directory-header[data-kind='coaches'] { border-inline-start-color: var(--accent-ink); }
+.directory-header h1 { margin-block: .3rem .65rem; }
+.directory-header p { max-inline-size: 65ch; margin-block-start: .45rem; }
+.directory-header .muted { font-size: .84rem; }
+.directory-header .button { margin-top: .8rem; }
+.directory-controls, .count { margin-block: .8rem; }
+.directory-controls { gap: .75rem; }
+.directory-controls .control { max-inline-size: 100%; }
+.count { font-size: .84rem; }
+[empty-action], scx-pagination { margin-block-start: .7rem; }
+.detail-media { display: block; inline-size: 100%; min-inline-size: 0; aspect-ratio: 2; min-block-size: 14rem; max-block-size: 34rem; border-radius: var(--radius-lg); overflow: hidden; }
+.detail-section { margin-block-start: clamp(1.5rem, 4vw, 2.75rem); scroll-margin-block-start: 1rem; }
+.detail-section > h2 { margin-bottom: .65rem; }
+.detail-section > .muted + .detail-grid { margin-block-start: .75rem; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .9rem; align-items: start; }
+.fact { padding: clamp(.95rem, 2.6vw, 1.5rem); height: 100%; }
+.fact > :is(p, ul, .button, .status-badge) { margin-block-start: .6rem; }
+.fact-list { padding-inline-start: 1.15rem; }
+.relationship-list { list-style: none; padding: 0; }
+.detail-image { overflow: hidden; border-radius: var(--radius-md); }
+.detail-image img { display: block; width: 100%; aspect-ratio: 1.55; object-fit: cover; }
+.detail-image figcaption { background: var(--surface); color: var(--ink-muted); padding: .4rem .65rem; font-size: .78rem; }

@@ -1,12 +1,37 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { of, throwError } from 'rxjs';
+import { AuthSession } from './core/auth/auth-session';
+import { AccountsApi } from './data-access/api/accounts-api';
+import { ApiError } from './data-access/api/api-error';
+import type { AccountSession } from './data-access/models/identity';
 import { routes } from './app.routes';
 
+const identity: AccountSession = {
+  userId: '1', email: 'sample@example.invalid', memberId: '2', staffId: '3',
+  portals: ['member', 'admin'], capabilities: [], expiresAt: '2099-01-01T00:00:00Z',
+};
+const register = vi.fn(() => of(undefined));
+
 describe('SportClubX routes', () => {
+  let authenticated: boolean;
+  async function authenticate() {
+    authenticated = true;
+    await TestBed.inject(AuthSession).restore().forEach(() => {});
+  }
+
   beforeEach(() => {
+    authenticated = false;
+    register.mockClear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes, withComponentInputBinding())],
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        { provide: AccountsApi, useValue: {
+          register,
+          getSession: () => authenticated ? of(identity) : throwError(() => new ApiError('unauthorized')),
+        } },
+      ],
     });
   });
 
@@ -15,9 +40,9 @@ describe('SportClubX routes', () => {
     ['/auth', 'Sign in'],
     ['/auth/register', 'Create your account'],
     ['/auth/forgot-password', 'Reset your password'],
-    ['/member', 'Member portal'],
-    ['/admin', 'Admin portal'],
-    ['/super-admin', 'Super Admin portal'],
+    ['/member', 'Sign in'],
+    ['/admin', 'Sign in'],
+    ['/super-admin', 'Page not found'],
     ['/not-found', 'Page not found'],
   ])('renders %s', async (url, heading) => {
     const harness = await RouterTestingHarness.create(url);
@@ -34,13 +59,14 @@ describe('SportClubX routes', () => {
   });
 
   it('keeps a portal route identified by its route data', async () => {
+    await authenticate();
     const harness = await RouterTestingHarness.create('/admin?portalKind=super-admin');
 
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Admin portal');
-    expect(harness.routeNativeElement?.querySelector('.kicker')?.textContent).toContain('Development shell');
+    expect(harness.routeNativeElement?.querySelector('.kicker')?.textContent).toBe('Dashboard preview');
   });
 
-  it('validates signup, supports password visibility, and reports the preview outcome', async () => {
+  it('validates signup confirmation, supports password visibility, and routes to sign-in', async () => {
     const harness = await RouterTestingHarness.create('/auth/register');
     const page = harness.routeNativeElement!;
     const form = page.querySelector('form')!;
@@ -67,12 +93,19 @@ describe('SportClubX routes', () => {
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     harness.detectChanges();
 
-    expect(page.querySelector('[role="status"]')?.textContent).toContain('No account was created.');
+    expect(page.textContent).toContain('Confirm your password.');
+    expect(register).not.toHaveBeenCalled();
+    fill('#auth-confirmation', 'sample-test-password');
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/auth/sign-in?registered=1'));
+    expect(register).toHaveBeenCalledWith({
+      displayName: 'Sample Member', email: 'sample@example.invalid', password: 'sample-test-password',
+    });
     expect(password.value).toBe('');
-    expect(TestBed.inject(Router).url).toBe('/auth/register');
   });
 
   it('changes portal tabs with the arrow keys', async () => {
+    await authenticate();
     const harness = await RouterTestingHarness.create('/member');
     const page = harness.routeNativeElement!;
     const activity = page.querySelector<HTMLButtonElement>('#workspace-tab-activity')!;
@@ -114,9 +147,22 @@ describe('SportClubX routes', () => {
     harness.detectChanges();
     const names = [...page.querySelectorAll('scx-sport-card h3')].map(el => el.textContent?.trim());
     expect(names).toEqual(['Basketball', 'Football', 'Tennis']);
+
+    const type = page.querySelector<HTMLSelectElement>('#sports select')!;
+    type.value = 'Field sports';
+    type.dispatchEvent(new Event('change', { bubbles: true }));
+    harness.detectChanges();
+    expect(page.querySelector('#sports [aria-pressed="true"]')?.textContent?.trim()).toBe('Field sports');
+    expect(page.querySelectorAll('scx-sport-card').length).toBe(1);
+
+    await harness.navigateByUrl('/member');
+    await harness.navigateByUrl('/');
+    expect(harness.routeNativeElement?.querySelector('#sports [aria-pressed="true"]')?.textContent?.trim()).toBe('All sports');
+    expect(harness.routeNativeElement?.querySelectorAll('scx-sport-card').length).toBe(3);
   });
 
-  it('toggles the portals dropdown and closes it on Escape', async () => {
+  it('toggles the portals dropdown and closes it on Escape for authorized users', async () => {
+    await authenticate();
     const harness = await RouterTestingHarness.create('/');
     const page = harness.routeNativeElement!;
     const trigger = page.querySelector<HTMLButtonElement>('.nav-dropdown-trigger')!;
@@ -125,7 +171,7 @@ describe('SportClubX routes', () => {
     trigger.click();
     harness.detectChanges();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(page.querySelectorAll('#portals-menu a').length).toBe(3);
+    expect(page.querySelectorAll('#portals-menu a').length).toBe(2);
 
     page.querySelector('.nav-dropdown')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     harness.detectChanges();

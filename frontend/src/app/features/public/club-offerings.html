@@ -1,0 +1,57 @@
+@let title = memberships ? 'Memberships' : 'Events';
+<main id="main-content" tabindex="-1" class="container directory">
+  <nav aria-label="Breadcrumb" class="crumbs"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">{{ title }}</span></nav>
+  <header class="directory-header" [attr.data-kind]="memberships ? 'facilities' : 'sports'">
+    @if (preview) { <p class="kicker">Catalogue preview</p> }
+    <h1 class="display-title">{{ title }}</h1>
+    @if (memberships) {
+      <p>Compare club benefits, booking limits and membership terms.</p>
+      @if (preview) { <p class="muted">Example tiers. Pricing and terms are pending confirmation.</p> }
+    } @else {
+      <p>Explore club events and check their registration status.</p>
+      @if (preview) { <p class="muted">Example event formats. Dates and registrations are pending.</p> }
+    }
+  </header>
+
+  @if (memberships) {
+    @if (livePlans; as data) {
+      <scx-live-catalogue-panel [catalogue]="data" itemsLabel="membership plans"><ng-container [ngTemplateOutlet]="plansList" /></scx-live-catalogue-panel>
+    } @else { <ng-container [ngTemplateOutlet]="plansList" /> }
+  } @else {
+    <div class="catalogue-controls directory-controls">
+      <label class="filter search-filter">Search events
+        <input class="control" #searchInput type="search" maxlength="100" [value]="query()" (input)="search(searchInput.value)">
+      </label>
+      @if (query()) {
+        <button class="button button--ghost button--small" type="button" (click)="search(''); searchInput.focus()">Clear search</button>
+      }
+    </div>
+    @if (liveEvents; as data) {
+      <scx-live-catalogue-panel [catalogue]="data" itemsLabel="events" emptyDescription="Try a different title or check back for published events.">
+        <ng-container [ngTemplateOutlet]="eventList" />
+      </scx-live-catalogue-panel>
+    } @else {
+      <scx-catalogue-state [empty]="!visibleEvents().length" emptyTitle="No events found" emptyDescription="Try a different title or sport.">
+        <ng-container [ngTemplateOutlet]="eventList" />
+      </scx-catalogue-state>
+    }
+  }
+  <ng-template #plansList>
+    <div class="three-grid">
+      @for (plan of visiblePlans(); track plan.tier) {
+        <scx-membership-card [plan]="plan" [preview]="preview" [selected]="selected() === plan.tier" (selectPlan)="select(plan.tier)" />
+      }
+    </div>
+    @if (visiblePlans().length > 1) {
+      <scx-membership-comparison [plans]="visiblePlans()" [label]="preview ? 'Proposed plan benefits' : 'Published plan benefits'" />
+    }
+    @if (selected() && visiblePlans().length) {
+      <p class="detail-section"><a routerLink="/contact" class="button button--outline">Explore membership enquiries</a></p>
+    }
+  </ng-template>
+  <ng-template #eventList>
+    <div class="three-grid">
+      @for (event of visibleEvents(); track event.id) { <scx-event-card [event]="event" [showDetails]="true" /> }
+    </div>
+  </ng-template>
+</main>

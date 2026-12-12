@@ -15,6 +15,9 @@
   </scx-video-background>
   <scx-tagline-marquee />
 
+  @if (preview; as data) {
+  @let sportsPreview = data.sports;
+  @let catalogue = sportsPreview.catalogue;
   <section class="container section" id="sports" aria-labelledby="sports-title">
     <div class="section-header section-entrance">
       <div>
@@ -24,27 +27,27 @@
       <div class="catalogue-controls">
         <label class="filter">
           <span>Sport type</span>
-          <select class="control" #sportType [value]="filter()" (change)="filter.set(sportType.value)">
-            @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
+          <select class="control" #sportType [value]="catalogue.filter()" (change)="sportsPreview.setCategory(sportType.value)">
+            @for (category of sportsPreview.categories; track category) { <option [value]="category">{{ category }}</option> }
           </select>
         </label>
-        <label class="filter search-filter">
-          <span>Search sports</span>
+        <div class="filter search-filter">
+          <label for="sport-search">Search sports</label>
           <div class="search-input-wrap">
             <scx-icon name="search" class="search-icon" />
-            <input class="control" type="search" #sportSearch [value]="searchQuery()"
-              placeholder="Tennis, court, pitch..." (input)="searchQuery.set(sportSearch.value)">
-            @if (searchQuery()) {
-              <button type="button" class="icon-button search-clear" aria-label="Clear sport search" (click)="searchQuery.set('')">
+            <input class="control" type="search" id="sport-search" #sportSearch [value]="catalogue.query()"
+              placeholder="Tennis, court, pitch..." (input)="catalogue.setQuery(sportSearch.value)">
+            @if (catalogue.query()) {
+              <button type="button" class="icon-button search-clear" aria-label="Clear sport search" (click)="catalogue.setQuery(''); sportSearch.focus()">
                 <scx-icon name="close" />
               </button>
             }
           </div>
-        </label>
+        </div>
         <label class="filter">
           <span>Sort by</span>
-          <select class="control" #sportSort [value]="sortBy()" (change)="sortBy.set($any(sportSort.value))">
-            @for (option of sortOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+          <select class="control" #sportSort [value]="catalogue.order()" (change)="sportsPreview.setSort(sportSort.value)">
+            @for (option of sportsPreview.sortOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
           </select>
         </label>
       </div>
@@ -52,59 +55,47 @@
 
     <div class="filter-bar">
       <div class="filter-chips" role="group" aria-label="Quick sport category filter">
-        @for (category of categories; track category) {
-          <button type="button" class="chip" [class.selected]="filter() === category"
-            [attr.aria-pressed]="filter() === category" (click)="filter.set(category)">
+        @for (category of sportsPreview.categories; track category) {
+          <button type="button" class="chip" [class.selected]="catalogue.filter() === category"
+            [attr.aria-pressed]="catalogue.filter() === category" (click)="catalogue.setFilter(category)">
             {{ category }}
           </button>
         }
       </div>
       <div class="filter-status">
-        <p role="status" class="muted">{{ shownSports().length }} {{ shownSports().length === 1 ? 'sport' : 'sports' }} shown</p>
-        @if (hasActiveFilters()) {
-          <button type="button" class="text-link reset-link" (click)="resetFilters()">Reset filters</button>
+        <p role="status" class="muted">
+          @if (catalogue.pageCount() > 1) {
+            Showing {{ catalogue.first() }}–{{ catalogue.last() }} of {{ catalogue.total() }} sports
+          } @else {
+            {{ catalogue.total() }} {{ catalogue.total() === 1 ? 'sport' : 'sports' }} shown
+          }
+        </p>
+        @if (catalogue.active()) {
+          <button type="button" class="button button--ghost button--small reset-link" (click)="catalogue.reset(); sportSearch.focus()">Reset filters</button>
         }
       </div>
     </div>
 
-    @if (shownSports().length) {
+    <scx-catalogue-state [empty]="!catalogue.total()" itemsLabel="sports" emptyTitle="No matching sports"
+      emptyDescription="Try clearing your search or switching back to all sports.">
       <div class="three-grid">
-        @for (sport of shownSports(); track sport.media.id) {
+        @for (sport of catalogue.rows(); track sport.id) {
           <scx-sport-card [sport]="sport" (inspect)="showSport($event, sportDialog, false)" (play)="showSport($event, sportDialog, true)" />
         }
       </div>
-    } @else {
-      <scx-preview-state icon="search" title="No matching sports" description="Try clearing your search or switching back to all sports.">
-        <button type="button" class="button button--outline empty-reset" (click)="resetFilters()">Show all sports</button>
-      </scx-preview-state>
-    }
+      <button empty-action type="button" class="button button--outline empty-reset"
+        (click)="catalogue.reset(); sportSearch.focus()">Show all sports</button>
+    </scx-catalogue-state>
+    <scx-pagination label="Sport pages" [page]="catalogue.page()" [pages]="catalogue.pageCount()"
+      (pageChange)="catalogue.goTo($event)" />
     <p class="preview-note">The sports, spaces, plans and events below illustrate the club experience.</p>
   </section>
 
-  <scx-dialog #sportDialog [title]="selectedSport()?.media.name ?? 'Sport preview'" (closed)="selectedSport.set(null); autoPlaySport.set(false)">
-    @if (selectedSport(); as sport) {
-      <scx-video-background class="sport-dialog-media forest-dark"
-        [poster]="sport.media.poster" [sources]="sport.media.desktop" [mobileSources]="sport.media.mobile"
-        [description]="sport.media.description" [desktopPosition]="sport.media.desktopPosition"
-        [mobilePosition]="sport.media.mobilePosition" [autoplay]="autoPlaySport()" [defer]="true" />
-      <p class="dialog-meta"><scx-icon name="mapPin" /> {{ sport.type }} · {{ sport.surface }}</p>
-      <p class="muted">{{ sport.detail }}</p>
-      <a href="#coaches" class="text-link" (click)="sportDialog.close()">Explore coaching <scx-icon name="arrow" /></a>
-    }
-  </scx-dialog>
-
-  <section class="purpose forest-dark section" id="purpose" aria-labelledby="purpose-title">
-    <div class="container purpose-grid" scxScrollReveal>
-      <div><p class="kicker">Our purpose</p><h2 class="display-title" id="purpose-title">Space for every kind of athlete.</h2></div>
-      <div>
-        <p>SportClubX brings courts, training and club life together. Start a new sport, get better at the one you love, or make time for a match with friends.</p>
-        <a class="text-link" href="#facilities">Explore club facilities <scx-icon name="arrow" /></a>
-      </div>
-    </div>
-  </section>
+  <ng-container [ngTemplateOutlet]="purpose" />
 
   <section class="container section previews" aria-label="Club facilities and coaching">
-    @for (preview of editorialPreviews; track preview.id) { <scx-editorial-card [preview]="preview" scxScrollReveal /> }
+    <scx-facility-card [facility]="data.facilities" scxScrollReveal />
+    <scx-coach-card [coach]="data.coaching" scxScrollReveal />
   </section>
 
   <section class="section plans" id="membership" aria-labelledby="membership-title">
@@ -114,10 +105,12 @@
         <p class="muted section-intro">Preview three proposed tiers. Pricing and benefits will be confirmed by the club.</p>
       </div>
       <div class="three-grid">
-        @for (plan of plans; track plan.name; let i = $index) {
-          <scx-membership-card [plan]="plan" scxScrollReveal [revealDelay]="i * 60" />
+        @for (plan of data.plans; track plan.tier; let i = $index) {
+          <scx-membership-card [plan]="plan" [preview]="true" [selected]="selectedTier() === plan.tier"
+            (selectPlan)="selectTier(plan.tier)" scxScrollReveal [revealDelay]="i * 60" />
         }
       </div>
+      <scx-membership-comparison [plans]="data.plans" />
     </div>
   </section>
 
@@ -127,11 +120,42 @@
       <p class="muted section-intro">Example formats for future club events. Dates and registration are pending.</p>
     </div>
     <div class="three-grid">
-      @for (event of events; track event.title; let i = $index) {
-        <scx-event-card [event]="event" (register)="notifyEventPreview($event)" scxScrollReveal [revealDelay]="i * 60" />
+      @for (event of data.events; track event.id; let i = $index) {
+        <scx-event-card [event]="event" [preview]="true" (register)="notifyEventPreview($event)" scxScrollReveal [revealDelay]="i * 60" />
       }
     </div>
   </section>
+
+  } @else {
+    <scx-live-public-catalogue [purpose]="purpose"
+      (inspect)="showSport($event, sportDialog)" (play)="showSport($event, sportDialog, true)" />
+  }
+
+  <scx-dialog #sportDialog [title]="selectedSport()?.name ?? 'Sport preview'" (closed)="selectedSport.set(null); autoPlaySport.set(false)">
+    @if (selectedSport(); as sport) {
+      @if (sport.media; as media) {
+        <scx-video-background class="sport-dialog-media forest-dark"
+          [poster]="media.poster" [sources]="media.desktop" [mobileSources]="media.mobile"
+          [description]="media.description" [desktopPosition]="media.desktopPosition"
+          [mobilePosition]="media.mobilePosition" [autoplay]="autoPlaySport()" [defer]="true" />
+      }
+      <p class="dialog-meta"><scx-icon name="mapPin" /> {{ sport.type }} @if (sport.surface) { · {{ sport.surface }} }</p>
+      @if (sport.detail || sport.tagline) { <p class="muted">{{ sport.detail ?? sport.tagline }}</p> }
+      <a href="#coaches" class="text-link" (click)="sportDialog.close()">Explore coaching <scx-icon name="arrow" /></a>
+    }
+  </scx-dialog>
+
+  <ng-template #purpose>
+    <section class="purpose forest-dark section" id="purpose" aria-labelledby="purpose-title">
+      <div class="container purpose-grid" scxScrollReveal>
+        <div><p class="kicker">Our purpose</p><h2 class="display-title" id="purpose-title">Space for every kind of athlete.</h2></div>
+        <div>
+          <p>SportClubX brings courts, training and club life together. Start a new sport, get better at the one you love, or make time for a match with friends.</p>
+          <a class="text-link" href="#facilities">Explore club facilities <scx-icon name="arrow" /></a>
+        </div>
+      </div>
+    </section>
+  </ng-template>
 
   <section class="why section forest-dark" aria-labelledby="why-title">
     <div class="container">

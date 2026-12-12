@@ -1,0 +1,45 @@
+@let model = chart();
+<figure class="panel" [attr.aria-label]="model.title">
+  <figcaption>
+    <h3>{{ model.title }}</h3>
+    @if (model.description) { <p class="muted">{{ model.description }}</p> }
+  </figcaption>
+  @if (!points().length) {
+    <p class="chart-empty muted">{{ model.empty ?? 'Chart data is unavailable.' }}</p>
+  } @else {
+    @switch (model.kind) {
+      @case ('line') {
+        <svg class="line" viewBox="0 0 320 108" aria-hidden="true" focusable="false">
+          <path class="gridline" d="M10 14H310 M10 55H310 M10 96H310" />
+          <polyline [attr.points]="line()" />
+          @for (marker of markers(); track marker.id) {
+            <circle [attr.cx]="marker.x" [attr.cy]="marker.y" r="3.5" />
+          }
+        </svg>
+      }
+      @case ('donut') {
+        <div class="ring" aria-hidden="true" [style.background]="ring()">
+          <span>{{ total() | number }}</span>
+        </div>
+      }
+    }
+    <dl [class.bars]="model.kind === 'bar'">
+      @for (point of points(); track point.id; let index = $index) {
+        <div class="point">
+          <dt>
+            @if (model.kind === 'donut') {
+              <span class="key" aria-hidden="true" [style.background]="colors[index % colors.length]"></span>
+            }
+            {{ point.label }}
+          </dt>
+          <dd>{{ point.value | number }} @if (model.unit) { {{ model.unit }} }</dd>
+          @if (model.kind === 'bar') {
+            <span class="track" aria-hidden="true">
+              <span [style.inline-size.%]="point.value / maximum() * 100"></span>
+            </span>
+          }
+        </div>
+      }
+    </dl>
+  }
+</figure>

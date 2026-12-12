@@ -1,0 +1,25 @@
+:host { display: block; container-type: inline-size; }
+.workspace-banner {
+  padding: clamp(1.1rem, 3.5vw, 2.35rem);
+  border-radius: var(--radius-lg);
+  background: var(--banner-surface, var(--deep-forest));
+  color: var(--ink);
+}
+.workspace-banner h2 { font: 800 clamp(2rem, 4.6vw, 4rem) / .95 var(--font-display); text-transform: uppercase; }
+.workspace-banner p { margin-top: .55rem; max-width: 55ch; color: var(--ink-muted); font-size: .88rem; }
+.dashboard-metrics { margin-block: 1.2rem; }
+.dashboard-metrics h2, .quick-actions h2 { font-size: 1rem; margin-bottom: .65rem; }
+.metrics { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.dashboard-content, .dashboard-aside { display: grid; gap: .9rem; align-items: start; }
+.dashboard-main { min-inline-size: 0; }
+.feeds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: .65rem; margin-top: .65rem; border-radius: var(--radius-md); }
+.feeds[hidden] { display: none; }
+.quick-actions { padding: 1rem; display: flex; align-items: flex-start; flex-wrap: wrap; gap: .45rem; }
+.quick-actions h2 { flex-basis: 100%; margin-bottom: .2rem; }
+.quick-actions :is(a, button) { min-inline-size: 0; text-align: start; justify-content: space-between; }
+.quick-actions scx-icon { flex: none; color: var(--accent-ink); }
+
+@container (min-width: 44rem) {
+  .dashboard-content { grid-template-columns: minmax(0, 1.7fr) minmax(13rem, 1fr); }
+  .quick-actions { display: grid; }
+}

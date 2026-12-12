@@ -1,0 +1,97 @@
+@let sports = data.sports;
+<section class="container section" id="sports" aria-labelledby="live-sports-title">
+  <p class="kicker">Club catalogue</p>
+  <h2 class="display-title" id="live-sports-title">Find your game.</h2>
+  <div class="catalogue-controls">
+    <label class="filter search-filter">
+      Search sports
+      <input class="control" type="search" #search maxlength="100" [value]="sports.criteria().q ?? ''"
+        (input)="sports.setCriteria({ ...sports.criteria(), q: search.value })">
+    </label>
+    <label class="filter">
+      Sport category
+      <input class="control" type="text" #category [value]="sports.criteria().category ?? ''"
+        (input)="sports.setCriteria({ ...sports.criteria(), category: category.value || undefined })">
+    </label>
+    <label class="filter">
+      Sort by
+      <select class="control" #sort [value]="sports.criteria().sort ?? ''" (change)="sortSports(sort.value)">
+        <option value="">Club order</option>
+        <option value="name">Name (A–Z)</option>
+        <option value="-name">Name (Z–A)</option>
+      </select>
+    </label>
+    @if (sports.hasActiveCriteria()) {
+      <button class="button button--ghost button--small" type="button" (click)="sports.reset(); search.focus()">Reset filters</button>
+    }
+  </div>
+  <scx-live-catalogue-panel [catalogue]="sports" itemsLabel="sports" emptyDescription="Try adjusting the search or category.">
+    <div class="three-grid">
+      @for (sport of sports.rows(); track sport.id) {
+        <scx-sport-card [sport]="sport" (inspect)="inspect.emit($event)" (play)="play.emit($event)" />
+      }
+    </div>
+  </scx-live-catalogue-panel>
+</section>
+
+<ng-container [ngTemplateOutlet]="purpose()" />
+
+<section class="container section" id="facilities" aria-labelledby="live-facilities-title">
+  <h2 class="display-title" id="live-facilities-title">Facilities</h2>
+  <scx-live-catalogue-panel [catalogue]="data.facilities" itemsLabel="facilities">
+    <div class="three-grid">
+      @for (facility of data.facilities.rows(); track facility.id) {
+        <article class="panel live-card">
+          <p class="kicker">{{ facility.kind }}</p>
+          <h3>{{ facility.name }}</h3>
+          <p class="muted">Capacity {{ facility.capacity }}</p>
+          @if (facility.memberBookable) { <p class="muted">Listed for member booking</p> }
+        </article>
+      }
+    </div>
+  </scx-live-catalogue-panel>
+</section>
+
+<section class="container section" id="coaches" aria-labelledby="live-coaches-title">
+  <h2 class="display-title" id="live-coaches-title">Coaching</h2>
+  <scx-live-catalogue-panel [catalogue]="data.coaching" itemsLabel="coaches">
+    <div class="three-grid">
+      @for (coach of data.coaching.rows(); track coach.id) {
+        <article class="panel live-card">
+          <scx-icon name="team" />
+          <h3>{{ coach.name }}</h3>
+          @if (coach.biography) { <p class="muted">{{ coach.biography }}</p> }
+          @if (coach.qualifications.length) {
+            <ul aria-label="Qualifications">
+              @for (qualification of coach.qualifications; track $index) { <li>{{ qualification }}</li> }
+            </ul>
+          }
+        </article>
+      }
+    </div>
+  </scx-live-catalogue-panel>
+</section>
+
+<section class="container section" id="membership" aria-labelledby="live-membership-title">
+  <h2 class="display-title" id="live-membership-title">Membership plans</h2>
+  <scx-live-catalogue-panel [catalogue]="data.plans" itemsLabel="membership plans">
+    <div class="three-grid">
+      @for (plan of data.plans.rows(); track plan.tier) {
+        <scx-membership-card [plan]="plan" [selected]="selectedTier() === plan.tier"
+          (selectPlan)="selectedTier.set(selectedTier() === plan.tier ? null : plan.tier)" />
+      }
+    </div>
+    @if (data.plans.rows().length > 1) {
+      <scx-membership-comparison [plans]="data.plans.rows()" label="Published plan benefits" />
+    }
+  </scx-live-catalogue-panel>
+</section>
+
+<section class="container section" id="events" aria-labelledby="live-events-title">
+  <h2 class="display-title" id="live-events-title">Club events</h2>
+  <scx-live-catalogue-panel [catalogue]="data.events" itemsLabel="events">
+    <div class="three-grid">
+      @for (event of data.events.rows(); track event.id) { <scx-event-card [event]="event" /> }
+    </div>
+  </scx-live-catalogue-panel>
+</section>

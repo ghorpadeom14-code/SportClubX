@@ -9,6 +9,18 @@
 | Later approved product increments | Implement public read catalogue and member onboarding, then versioned plans and manual billing, shared scheduling/reservations, participation and operational tooling. Follow with equipment, communications, achievement projections and role-scoped reporting. |
 | Launch preparation | Verify production identity and data security, load and concurrency, restore/rollback, staff training, business policies and deployment architecture. |
 
+## Deferred after Phase 07B
+
+The next approval checkpoint is Phase 13A — Django/MySQL Backend. The following work is postponed for later checkpoints.
+
+- Super Admin and standalone Sales/Reception portals.
+- Online payment gateway and automated billing.
+- Advanced analytics/reporting, custom roles and audit dashboards.
+- QR and automated attendance, complex recurring scheduling, and real-time notifications.
+- Additional animations and premium polish.
+- Public enquiry submission and event registration.
+- Google OAuth signup and sign-in.
+
 ## Decisions for the club
 
 | Decision | Default and impact |

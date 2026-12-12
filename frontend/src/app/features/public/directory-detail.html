@@ -1,0 +1,154 @@
+<main id="main-content" tabindex="-1" class="container directory">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a><span aria-hidden="true">/</span>
+    <a [routerLink]="['/', kind]">{{ labels.title }}</a>
+    @if (record(); as entry) { <span aria-hidden="true">/</span><span aria-current="page">{{ entry.name }}</span> }
+  </nav>
+
+  @if (record(); as entry) {
+    <header class="directory-header" [attr.data-kind]="entry.kind">
+      @if (isPreview) { <p class="kicker">Catalogue preview</p> }
+      <h1 class="display-title">{{ entry.name }}</h1>
+      @if (entry.kind === 'sports') { <span class="status-badge">{{ entry.card.type }}</span> }
+      @if (entry.kind === 'facilities') { <span class="status-badge">{{ facilityKinds[entry.facilityKind] }}</span> }
+      @if (entry.description) { <p>{{ entry.description }}</p> }
+      @if (entry.kind === 'sports') {
+        <a class="button button--primary button--small" [routerLink]="['/sports', entry.slug]" fragment="programs">View programs</a>
+      }
+    </header>
+
+    @if (entry.kind === 'sports') {
+      @if (entry.card.media; as media) {
+        <scx-video-background class="detail-media forest-dark" [poster]="media.poster" [sources]="media.desktop"
+          [mobileSources]="media.mobile" [description]="media.description" [desktopPosition]="media.desktopPosition"
+          [mobilePosition]="media.mobilePosition" [autoplay]="false" [defer]="true" />
+      }
+      <section id="programs" class="detail-section" tabindex="-1" aria-labelledby="programs-title">
+        <h2 id="programs-title">Programs</h2>
+        @if (programs.isLoading()) {
+          <p role="status" class="muted">Loading programs…</p>
+        } @else if (programs.error()) {
+          <p role="alert">Programs could not be loaded.</p>
+          <button class="button button--outline button--small" type="button" (click)="programs.reload()">Retry programs</button>
+        } @else if (programs.hasValue()) {
+          @if (programs.value().length) {
+            @if (isPreview) { <p class="muted">Example training formats. Session dates and fees haven’t been published.</p> }
+            <div class="detail-grid">
+              @for (program of programs.value(); track program.id) {
+                <article class="panel fact">
+                  <h3>{{ program.title }}</h3>
+                  <p>{{ program.description }}</p>
+                  @if (program.requiresMembership) { <span class="status-badge">Membership required</span> }
+                </article>
+              }
+            </div>
+          } @else { <p class="muted">No programs are published for this sport.</p> }
+        }
+      </section>
+
+      <div class="detail-grid detail-section">
+        <section class="panel fact" aria-labelledby="related-facilities">
+          <h2 id="related-facilities">Facilities</h2>
+          @if (facilities.isLoading()) { <p role="status" class="muted">Loading related facilities…</p> }
+          @else if (facilities.error()) {
+            <p role="alert">Related facilities could not be loaded.</p>
+            <button class="button button--outline button--small" type="button" (click)="facilities.reload()">Retry facilities</button>
+          } @else if (facilities.hasValue()) {
+            <ul class="relationship-list">
+              @for (facility of facilities.value(); track facility.id) {
+                <li><a class="text-link" [routerLink]="['/facilities', facility.slug]">{{ facility.name }} <scx-icon name="arrow" /></a></li>
+              } @empty { <li class="muted">No published facility references.</li> }
+            </ul>
+          }
+          <a class="text-link" routerLink="/facilities" [queryParams]="{ sport: entry.id }">Browse facilities for {{ entry.name }}</a>
+        </section>
+        <section class="panel fact" aria-labelledby="related-coaches">
+          <h2 id="related-coaches">Coaching</h2>
+          @if (coaches.isLoading()) { <p role="status" class="muted">Loading related profiles…</p> }
+          @else if (coaches.error()) {
+            <p role="alert">Related profiles could not be loaded.</p>
+            <button class="button button--outline button--small" type="button" (click)="coaches.reload()">Retry profiles</button>
+          } @else if (coaches.hasValue()) {
+            <ul class="relationship-list">
+              @for (coach of coaches.value(); track coach.id) {
+                <li><a class="text-link" [routerLink]="['/coaches', coach.slug]">{{ coach.name }} <scx-icon name="arrow" /></a></li>
+              } @empty { <li class="muted">No published coaching references.</li> }
+            </ul>
+          }
+          <a class="text-link" routerLink="/coaches" [queryParams]="{ sport: entry.id }">Browse coaching for {{ entry.name }}</a>
+        </section>
+      </div>
+    } @else {
+      <div class="detail-grid detail-section">
+        @if (entry.image; as image) {
+          <figure class="detail-image media-skeleton">
+            <img [src]="image.src" [alt]="image.alt" width="760" height="500" decoding="async">
+            <figcaption>Illustrative {{ entry.kind === 'facilities' ? 'facility' : 'training' }} image</figcaption>
+          </figure>
+        }
+        @if (entry.kind === 'facilities') {
+          <section class="panel fact" aria-labelledby="amenities-title">
+            <h2 id="amenities-title">Amenities and capacity</h2>
+            @if (entry.capacity !== undefined) { <p>Published capacity {{ entry.capacity }}</p> }
+            @if (entry.amenities?.length) {
+              <ul class="fact-list">@for (amenity of entry.amenities; track amenity) { <li>{{ amenity }}</li> }</ul>
+            } @else { <p class="muted">Amenity details haven’t been published.</p> }
+          </section>
+          <section class="panel fact" aria-labelledby="booking-title">
+            <h2 id="booking-title">Booking</h2>
+            @if (entry.memberBookable) { <p>This facility is listed for member booking.</p> }
+            @else if (entry.memberBookable === false) { <p>Member booking is unavailable for this facility.</p> }
+            <p class="muted">Booking times and availability are unavailable.</p>
+            <a class="button button--outline button--small" routerLink="/member">View member booking preview <scx-icon name="diagonal" /></a>
+          </section>
+        } @else {
+          <section class="panel fact" aria-labelledby="qualifications-title">
+            <h2 id="qualifications-title">Experience and qualifications</h2>
+            @if (entry.specialization) { <p>{{ entry.specialization }}</p> }
+            <p class="muted">Experience details haven’t been published.</p>
+            @if (entry.qualifications.length) {
+              <ul class="fact-list">@for (label of entry.qualifications; track $index) { <li>{{ label }}</li> }</ul>
+            } @else { <p class="muted">No verified qualifications are published.</p> }
+          </section>
+        }
+
+        <section class="panel fact" aria-labelledby="associated-sports">
+          <h2 id="associated-sports">{{ entry.kind === 'facilities' ? 'Supported sports' : 'Sports and programs' }}</h2>
+          @if (sportIndex.isLoading()) { <p role="status" class="muted">Loading sport associations…</p> }
+          @else if (sportIndex.error()) {
+            <p role="alert">Sport associations could not be loaded.</p>
+            <button class="button button--outline button--small" type="button" (click)="sportIndex.reload()">Retry sport associations</button>
+          } @else {
+            <ul class="relationship-list">
+              @for (sport of associatedSports(); track sport.id) {
+                <li>
+                  <a class="text-link" [routerLink]="['/sports', sport.slug]" [fragment]="entry.kind === 'coaches' ? 'programs' : undefined">
+                    {{ sport.name }} @if (entry.kind === 'coaches') { programs } <scx-icon name="arrow" />
+                  </a>
+                </li>
+              } @empty { <li class="muted">No public sport associations are available.</li> }
+            </ul>
+            @if (entry.kind === 'coaches' && associatedSports().length) {
+              <p class="muted">These links list programs by sport. Individual coaching assignments haven’t been published.</p>
+            }
+          }
+        </section>
+      </div>
+    }
+  } @else {
+    <header class="directory-header">
+      <h1 class="display-title">{{ missing() ? labels.singular + ' not found' : labels.singular + ' details' }}</h1>
+    </header>
+    @if (detail.isLoading()) { <p role="status" class="muted">Loading {{ labels.singular.toLowerCase() }}…</p> }
+    @else if (error(); as failure) {
+      <div [attr.role]="missing() ? null : 'alert'">
+        <scx-preview-state [tone]="missing() ? 'empty' : 'error'" [title]="missing() ? 'This entry is unavailable' : 'Could not load this entry'"
+          [description]="missing() ? 'Browse the catalogue for available entries.' : failure.message" />
+      </div>
+      <div class="directory-controls">
+        <a class="button button--outline button--small" [routerLink]="['/', kind]">Back to {{ labels.title.toLowerCase() }}</a>
+        @if (!missing()) { <button class="button button--ghost button--small" type="button" (click)="detail.reload()">Retry</button> }
+      </div>
+    }
+  }
+</main>

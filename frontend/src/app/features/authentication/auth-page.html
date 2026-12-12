@@ -17,7 +17,7 @@
     </header>
 
     <section class="auth-card" aria-labelledby="auth-heading">
-      <p class="kicker">Account preview</p>
+      <p class="kicker">{{ authMode() === 'recovery' ? 'Account preview' : 'Club account' }}</p>
       <h1 id="auth-heading">{{ copy().title }}</h1>
       <p class="muted introduction">{{ copy().introduction }}</p>
 
@@ -28,7 +28,10 @@
         <div class="separator"><span>or use email</span></div>
       }
 
-      <form #formElement [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (authMode() === 'sign-in' && signInMessage()) {
+        <p class="muted hint" role="status">{{ signInMessage() }}</p>
+      }
+      <form #formElement [formGroup]="form" (ngSubmit)="submit()" (input)="clearFieldErrors()" [attr.aria-busy]="busy()" novalidate>
         @if (authMode() === 'register') {
           <scx-field label="Full name" controlId="auth-name" [error]="fieldError('name')">
             <input class="control" id="auth-name" type="text" autocomplete="name" formControlName="name"
@@ -42,48 +45,53 @@
         </scx-field>
 
         @if (authMode() !== 'recovery') {
-          <scx-field label="Password" controlId="auth-password" [error]="fieldError('password')">
+          <scx-field label="Password" controlId="auth-password" [error]="fieldError('password')"
+            [hint]="authMode() === 'register' ? 'Use at least 10 characters.' : ''">
             <div class="password-field">
               <input class="control" id="auth-password" [type]="reveal() ? 'text' : 'password'"
                 [autocomplete]="authMode() === 'register' ? 'new-password' : 'current-password'"
                 formControlName="password" required [attr.aria-invalid]="!!fieldError('password')"
-                [attr.aria-describedby]="fieldError('password') ? 'auth-password-error' : authMode() === 'register' ? 'password-hint' : null">
+                [attr.aria-describedby]="fieldError('password') ? 'auth-password-error' : authMode() === 'register' ? 'auth-password-hint' : null">
               <button class="icon-button" type="button" [attr.aria-pressed]="reveal()"
                 [attr.aria-label]="reveal() ? 'Hide password' : 'Show password'"
                 (click)="reveal.update(value => !value)">
                 <scx-icon [name]="reveal() ? 'eyeOff' : 'eye'" />
               </button>
             </div>
-            @if (authMode() === 'register' && !fieldError('password')) {
-              <p id="password-hint" class="hint muted">Use at least 10 characters.</p>
-            }
           </scx-field>
         }
 
+        @if (authMode() === 'register') {
+          <scx-field label="Confirm password" controlId="auth-confirmation" [error]="fieldError('confirmation')">
+            <input class="control" id="auth-confirmation" type="password" autocomplete="new-password"
+              formControlName="confirmation" required [attr.aria-invalid]="!!fieldError('confirmation')"
+              [attr.aria-describedby]="fieldError('confirmation') ? 'auth-confirmation-error' : null">
+          </scx-field>
+        }
         @if (authMode() === 'sign-in') {
           <div class="form-options">
-            <label><input type="checkbox" formControlName="remember"> Keep me signed in</label>
-            <a routerLink="/auth/forgot-password">Forgot password?</a>
+            <a routerLink="/auth/forgot-password" [queryParams]="returnQuery()">Forgot password?</a>
           </div>
         }
 
-        <button class="button button--primary button--large submit" type="submit">{{ copy().submit }} <scx-icon name="arrow" /></button>
-        <p class="muted hint">Frontend preview. Use sample details. Account actions and Google sign-in are pending.</p>
-        @if (notice()) { <scx-notice [message]="notice()" (dismiss)="notice.set('')" /> }
+        <button class="button button--primary button--large submit" type="submit" [disabled]="busy()">
+          {{ busy() ? copy().pending : copy().submit }} <scx-icon name="arrow" />
+        </button>
+        @if (notice(); as state) { <scx-notice [tone]="state.tone" [message]="state.message" (dismiss)="notice.set(null)" /> }
       </form>
 
       <p class="alternate">
         @if (authMode() === 'sign-in') {
-          New to SportClubX? <a routerLink="/auth/register">Create an account</a>
+          New to SportClubX? <a routerLink="/auth/register" [queryParams]="returnQuery()">Create an account</a>
         } @else {
-          <a routerLink="/auth/sign-in">Back to sign in</a>
+          <a routerLink="/auth/sign-in" [queryParams]="returnQuery()">Back to sign in</a>
         }
       </p>
     </section>
   </main>
 </div>
 
-<scx-dialog #google title="Google sign-in preview">
-  <p class="muted">Google sign-in will be available once the club configures secure account linking.</p>
+<scx-dialog #google title="Google sign-in preview"
+  description="Google sign-in will be available once the club configures secure account linking.">
   <button type="button" class="button button--primary dialog-action" (click)="google.close()">Back to form</button>
 </scx-dialog>

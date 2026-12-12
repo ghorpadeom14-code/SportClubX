@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { Icon } from './icon';
 
+let nextDescriptionId = 0;
+
 @Component({
   selector: 'scx-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
     <dialog #panel [class.drawer]="drawer()" [attr.aria-label]="title()"
+      [attr.aria-describedby]="description() ? descriptionId : null"
       (click)="onBackdropClick($event)" (close)="handleClose()">
       <header>
         <h2>{{ title() }}</h2>
@@ -14,7 +17,10 @@ import { Icon } from './icon';
           <scx-icon name="close" />
         </button>
       </header>
-      <div class="dialog-content"><ng-content /></div>
+      <div class="dialog-content">
+        @if (description()) { <p class="muted" [id]="descriptionId">{{ description() }}</p> }
+        <ng-content />
+      </div>
     </dialog>
   `,
   styles: [`
@@ -67,6 +73,9 @@ import { Icon } from './icon';
 export class Dialog {
   readonly title = input.required<string>();
   readonly drawer = input(false);
+  readonly description = input('');
+  readonly dismissOnBackdrop = input(true);
+  protected readonly descriptionId = 'dialog-description-' + ++nextDescriptionId;
   readonly closed = output();
   private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private previousFocus: HTMLElement | null = null;
@@ -85,7 +94,7 @@ export class Dialog {
   }
 
   protected onBackdropClick(event: MouseEvent): void {
-    if (event.target === this.panel().nativeElement) this.close();
+    if (this.dismissOnBackdrop() && event.target === this.panel().nativeElement) this.close();
   }
 
   protected handleClose(): void {

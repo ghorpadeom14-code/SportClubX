@@ -1,0 +1,46 @@
+@let view = config();
+<section class="workspace-banner forest-dark" aria-labelledby="workspace-intro">
+  <h2 id="workspace-intro">{{ view.headline }}</h2>
+  <p>{{ view.description }}</p>
+</section>
+
+<section class="dashboard-metrics" aria-label="Key metrics">
+  <h2>{{ view.summaryTitle }}</h2>
+  <div class="metrics">
+    @for (metric of view.metrics; track metric.label) { <scx-stat [metric]="metric" /> }
+  </div>
+</section>
+
+<div class="dashboard-content">
+  <div class="dashboard-main">
+    <div class="overview-tab">
+      <scx-tabs label="Dashboard panels" group="workspace" [options]="tabs"
+        [selected]="selectedTab()" (selectedChange)="selectedTab.set($event)" />
+      <div class="feeds" role="tabpanel" tabindex="0" id="workspace-panel-activity"
+        aria-labelledby="workspace-tab-activity" [hidden]="selectedTab() !== 'activity'">
+        @for (feed of view.activity; track feed.title) { <scx-dashboard-feed [feed]="feed" /> }
+      </div>
+      <div class="feeds" role="tabpanel" tabindex="0" id="workspace-panel-updates"
+        aria-labelledby="workspace-tab-updates" [hidden]="selectedTab() !== 'updates'">
+        @for (feed of view.updates; track feed.title) { <scx-dashboard-feed [feed]="feed" /> }
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-aside">
+    <nav class="quick-actions panel" aria-label="Quick actions">
+      <h2>Quick actions</h2>
+      @for (action of view.quickActions; track action.section) {
+        <button class="button button--outline button--small" type="button" (click)="navigate.emit(action.section)">
+          {{ action.label }} <scx-icon name="arrow" />
+        </button>
+      }
+      @if (view.publicEvents) {
+        <a class="button button--outline button--small" routerLink="/" fragment="events">
+          Explore club events <scx-icon name="diagonal" />
+        </a>
+      }
+    </nav>
+    @if (view.chart ?? (showExamples() ? view.exampleChart : undefined); as chart) { <scx-dashboard-chart [chart]="chart" /> }
+  </div>
+</div>

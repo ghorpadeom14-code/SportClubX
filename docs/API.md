@@ -1,6 +1,6 @@
 # API v1
 
-All product endpoints in the linked contracts are Phase 02 designs. The running endpoint is `GET /api/v1/health/`. It is public, returns 200 with `{"application":"SportClubX","status":"ok","check":"liveness"}`, sends `Cache-Control: no-store`, and rejects writes with 405. It measures application process liveness. The Angular development proxy forwards that path to loopback Django.
+Phase 13A implements the initial catalogue, session, member and admin APIs described below. The linked Phase 02 contracts also cover planned work. `GET /api/v1/health/` remains available. It is public, returns 200 with `{"application":"SportClubX","status":"ok","check":"liveness"}`, sends `Cache-Control: no-store`, and rejects writes with 405. It measures application process liveness. The Angular development proxy forwards the API v1 namespace to loopback Django.
 
 | Contract | Coverage |
 | --- | --- |
@@ -11,6 +11,14 @@ All product endpoints in the linked contracts are Phase 02 designs. The running 
 | [Operations and governance](api/OPERATIONS.md) | Equipment, maintenance, notifications, announcements, achievements, configuration, analytics and audit |
 
 The five contract sections define 153 planned method/path operations. The live health endpoint is counted separately.
+
+## Angular client
+
+The public catalogue, cursor envelope, session, profile, membership history, reservation and receipt projections retain the existing Angular read contracts. Phase 13A keeps one published plan per tier and represents it as version `1`. Staff catalogue writes use `published`, booking availability is member-only, and staff slot writes use `/admin/slots/`. The membership API requires explicit term bounds and exposes `APPROVE` and `CANCEL`. Member reservation creation requires `Idempotency-Key`. Manual receipts require a unique `sourceReference`. Invoice aging and due-date sorting, training session and attendance APIs, advanced reports, notices, and Super Admin endpoints remain pending.
+
+Angular requests same-origin `/api/v1/` URLs through the configurable `API_CONFIG` provider. Development uses the Angular proxy, and deployment forwards the same namespace to Django before its SPA fallback. The `sportclubx-data-mode` meta tag in `frontend/src/index.html` defaults to `preview`. Set it to `live` at deployment only when the public sports, facilities, coaches, plans and events endpoints are available. Live failures stay visible and can be retried. Portal dashboards remain unavailable until their protected integrations are ready, and their sample data displays only in preview mode.
+
+New clients use `limit` and `cursor` for collections. Endpoint-specific query types list the supported search, filters and sort tokens. The reservation projection omits the optional cancellation reason until its JSON field is named. Analytics metric keys stay open until the reporting serializers confirm the status suffixes.
 
 ## HTTP and representation
 

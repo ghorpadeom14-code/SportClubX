@@ -1,0 +1,71 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { facilityKinds, type FacilityEntry } from './directory-data';
+import { Icon } from '../../shared/ui/icon';
+import { EditorialCard, EditorialPreview } from './editorial-card';
+
+export interface FacilityPreview extends EditorialPreview {
+  readonly name: string;
+  readonly type: string;
+  readonly availability: string;
+  readonly amenities: readonly string[];
+}
+
+@Component({
+  selector: 'scx-facility-card',
+  imports: [RouterLink, Icon, EditorialCard],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (entry(); as item) {
+      <article class="panel directory-card">
+        @if (item.image; as image) {
+          <img class="media-skeleton" [src]="image.src" [alt]="image.alt" width="760" height="500" loading="lazy" decoding="async">
+        }
+        <div class="card-content">
+          <p class="kicker">{{ kinds[item.facilityKind] }}</p>
+          <h3>{{ item.name }}</h3>
+          @if (item.description) { <p class="muted">{{ item.description }}</p> }
+          @if (item.capacity !== undefined) { <p class="muted">Capacity {{ item.capacity }}</p> }
+          @if (item.amenities?.length) { <p class="muted">{{ item.amenities?.join(' · ') }}</p> }
+          <a class="button button--outline button--small" [routerLink]="['/facilities', item.slug]">Explore facility <scx-icon name="arrow" /></a>
+        </div>
+      </article>
+    } @else if (facility(); as model) {
+    <scx-editorial-card [preview]="model">
+      <div class="panel facility-specs">
+        <div class="facility-header">
+          <div><h3>{{ model.name }}</h3><p class="muted">{{ model.type }}</p></div>
+          <span class="status-badge status-badge--warning">{{ model.availability }}</span>
+        </div>
+        <ul aria-label="Example facility amenities">
+          @for (item of model.amenities; track item) {
+            <li><scx-icon name="check" /> {{ item }}</li>
+          }
+        </ul>
+      </div>
+      <a editorial-action class="button button--outline" routerLink="/member">Preview booking <scx-icon name="diagonal" /></a>
+      <a editorial-action class="text-link" href="#membership">See membership options <scx-icon name="arrow" /></a>
+    </scx-editorial-card>
+    }
+  `,
+  styles: [`
+    :host { display: block; min-inline-size: 0; }
+    .directory-card { height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+    .directory-card img { display: block; width: 100%; aspect-ratio: 1.8; object-fit: cover; }
+    .card-content { flex: 1; display: grid; justify-items: start; align-content: start; gap: .4rem; padding: 1rem; }
+    .card-content .button { margin-top: .45rem; }
+    .card-content .muted { font-size: .86rem; }
+    .facility-specs { margin-top: 1.1rem; padding: .9rem 1rem; display: grid; gap: .65rem; }
+    .facility-header { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: .5rem .75rem; }
+    h3 { font-size: 1rem; }
+    .facility-header p { font-size: .78rem; margin-top: .15rem; }
+    ul { display: flex; flex-wrap: wrap; gap: .45rem .9rem; list-style: none; padding: 0; font-size: .82rem; }
+    li { display: inline-flex; align-items: center; gap: .35rem; }
+    li scx-icon { color: var(--accent-ink); }
+  `],
+})
+export class FacilityCard {
+  readonly entry = input<FacilityEntry>();
+  readonly facility = input<FacilityPreview>();
+  protected readonly kinds = facilityKinds;
+}

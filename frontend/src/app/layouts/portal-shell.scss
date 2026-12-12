@@ -26,13 +26,10 @@
 .workspace-title { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.1rem; }
 h1 { font: 800 clamp(2.6rem, 6.2vw, 5.25rem) / .92 var(--font-display); text-transform: uppercase; margin-top: .3rem; }
 .section-name { color: var(--ink-muted); font-size: .82rem; }
-.workspace-banner { padding: clamp(1.2rem, 4vw, 2.7rem); border-radius: var(--radius-lg); background: linear-gradient(112deg, #102a2a, #21413a); color: var(--ink); overflow: hidden; }
-.member .workspace-banner { background: linear-gradient(112deg, #12312c, #266557); }
-.super .workspace-banner { background: linear-gradient(112deg, #091918, #263b36); }
-.workspace-banner h2 { font: 800 clamp(2rem, 4.6vw, 4rem) / .92 var(--font-display); text-transform: uppercase; color: var(--electric-lime); }
-.workspace-banner p { margin-top: .65rem; max-width: 37rem; color: var(--ink-muted); font-size: .9rem; }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; margin-block: 1rem 1.45rem; }
-.overview-tab [role='tabpanel'] { margin-top: .8rem; border-radius: var(--radius-md); }
+.member scx-portal-dashboard { --banner-surface: #123832; }
+.super scx-portal-dashboard { --banner-surface: var(--midnight-forest); }
+.workspace-detail > p { margin-block: .45rem 1rem; font-size: .88rem; }
+.detail-feeds { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .mobile-links .current { background: var(--surface-muted); color: var(--accent-ink); }
 
 @media (max-width: 900px) {
@@ -41,7 +38,6 @@ h1 { font: 800 clamp(2.6rem, 6.2vw, 5.25rem) / .92 var(--font-display); text-tra
   .drawer-toggle { display: inline-flex; }
 }
 @media (max-width: 550px) {
-  .stats { grid-template-columns: 1fr; gap: .6rem; }
   .breadcrumbs a, .breadcrumbs > span[aria-hidden] { display: none; }
   .workspace-header { padding-inline: .6rem; }
   .workspace-header-start, .workspace-actions { gap: .3rem; }

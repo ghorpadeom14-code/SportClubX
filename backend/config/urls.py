@@ -1,6 +1,17 @@
+from django.contrib import admin
 from django.urls import include, path
+
+from apps.club import auth_api
 
 
 urlpatterns = [
+    path("django-admin/", admin.site.urls),
     path("api/v1/", include("common.urls")),
+    path("api/v1/", include("apps.club.urls")),
+    path("api/v1/auth/csrf/", auth_api.CsrfView.as_view()),
+    path("api/v1/auth/register/", auth_api.RegisterView.as_view()),
+    path("api/v1/auth/login/", auth_api.LoginView.as_view()),
+    path("api/v1/auth/logout/", auth_api.LogoutView.as_view()),
+    path("api/v1/auth/session/", auth_api.SessionView.as_view()),
+    path("api/v1/member/profile/", auth_api.ProfileView.as_view()),
 ]

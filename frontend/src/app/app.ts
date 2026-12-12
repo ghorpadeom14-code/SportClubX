@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthSession } from './core/auth/auth-session';
 import { Theme } from './core/theme/theme';
 import { ToastRegion } from './shared/ui/toast';
 
@@ -18,6 +19,7 @@ export class App {
 
   constructor() {
     inject(Theme);
+    inject(AuthSession).restore().pipe(takeUntilDestroyed()).subscribe();
     const router = inject(Router);
     const doc = inject(DOCUMENT);
     const destroyRef = inject(DestroyRef);

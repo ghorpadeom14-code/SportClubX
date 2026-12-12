@@ -1,0 +1,9 @@
+# Phase 13A backend
+
+Export the variables in `backend/.env.example` through the process environment. Real credentials stay outside the repository. Install `backend/requirements-mysql.txt` into the project environment for MySQL. Provision a dedicated SportClubX MySQL 8.4 database with utf8mb4 and use a dedicated account. Never point this configuration at SportSync. Production requires MySQL credentials, permitted hosts and a generated Django secret. Development without database variables uses SQLite. The `config.settings.test` module uses isolated in-memory SQLite.
+
+Use `manage.py migrate` only against the intended SportClubX database. For engine verification, use a separately configured MySQL verification environment and run the test suite with its settings. The runner needs permission to create and remove only its disposable test database. The concurrency test uses independent connections to contend for one InnoDB slot.
+
+Use `createsuperuser` for Django administration at `/django-admin/`. Assign authorized operations staff to the `Club Admin` Django group. Django’s technical staff and superuser flags do not grant the product role. `seed_club` creates unpublished examples under development settings and preserves existing rows.
+
+Serve Angular and Django through one HTTPS browser origin and forward `/api/v1/` to Django. The API uses host-only session cookies and Django CSRF. A separate backend host can sit behind the same-origin reverse proxy. A browser-visible split origin requires explicit credentialed CORS and cookie/CSRF changes in both applications and has no support in this checkpoint. Configure the edge to preserve the approved host and HTTPS scheme. Configure shared or edge authentication rate limiting and staff MFA before exposing production staff access. The supplied DRF throttles cover a single process. Email verification, recovery, and OAuth remain outside this checkpoint.

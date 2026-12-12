@@ -1,0 +1,78 @@
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { appConfig } from '../../app.config';
+import { ApiClient } from './api-client';
+import { API_CONFIG } from './api-config';
+import { NotificationsApi } from './notifications-api';
+
+describe('ApiClient', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [...appConfig.providers, provideHttpClientTesting()] });
+  });
+
+  afterEach(() => {
+    document.cookie = 'csrftoken=;Max-Age=0;Path=/';
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('reads and validates the cursor envelope without adding a page number or count', async () => {
+    const api = TestBed.inject(ApiClient);
+    const http = TestBed.inject(HttpTestingController);
+
+    const result = firstValueFrom(api.getPage<string>(['public', 'sports'], { limit: 2, cursor: 'opaque+next' }));
+    const request = http.expectOne(entry => entry.url === '/api/v1/public/sports/');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.keys()).toEqual(['limit', 'cursor']);
+    expect(request.request.params.get('cursor')).toBe('opaque+next');
+    request.flush({ items: ['first'], nextCursor: null });
+    await expect(result).resolves.toEqual({ items: ['first'], nextCursor: null });
+
+    const invalid = firstValueFrom(api.getPage<string>(['public', 'sports']));
+    const failure = expect(invalid).rejects.toMatchObject({ kind: 'invalid-response' });
+    http.expectOne('/api/v1/public/sports/').flush({ results: ['wrong envelope'] });
+    await failure;
+  });
+
+  it('uses the deployment path and timeout and cancels requests on unsubscribe', () => {
+    TestBed.overrideProvider(API_CONFIG, { useValue: { baseUrl: '/club/api/v1/', timeoutMs: 750 } });
+    const api = TestBed.inject(ApiClient);
+    const sub = api.get(['health']).subscribe();
+    const req = TestBed.inject(HttpTestingController).expectOne('/club/api/v1/health/');
+    expect(req.request.timeout).toBe(750);
+    expect(req.request.mode).toBe('same-origin');
+    sub.unsubscribe();
+    expect(req.cancelled).toBe(true);
+  });
+
+  it('uses Django CSRF configuration on unsafe requests and omits the header on reads', async () => {
+    document.cookie = 'csrftoken=test-csrf;Path=/';
+    const api = TestBed.inject(NotificationsApi);
+    const http = TestBed.inject(HttpTestingController);
+    const markRead = firstValueFrom(api.markOwnRead('9007199254740993'));
+    const put = http.expectOne('/api/v1/account/notifications/9007199254740993/read/');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toBeNull();
+    expect(put.request.headers.get('X-CSRFToken')).toBe('test-csrf');
+    expect(put.request.headers.has('Authorization')).toBe(false);
+    put.flush(null, { status: 204, statusText: 'No Content' });
+    await expect(markRead).resolves.toBeUndefined();
+
+    const read = firstValueFrom(api.listOwn({ unread: false }));
+    const get = http.expectOne('/api/v1/account/notifications/?unread=false');
+    expect(get.request.headers.has('X-CSRFToken')).toBe(false);
+    get.flush({ items: [], nextCursor: null });
+    await read;
+  });
+
+  it('delivers normalized HTTP errors through the request observable', async () => {
+    const api = TestBed.inject(ApiClient);
+    const result = firstValueFrom(api.get(['member', 'profile']));
+    const rejected = expect(result).rejects.toMatchObject({ kind: 'unauthorized', details: { status: 401, code: 'authentication_required' } });
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/member/profile/').flush(
+      { code: 'authentication_required', message: 'Sign in.', requestId: 'fixture-id' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    await rejected;
+  });
+});

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
+import { AuthSession } from '../../core/auth/auth-session';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { BrandLogo } from '../../shared/ui/brand-logo';
 import { Dialog } from '../../shared/ui/dialog';
@@ -18,16 +19,17 @@ export class PublicLayout {
   protected readonly portalsOpen = signal(false);
 
   protected readonly links = [
-    { href: '#sports', label: 'Sports' }, { href: '#facilities', label: 'Facilities' },
-    { href: '#membership', label: 'Membership' }, { href: '#coaches', label: 'Coaches' },
-    { href: '#events', label: 'Events' }, { href: '#purpose', label: 'Our Purpose' },
+    { route: '/sports', label: 'Sports' }, { route: '/facilities', label: 'Facilities' },
+    { route: '/memberships', label: 'Memberships' }, { route: '/coaches', label: 'Coaches' },
+    { route: '/events', label: 'Events' }, { route: '/about', label: 'About' }, { route: '/contact', label: 'Contact' },
   ];
 
-  protected readonly portalLinks = [
-    { route: '/member', label: 'Member portal', hint: 'Sessions & bookings' },
-    { route: '/admin', label: 'Admin portal', hint: 'Club operations' },
-    { route: '/super-admin', label: 'Super Admin portal', hint: 'Governance & audit' },
-  ];
+  private readonly session = inject(AuthSession);
+  protected readonly portalLinks = computed(() => [
+    { role: 'member', route: '/member', label: 'Member portal', hint: 'Sessions & bookings' },
+    { role: 'admin', route: '/admin', label: 'Admin portal', hint: 'Club operations' },
+  ].filter(portal => this.session.user()?.portals.some(role => role === portal.role)));
+  protected readonly dashboard = computed(() => this.portalLinks().at(-1));
 
   protected togglePortals(): void {
     this.portalsOpen.update(open => !open);

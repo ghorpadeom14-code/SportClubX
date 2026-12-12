@@ -26,28 +26,30 @@
       </div>
     </header>
 
-    <main class="workspace-main" id="main-content" tabindex="-1">
+    <main #workspace class="workspace-main" id="main-content" tabindex="-1"
+      [attr.aria-label]="sectionId() === 'overview' ? null : selected().label">
       <div class="workspace-title">
-        <div><p class="kicker">Development shell</p><h1>{{ config().title }}</h1></div>
+        <div><p class="kicker">Dashboard preview</p><h1>{{ config().title }}</h1></div>
         @if (sectionId() !== 'overview') { <span class="section-name">{{ selected().label }}</span> }
       </div>
 
       @if (sectionId() === 'overview') {
-        <section class="workspace-banner forest-dark" aria-labelledby="workspace-intro">
-          <h2 id="workspace-intro">{{ config().headline }}</h2>
-          <p>{{ config().description }}</p>
-        </section>
-        <div class="stats" aria-label="Dashboard cards">
-          @for (stat of config().stats; track stat.label) { <scx-stat [label]="stat.label" [detail]="stat.detail" [icon]="stat.icon" /> }
-        </div>
-
-        <section class="overview-tab">
-          <scx-tabs label="Dashboard panels" group="workspace" [options]="tabs" [selected]="focusTab()" (selectedChange)="focusTab.set($event)" />
-          <div role="tabpanel" tabindex="0" id="workspace-panel-activity" aria-labelledby="workspace-tab-activity" [hidden]="focusTab() !== 'activity'">
-            <scx-preview-state [title]="config().emptyTitle" [description]="config().emptyDescription" icon="calendar" />
-          </div>
-          <div role="tabpanel" tabindex="0" id="workspace-panel-updates" aria-labelledby="workspace-tab-updates" [hidden]="focusTab() !== 'updates'">
-            <scx-preview-state title="No updates yet" description="Club messages and alerts will appear once the notification service is connected." icon="bell" />
+        <scx-portal-dashboard [config]="config()" [showExamples]="showExamples" [(selectedTab)]="focusTab" (navigate)="choose($event, true)" />
+      } @else if (showExamples && portalKind() === 'admin' && sectionId() === 'facilities') {
+        <scx-facilities-table-preview />
+      } @else if (portalKind() === 'super-admin' && sectionId() === 'analytics') {
+        <scx-analytics-preview />
+      } @else if (showExamples && portalKind() === 'super-admin' && sectionId() === 'staff') {
+        <scx-staff-access-preview />
+      } @else if (selected().feeds; as feeds) {
+        <section class="workspace-detail" aria-labelledby="section-title">
+          <h2 id="section-title">{{ selected().label }}</h2>
+          <p class="muted">{{ selected().description }}</p>
+          <div class="detail-feeds">
+            @for (feed of feeds; track feed.title) { <scx-dashboard-feed [feed]="feed" /> }
+            @if (showExamples && selected().exampleFeed; as example) {
+              <scx-dashboard-feed [feed]="example" />
+            }
           </div>
         </section>
       } @else {

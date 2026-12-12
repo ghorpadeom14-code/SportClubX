@@ -1,0 +1,491 @@
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import DecimalField, F, Q, Sum, Value
+from django.db.models.functions import Coalesce
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import generics, serializers
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .api_common import ClubAdmin, OwnMember
+from .auth_api import ProfileSerializer
+from .catalogue_api import date_filters, paginate, query_id
+from .models import Booking, Enrollment, Facility, Invoice, Member, Membership, Payment, Slot, Sport
+from .services import add_slot, change_booking, change_membership, create_booking, issue_membership, record_payment, set_slot_open
+
+
+def use_input(serializer, data):
+    form = serializer(data=data)
+    form.is_valid(raise_exception=True)
+    return form.validated_data
+
+
+def replay_response(body, replayed):
+    return Response(body, status=200 if replayed else 201,
+                    headers={"Idempotency-Replayed": "true"} if replayed else {})
+
+
+def amount(value):
+    return format(value, ".2f")
+
+
+def term_state(term, now):
+    if term.status in (Membership.Status.SCHEDULED, Membership.Status.ACTIVE):
+        if term.ends_at <= now:
+            return Membership.Status.EXPIRED
+        if term.starts_at <= now:
+            return Membership.Status.ACTIVE
+    return term.status
+
+
+def membership_data(term):
+    return {
+        "id": str(term.pk), "memberId": str(term.member_id), "planVersionId": str(term.plan_id),
+        "planCode": term.plan.plan_code, "requestedAt": term.created_at, "startsAt": term.starts_at,
+        "endsAt": term.ends_at, "effectiveStatus": term_state(term, timezone.now()),
+    }
+
+
+def booking_data(booking):
+    return {
+        "id": str(booking.pk), "memberId": str(booking.member_id), "facilityId": str(booking.slot.facility_id),
+        "sportId": str(booking.sport_id), "partySize": booking.party_size, "status": booking.status,
+        "startsAt": booking.slot.starts_at, "endsAt": booking.slot.ends_at,
+        "canceledAt": booking.canceled_at, "outcomeAt": booking.outcome_at,
+    }
+
+
+def receipt_data(payment):
+    return {
+        "id": str(payment.pk), "invoiceId": str(payment.invoice_id), "receiptNo": str(payment.pk),
+        "amount": amount(payment.amount), "currency": payment.invoice.currency, "source": "MANUAL",
+        "method": payment.method, "receivedAt": payment.received_at, "reversalState": "NONE", "reversals": [],
+    }
+
+
+def invoice_data(invoice):
+    paid = getattr(invoice, "paid_total", None)
+    if paid is None:
+        paid = invoice.receipts.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    void = invoice.membership.status == Membership.Status.CANCELED
+    return {
+        "id": str(invoice.pk), "membershipId": str(invoice.membership_id), "memberId": str(invoice.membership.member_id),
+        "invoiceNo": str(invoice.pk), "currency": invoice.currency, "lifecycle": "VOID" if void else "ISSUED",
+        "issuedAt": invoice.created_at, "chargeTotal": amount(invoice.total), "approvedAdjustments": "0.00",
+        "netApplied": None if void else amount(paid), "outstanding": None if void else amount(invoice.total - paid),
+        "collectionState": None if void else ("SETTLED" if paid == invoice.total else "PARTIAL" if paid else "UNPAID"),
+    }
+
+
+class IdentityField(serializers.IntegerField):
+    def __init__(self, **kwargs):
+        super().__init__(min_value=1, max_value=2**63 - 1, **kwargs)
+
+
+class BookingInput(serializers.Serializer):
+    facilityId = IdentityField(source="facility_id")
+    sportId = IdentityField(source="sport_id")
+    startsAt = serializers.DateTimeField(source="starts_at")
+    endsAt = serializers.DateTimeField(source="ends_at")
+    partySize = serializers.IntegerField(source="party_size", min_value=1)
+
+
+class BoundsInput(serializers.Serializer):
+    sportId = IdentityField()
+    from_ = serializers.DateTimeField(source="start")
+    to = serializers.DateTimeField(source="end")
+    partySize = serializers.IntegerField(min_value=1)
+    durationMinutes = serializers.IntegerField(min_value=1, max_value=1440)
+
+
+class SlotInput(serializers.Serializer):
+    facilityId = IdentityField(source="facility_id")
+    startsAt = serializers.DateTimeField(source="starts_at")
+    endsAt = serializers.DateTimeField(source="ends_at")
+
+
+class TermInput(serializers.Serializer):
+    memberId = IdentityField(source="member_id")
+    planVersionId = IdentityField(source="plan_id")
+    startsAt = serializers.DateTimeField(source="starts_at")
+    endsAt = serializers.DateTimeField(source="ends_at")
+
+
+class PaymentInput(serializers.Serializer):
+    sourceReference = serializers.CharField(source="reference", max_length=64)
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal(".01"))
+    method = serializers.ChoiceField(choices=Payment.Method.choices)
+    receivedAt = serializers.DateTimeField(source="received_at")
+
+
+class SlotUpdate(serializers.Serializer):
+    isOpen = serializers.BooleanField()
+
+
+class CancellationInput(serializers.Serializer):
+    reason = serializers.CharField(max_length=240, required=False, allow_blank=True)
+
+
+class BookingAction(serializers.Serializer):
+    reason = serializers.CharField(max_length=240)
+    action = serializers.ChoiceField(choices=["CANCEL", "COMPLETE", "MARK_NO_SHOW"])
+
+
+class MembershipAction(serializers.Serializer):
+    action = serializers.ChoiceField(choices=["APPROVE", "CANCEL"])
+
+
+class Availability(APIView):
+    permission_classes = [OwnMember]
+
+    def get(self, request, pk):
+        values = use_input(BoundsInput, {**request.query_params.dict(), "from_": request.query_params.get("from")})
+        now = timezone.now()
+        start, end = values["start"], values["end"]
+        if start >= end or end - start > timedelta(days=7):
+            raise serializers.ValidationError({"to": "Provide a valid interval no longer than seven days."})
+        facility = get_object_or_404(Facility, pk=pk, published=True, member_bookable=True, status=Facility.Status.OPEN)
+        if values["partySize"] > facility.capacity or not facility.sports.filter(pk=values["sportId"], published=True).exists():
+            raise serializers.ValidationError({"sportId": "Unsupported sport or party size."})
+        slots = Slot.objects.filter(facility=facility, is_open=True, starts_at__gte=max(now, start), ends_at__lte=end,
+                                    active_booking__isnull=True).order_by("starts_at")
+        return Response({
+            "facilityId": str(facility.pk), "timezone": timezone.get_current_timezone_name(), "evaluatedAt": now,
+            "slots": [{"startsAt": slot.starts_at, "endsAt": slot.ends_at} for slot in slots
+                      if slot.ends_at - slot.starts_at == timedelta(minutes=values["durationMinutes"])],
+        })
+
+
+class MemberBookings(APIView):
+    permission_classes = [OwnMember]
+
+    def queryset(self, request):
+        return Booking.objects.filter(member=request.user.member).select_related("slot")
+
+    def get(self, request, pk=None):
+        if pk is not None:
+            return Response(booking_data(get_object_or_404(self.queryset(request), pk=pk)))
+        return booking_list(request, self.queryset(request))
+
+    def post(self, request):
+        key = serializers.RegexField(r"^[A-Za-z0-9._~-]{16,80}$", min_length=16, max_length=80).run_validation(
+            request.headers.get("Idempotency-Key", ""),
+        )
+        booking, replayed = create_booking(request.user.member.pk, **use_input(BookingInput, request.data), key=key)
+        return replay_response(booking_data(booking), replayed)
+
+
+class MemberCancel(APIView):
+    permission_classes = [OwnMember]
+
+    def post(self, request, pk):
+        values = use_input(CancellationInput, request.data)
+        return Response(booking_data(change_booking(pk, Booking.Status.CANCELED, request.user,
+                                                    values.get("reason", ""), member_id=request.user.member.pk)))
+
+
+class DataListSerializer:
+    def __init__(self, items, project):
+        self.data = [project(item) for item in items]
+
+
+def list_data(request, qs, project, sorts, default):
+    return paginate(request, qs, lambda items, many: DataListSerializer(items, project), sorts, default)
+
+
+def booking_list(request, qs):
+    for parameter, field in (("facilityId", "slot__facility_id"), ("memberId", "member_id")):
+        if parameter in request.query_params:
+            qs = qs.filter(**{field: query_id(request.query_params[parameter])})
+    if "status" in request.query_params:
+        qs = qs.filter(status=request.query_params["status"])
+    qs = date_filters(request, qs, "slot__starts_at")
+    qs = qs.annotate(slot_start=F("slot__starts_at"))
+    return list_data(request, qs, booking_data, {"startsAt": "slot_start", "-startsAt": "-slot_start"}, "-startsAt")
+
+
+class StaffBookings(APIView):
+    permission_classes = [ClubAdmin]
+
+    def get(self, request):
+        qs = Booking.objects.select_related("slot")
+        search = request.query_params.get("q", "").strip()
+        if search:
+            number = search.removeprefix("M")
+            qs = qs.filter(Q(pk=query_id(number)) | Q(member_id=query_id(number))) if number.isascii() and number.isdigit() else qs.none()
+        return booking_list(request, qs)
+
+
+class StaffBookingAction(APIView):
+    permission_classes = [ClubAdmin]
+
+    def post(self, request, pk):
+        actions = {"CANCEL": Booking.Status.CANCELED, "COMPLETE": Booking.Status.COMPLETED, "MARK_NO_SHOW": Booking.Status.NO_SHOW}
+        values = use_input(BookingAction, request.data)
+        return Response(booking_data(change_booking(pk, actions[values["action"]], request.user, values["reason"])))
+
+
+class StaffMembers(generics.ListAPIView):
+    permission_classes = [ClubAdmin]
+    serializer_class = ProfileSerializer
+
+    def list(self, request, *args, **kwargs):
+        qs = Member.objects.all()
+        if "status" in request.query_params:
+            qs = qs.filter(status=request.query_params["status"])
+        q = serializers.CharField(max_length=100, allow_blank=True).run_validation(request.query_params.get("q", ""))
+        if q:
+            search = Q(display_name__istartswith=q)
+            number = q.upper().removeprefix("M")
+            if number.isascii() and number.isdigit():
+                search |= Q(pk=query_id(number))
+            qs = qs.filter(search)
+        return paginate(request, qs, ProfileSerializer, {"name": "display_name", "-name": "-display_name", "-createdAt": "-created_at"}, "name")
+
+
+class StaffMemberDetail(generics.RetrieveUpdateAPIView):
+    permission_classes = [ClubAdmin]
+    queryset = Member.objects.all()
+
+    class serializer_class(ProfileSerializer):
+        class Meta(ProfileSerializer.Meta):
+            read_only_fields = ()
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.select_for_update() if self.request.method in {"PUT", "PATCH"} else queryset
+
+
+def slot_data(slot):
+    return {"id": str(slot.pk), "facilityId": str(slot.facility_id), "startsAt": slot.starts_at, "endsAt": slot.ends_at,
+            "isOpen": slot.is_open}
+
+
+class StaffSlots(APIView):
+    permission_classes = [ClubAdmin]
+
+    def get(self, request, pk=None):
+        if pk is not None:
+            return Response(slot_data(get_object_or_404(Slot, pk=pk)))
+        qs = Slot.objects.all()
+        if "facilityId" in request.query_params:
+            qs = qs.filter(facility_id=query_id(request.query_params["facilityId"]))
+        return list_data(request, date_filters(request, qs, "starts_at"), slot_data, {"startsAt": "starts_at"}, "startsAt")
+
+    def post(self, request):
+        return Response(slot_data(add_slot(**use_input(SlotInput, request.data))), status=201)
+
+    def patch(self, request, pk):
+        return Response(slot_data(set_slot_open(pk, use_input(SlotUpdate, request.data)["isOpen"])))
+
+
+class StaffSlotDetail(StaffSlots):
+    http_method_names = ["get", "patch", "head", "options"]
+
+
+class StaffSlotList(StaffSlots):
+    http_method_names = ["get", "post", "head", "options"]
+
+
+class StaffScheduleBlocks(APIView):
+    permission_classes = [ClubAdmin]
+
+    def get(self, request):
+        params = request.query_params
+        if params.get("resourceType") != "FACILITY":
+            raise serializers.ValidationError({"resourceType": "The initial schedule supports facilities."})
+        facility_id = query_id(params.get("resourceId"))
+        start = serializers.DateTimeField().run_validation(params.get("from"))
+        end = serializers.DateTimeField().run_validation(params.get("to"))
+        if start >= end or end - start > timedelta(days=31):
+            raise serializers.ValidationError({"to": "Provide a valid interval no longer than 31 days."})
+        slots = Slot.objects.filter(
+            facility_id=facility_id, starts_at__lt=end, ends_at__gt=start,
+        ).filter(Q(is_open=False) | Q(active_booking__isnull=False)).select_related("active_booking")
+        if params.get("state") == "RELEASED":
+            slots = slots.none()
+
+        def project(slot):
+            booking = getattr(slot, "active_booking", None)
+            return {"id": str(slot.pk), "resourceType": "FACILITY", "resourceId": str(slot.facility_id),
+                    "ownerType": "RESERVATION" if booking else None, "ownerId": str(booking.pk) if booking else None,
+                    "startsAt": slot.starts_at, "endsAt": slot.ends_at,
+                    "kind": "RESERVATION" if booking else "FACILITY_BLACKOUT", "state": "ACTIVE"}
+
+        return list_data(request, slots, project, {"startsAt": "starts_at"}, "startsAt")
+
+
+class MembershipList(APIView):
+    permission_classes = [OwnMember]
+
+    def get(self, request):
+        qs = Membership.objects.filter(member=request.user.member).select_related("plan")
+        return membership_list(request, qs)
+
+
+def membership_list(request, qs):
+    wanted = request.query_params.get("status")
+    now = timezone.now()
+    if wanted == Membership.Status.ACTIVE:
+        qs = qs.filter(status__in=[Membership.Status.ACTIVE, Membership.Status.SCHEDULED], starts_at__lte=now, ends_at__gt=now)
+    elif wanted == Membership.Status.EXPIRED:
+        qs = qs.filter(Q(status=Membership.Status.EXPIRED) | Q(status__in=[Membership.Status.ACTIVE, Membership.Status.SCHEDULED], ends_at__lte=now))
+    elif wanted == Membership.Status.SCHEDULED:
+        qs = qs.filter(status=Membership.Status.SCHEDULED, starts_at__gt=now)
+    elif wanted:
+        qs = qs.filter(status=wanted)
+    return list_data(request, qs, membership_data, {"-requestedAt": "-created_at"}, "-requestedAt")
+
+
+class MemberPass(APIView):
+    permission_classes = [OwnMember]
+
+    def get(self, request):
+        member = request.user.member
+        now = timezone.now()
+        terms = Membership.objects.filter(member=member).select_related("plan")
+        term = terms.filter(status__in=[Membership.Status.ACTIVE, Membership.Status.SCHEDULED],
+                            starts_at__lte=now, ends_at__gt=now).first() or terms.order_by("-created_at").first()
+        return Response({"memberNo": member.member_no, "displayName": member.display_name, "evaluatedAt": now,
+                         "planCode": term.plan.plan_code if term else None, "validThrough": term.ends_at if term else None,
+                         "effectiveStatus": term_state(term, now) if term else "NONE"})
+
+
+class StaffMemberships(APIView):
+    permission_classes = [ClubAdmin]
+
+    def get(self, request):
+        qs = Membership.objects.select_related("plan")
+        if "memberId" in request.query_params:
+            qs = qs.filter(member_id=query_id(request.query_params["memberId"]))
+        if "planCode" in request.query_params:
+            qs = qs.filter(plan__plan_code=request.query_params["planCode"])
+        return membership_list(request, qs)
+
+    def post(self, request):
+        return Response(membership_data(issue_membership(**use_input(TermInput, request.data))), status=201)
+
+
+class StaffMembershipAction(APIView):
+    permission_classes = [ClubAdmin]
+
+    def post(self, request, pk):
+        return Response(membership_data(change_membership(pk, use_input(MembershipAction, request.data)["action"])))
+
+
+def invoice_queryset():
+    return Invoice.objects.select_related("membership").annotate(
+        paid_total=Coalesce(Sum("receipts__amount"), Value(Decimal("0.00")), output_field=DecimalField(max_digits=12, decimal_places=2)),
+    )
+
+
+class Invoices(APIView):
+    permission_classes = [OwnMember]
+
+    def get_queryset(self):
+        return invoice_queryset().filter(membership__member=self.request.user.member)
+
+    def get(self, request, pk=None):
+        qs = self.get_queryset()
+        if pk is not None:
+            invoice = get_object_or_404(qs, pk=pk)
+            return Response(invoice_data(invoice) | {"lines": [] if invoice.membership.status == Membership.Status.CANCELED else [
+                {"label": "Membership term", "amount": amount(invoice.total), "position": 1}
+            ], "adjustments": [], "receipts": [receipt_data(payment) for payment in invoice.receipts.select_related("invoice")]})
+        state = request.query_params.get("state")
+        if state == "VOID":
+            qs = qs.filter(membership__status=Membership.Status.CANCELED)
+        elif state:
+            qs = qs.exclude(membership__status=Membership.Status.CANCELED)
+            if state == "SETTLED":
+                qs = qs.filter(paid_total=F("total"))
+            elif state == "UNPAID":
+                qs = qs.filter(total__gt=0, paid_total=0)
+            elif state == "PARTIAL":
+                qs = qs.filter(paid_total__gt=0, paid_total__lt=F("total"))
+            elif state != "ISSUED":
+                raise serializers.ValidationError({"state": "Unsupported invoice state."})
+        return list_data(request, date_filters(request, qs, "created_at"), invoice_data,
+                         {"issuedAt": "created_at", "-issuedAt": "-created_at"}, "-issuedAt")
+
+
+class StaffInvoices(Invoices):
+    permission_classes = [ClubAdmin]
+
+    def get_queryset(self):
+        qs = invoice_queryset()
+        if "memberId" in self.request.query_params:
+            qs = qs.filter(membership__member_id=query_id(self.request.query_params["memberId"]))
+        q = self.request.query_params.get("q", "").strip()
+        if q:
+            qs = qs.filter(pk=query_id(q)) if q.isascii() and q.isdigit() else qs.none()
+        return qs
+
+
+class Receipts(APIView):
+    permission_classes = [OwnMember]
+
+    def get_queryset(self):
+        return Payment.objects.filter(invoice__membership__member=self.request.user.member).select_related("invoice")
+
+    def get(self, request):
+        qs = self.get_queryset()
+        if "invoiceId" in request.query_params:
+            qs = qs.filter(invoice_id=query_id(request.query_params["invoiceId"]))
+        return list_data(request, date_filters(request, qs, "received_at"), receipt_data,
+                         {"receivedAt": "received_at", "-receivedAt": "-received_at", "-amount": "-amount"}, "-receivedAt")
+
+
+class StaffReceipts(Receipts):
+    permission_classes = [ClubAdmin]
+
+    def get_queryset(self):
+        qs = Payment.objects.select_related("invoice")
+        if "memberId" in self.request.query_params:
+            qs = qs.filter(invoice__membership__member_id=query_id(self.request.query_params["memberId"]))
+        return qs
+
+
+class RecordPayment(APIView):
+    permission_classes = [ClubAdmin]
+
+    def post(self, request, pk):
+        payment, replayed = record_payment(pk, request.user, **use_input(PaymentInput, request.data))
+        return replay_response(receipt_data(payment), replayed)
+
+
+class OwnEnrollments(APIView):
+    permission_classes = [OwnMember]
+
+    def get(self, request):
+        qs = Enrollment.objects.filter(member=request.user.member)
+        wanted = request.query_params.get("status")
+        if wanted:
+            qs = qs.filter(active=wanted == "ACTIVE")
+
+        def project(enrollment):
+            return {"id": str(enrollment.pk), "programId": str(enrollment.program_id),
+                    "status": "ACTIVE" if enrollment.active else "WITHDRAWN",
+                    "joinedAt": enrollment.created_at, "changedAt": enrollment.updated_at}
+        return list_data(request, qs, project, {"-joinedAt": "-created_at"}, "-joinedAt")
+
+
+class StaffDashboard(APIView):
+    permission_classes = [ClubAdmin]
+
+    def get(self, request):
+        today = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+        return Response({
+            "asOf": timezone.now(),
+            "activeMembers": Member.objects.filter(status=Member.Status.ACTIVE).count(),
+            "todayBookings": Booking.objects.filter(status=Booking.Status.CONFIRMED, slot__starts_at__gte=today, slot__starts_at__lt=today + timedelta(days=1)).count(),
+            "openFacilities": Facility.objects.filter(published=True, member_bookable=True, status=Facility.Status.OPEN).count(),
+            "outstandingInvoices": invoice_queryset().exclude(membership__status=Membership.Status.CANCELED).filter(paid_total__lt=F("total")).count(),
+        })

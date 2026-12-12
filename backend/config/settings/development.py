@@ -1,13 +1,16 @@
 import os
+import secrets
+
+from .database import mysql_database
 
 from .base import *
 
 
 DEBUG = True
-SECRET_KEY = os.environ.get("SPORTCLUBX_SECRET_KEY", "sportclubx-local-development-only")
+SECRET_KEY = os.environ.get("SPORTCLUBX_SECRET_KEY") or secrets.token_urlsafe(64)
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 
-DATABASES = {
+DATABASES = {"default": mysql_database()} if os.environ.get("SPORTCLUBX_DB_NAME") else {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",

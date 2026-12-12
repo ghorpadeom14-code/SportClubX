@@ -2,15 +2,16 @@
   <div class="container header-inner">
     <a routerLink="/" class="brand-link" aria-label="SportClubX home"><scx-brand [onDark]="true" /></a>
     <nav class="desktop-nav" aria-label="Main navigation">
-      @for (link of links; track link.href) { <a [href]="link.href">{{ link.label }}</a> }
+      @for (link of links; track link.label) { <a [routerLink]="link.route">{{ link.label }}</a> }
+      @if (portalLinks().length > 1) {
       <div class="nav-dropdown" (keydown.escape)="closePortals(true)">
         <button #portalsTrigger type="button" class="nav-dropdown-trigger" aria-haspopup="menu"
           [attr.aria-expanded]="portalsOpen()" aria-controls="portals-menu" (click)="togglePortals()">
           Portals <scx-icon name="chevron" [class.rotated]="portalsOpen()" />
         </button>
         @if (portalsOpen()) {
-          <div id="portals-menu" class="nav-dropdown-menu panel" role="menu" aria-label="Portal previews">
-            @for (portal of portalLinks; track portal.route) {
+          <div id="portals-menu" class="nav-dropdown-menu panel" role="menu" aria-label="Your portals">
+            @for (portal of portalLinks(); track portal.route) {
               <a [routerLink]="portal.route" role="menuitem" (click)="closePortals()">
                 <span>{{ portal.label }}</span>
                 <small>{{ portal.hint }}</small>
@@ -19,11 +20,16 @@
           </div>
         }
       </div>
+      }
     </nav>
     <div class="header-actions">
       <scx-theme-control />
-      <a routerLink="/auth/sign-in" class="login-link">Log in</a>
-      <a routerLink="/auth/register" class="button button--primary header-join">Join now <scx-icon name="diagonal" /></a>
+      @if (dashboard(); as portal) {
+        <a [routerLink]="portal.route" class="button button--primary header-join">{{ portal.label }} <scx-icon name="diagonal" /></a>
+      } @else {
+        <a routerLink="/auth/sign-in" class="login-link">Log in</a>
+        <a routerLink="/auth/register" class="button button--primary header-join">Join now <scx-icon name="diagonal" /></a>
+      }
       <button type="button" class="icon-button mobile-menu" aria-label="Open navigation" (click)="menu.open()"><scx-icon name="menu" /></button>
     </div>
   </div>
@@ -32,15 +38,17 @@
 <scx-dialog #menu title="Explore SportClubX" [drawer]="true">
   <nav class="mobile-links" aria-label="Mobile navigation">
     <p class="mobile-group-label">Club</p>
-    @for (link of links; track link.href) { <a [href]="link.href" (click)="menu.close()">{{ link.label }}</a> }
-    <p class="mobile-group-label">Portals</p>
-    @for (portal of portalLinks; track portal.route) {
+    @for (link of links; track link.label) { <a [routerLink]="link.route" (click)="menu.close()">{{ link.label }}</a> }
+    @if (portalLinks().length) { <p class="mobile-group-label">Portals</p> }
+    @for (portal of portalLinks(); track portal.route) {
       <a [routerLink]="portal.route" (click)="menu.close()">{{ portal.label }} <scx-icon name="diagonal" /></a>
     }
+    @if (!dashboard()) {
     <div class="mobile-auth-actions">
       <a routerLink="/auth/sign-in" class="button button--outline" (click)="menu.close()">Log in</a>
       <a routerLink="/auth/register" class="button button--primary" (click)="menu.close()">Join now <scx-icon name="diagonal" /></a>
     </div>
+    }
   </nav>
 </scx-dialog>
 
@@ -50,10 +58,13 @@
   <div class="container footer-inner">
     <div><a routerLink="/" aria-label="SportClubX home"><scx-brand [onDark]="true" /></a><p>Beyond the Game.</p></div>
     <nav aria-label="Footer navigation">
-      <a href="#sports">Sports</a><a href="#membership">Membership</a><a href="#purpose">Our Purpose</a>
+      <a routerLink="/sports">Sports</a><a routerLink="/facilities">Facilities</a><a routerLink="/coaches">Coaches</a>
+      <a routerLink="/memberships">Memberships</a><a routerLink="/events">Events</a><a routerLink="/about">About</a><a routerLink="/contact">Contact</a>
     </nav>
-    <nav aria-label="Portal previews">
-      <a routerLink="/member">Member preview</a><a routerLink="/admin">Admin preview</a><a routerLink="/super-admin">Super Admin preview</a>
-    </nav>
+    @if (portalLinks().length) {
+      <nav aria-label="Your portals">
+        @for (portal of portalLinks(); track portal.route) { <a [routerLink]="portal.route">{{ portal.label }}</a> }
+      </nav>
+    }
   </div>
 </footer>
