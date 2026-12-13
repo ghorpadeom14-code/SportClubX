@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
 import { Icon } from '../../shared/ui/icon';
 import type { MembershipCardModel } from './public-preview';
 
 @Component({
   selector: 'scx-membership-card',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, SpotlightCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="panel catalogue-card" [class.highlight]="selected()" [class.platinum]="plan().tier === 'platinum'">
+    <article class="panel catalogue-card" scxSpotlightCard [class.highlight]="selected()" [class.platinum]="plan().tier === 'platinum'">
       <div class="tier-head">
         @if (plan().tierTag) {
           <span class="tier-tag" [class.featured-tag]="plan().featured">{{ plan().tierTag }}</span>

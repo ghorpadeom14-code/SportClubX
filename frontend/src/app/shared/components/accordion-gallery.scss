@@ -25,9 +25,8 @@ h2 {
   background: linear-gradient(135deg, var(--graphite-green), var(--midnight-forest));
   transition: flex-grow var(--gallery-duration) var(--motion-ease);
 }
-.sport-panel.active { flex-grow: 2.17; border-color: var(--emerald-teal); }
-.sport-panel.active:nth-last-child(2):first-child,
-.sport-panel.active:nth-child(2):last-child { flex-grow: 1.55; }
+.sport-panel.active { flex-grow: var(--gallery-grow, 2.17); border-color: var(--emerald-teal); }
+.sport-panel.active:is(:first-child:nth-last-child(2), :last-child:nth-child(2)) { flex-grow: max(1.55, var(--gallery-grow)); }
 .sport-panel img, .sport-panel::after { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .sport-panel img {
   object-fit: cover;
@@ -54,6 +53,16 @@ h2 {
   background: linear-gradient(0deg, color-mix(in srgb, var(--midnight-forest) 98%, transparent) 0%,
     color-mix(in srgb, var(--midnight-forest) 82%, transparent) 28%, transparent 83%);
 }
+.selected-marker {
+  position: absolute;
+  inset: .85rem auto auto .85rem;
+  display: inline-flex;
+  gap: .32rem;
+  align-items: center;
+  background: var(--midnight-forest);
+  color: var(--soft-mint);
+}
+.selected-marker scx-icon { color: var(--electric-lime); }
 .caption { inline-size: 100%; min-inline-size: 0; padding: clamp(.55rem, 1.5vw, 1.25rem); }
 h3 button {
   display: flex;
@@ -70,8 +79,6 @@ h3 button {
   background: transparent;
   font: 750 clamp(.91rem, 1.75vw, 1.45rem) / 1.12 var(--font-sans);
   overflow-wrap: anywhere;
-  transition: background-color var(--motion-duration-standard) var(--motion-ease),
-    color var(--motion-duration-standard) var(--motion-ease);
 }
 h3 button[aria-expanded='false']::after {
   content: '';
@@ -110,7 +117,6 @@ h3 button scx-icon {
 .details a { margin-block-start: .6rem; }
 @media (hover: hover) and (pointer: fine) {
   .sport-panel:not(.active):hover img { filter: saturate(.9) brightness(.94); }
-  h3 button:not([aria-disabled]):hover { background: rgb(245 248 246 / 12%); color: var(--electric-lime); }
 }
 @media (max-width: 640px) {
   .gallery { flex-direction: column; }
@@ -121,6 +127,6 @@ h3 button scx-icon {
     transition: min-block-size var(--motion-duration-standard) var(--motion-ease);
     min-block-size: 4.25rem;
   }
-  .sport-panel.active::before { min-block-size: 13.25rem; }
+  .sport-panel.active::before { min-block-size: 15.25rem; }
   .caption { padding: .55rem .7rem; }
 }

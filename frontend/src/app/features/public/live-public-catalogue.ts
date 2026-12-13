@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal, type
 import {
   CoachesCatalogue, EventsCatalogue, FacilitiesCatalogue, MembershipPlansCatalogue, SportsCatalogue,
 } from '../../data-access/state/published-catalogues';
+import { FadeContentComponent } from '../../shared/components/fade-content';
 import { Icon } from '../../shared/ui/icon';
 import { EventCard } from './event-card';
 import { LiveCatalogueData } from './live-catalogue-data';
@@ -15,7 +16,7 @@ import { SportCard } from './sport-card';
 @Component({
   selector: 'scx-live-public-catalogue',
   providers: [LiveCatalogueData, SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue, EventsCatalogue, MembershipPlansCatalogue],
-  imports: [NgTemplateOutlet, Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard],
+  imports: [NgTemplateOutlet, Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, FadeContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-public-catalogue.html',
   styles: [`

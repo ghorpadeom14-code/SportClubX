@@ -2,7 +2,7 @@
   <div class="container header-inner">
     <a routerLink="/" class="brand-link" aria-label="SportClubX home"><scx-brand [onDark]="true" /></a>
     <nav class="desktop-nav" aria-label="Main navigation">
-      @for (link of links; track link.label) { <a [routerLink]="link.route">{{ link.label }}</a> }
+      <scx-pill-nav class="header-pills" [items]="navItems" />
       @if (portalLinks().length > 1) {
       <div class="nav-dropdown" (keydown.escape)="closePortals(true)">
         <button #portalsTrigger type="button" class="nav-dropdown-trigger" aria-haspopup="menu"
@@ -38,7 +38,7 @@
 <scx-dialog #menu title="Explore SportClubX" [drawer]="true">
   <nav class="mobile-links" aria-label="Mobile navigation">
     <p class="mobile-group-label">Club</p>
-    @for (link of links; track link.label) { <a [routerLink]="link.route" (click)="menu.close()">{{ link.label }}</a> }
+    @for (link of links; track link.label) { <a [routerLink]="link.route" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: link.route === '/' }" ariaCurrentWhenActive="page" (click)="menu.close()">{{ link.label }}</a> }
     @if (portalLinks().length) { <p class="mobile-group-label">Portals</p> }
     @for (portal of portalLinks(); track portal.route) {
       <a [routerLink]="portal.route" (click)="menu.close()">{{ portal.label }} <scx-icon name="diagonal" /></a>

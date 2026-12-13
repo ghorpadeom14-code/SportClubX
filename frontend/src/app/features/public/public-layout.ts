@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { AuthSession } from '../../core/auth/auth-session';
 import { DemoSession } from '../../core/auth/demo-session';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { PillNavComponent } from '../../shared/components/pill-nav';
 import { BrandLogo } from '../../shared/ui/brand-logo';
 import { Dialog } from '../../shared/ui/dialog';
 import { Icon } from '../../shared/ui/icon';
@@ -9,7 +10,7 @@ import { ThemeControl } from '../../shared/ui/theme-control';
 
 @Component({
   selector: 'scx-public-layout',
-  imports: [RouterLink, RouterOutlet, BrandLogo, Dialog, Icon, ThemeControl],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, PillNavComponent, BrandLogo, Dialog, Icon, ThemeControl],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './public-layout.html',
   styleUrl: './public-layout.scss',
@@ -20,10 +21,12 @@ export class PublicLayout {
   protected readonly portalsOpen = signal(false);
 
   protected readonly links = [
-    { route: '/sports', label: 'Sports' }, { route: '/facilities', label: 'Facilities' },
+    { route: '/', label: 'Home' }, { route: '/sports', label: 'Sports' }, { route: '/facilities', label: 'Facilities' },
     { route: '/memberships', label: 'Memberships' }, { route: '/coaches', label: 'Coaches' },
     { route: '/events', label: 'Events' }, { route: '/about', label: 'About' }, { route: '/contact', label: 'Contact' },
   ];
+
+  protected readonly navItems = this.links.map(link => ({ ...link, value: link.route }));
 
   private readonly session = inject(AuthSession);
   protected readonly demo = inject(DemoSession);

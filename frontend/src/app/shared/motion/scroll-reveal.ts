@@ -1,23 +1,38 @@
 import { afterNextRender, DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
 
-const revealCallbacks = new WeakMap<Element, () => void>();
+const revealCallbacks = new Map<Element, () => void>();
 let observer: IntersectionObserver | undefined;
 
-function watchReveal(element: HTMLElement, reveal: () => void): () => void {
-  observer ??= new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting || entry.intersectionRatio < .1) continue;
-      observer?.unobserve(entry.target);
-      revealCallbacks.get(entry.target)?.();
-      revealCallbacks.delete(entry.target);
+function stopRevealing(element: Element): void {
+  if (!revealCallbacks.delete(element)) return;
+  observer?.unobserve(element);
+  if (!revealCallbacks.size) {
+    observer?.disconnect();
+    observer = undefined;
+  }
+}
+
+export function watchReveal(element: HTMLElement, reveal: () => void): (() => void) | undefined {
+  if (typeof IntersectionObserver !== 'function') return;
+  try {
+    observer ??= new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRatio < .1) continue;
+        const callback = revealCallbacks.get(entry.target);
+        stopRevealing(entry.target);
+        callback?.();
+      }
+    }, { threshold: .1 });
+    observer.observe(element);
+    revealCallbacks.set(element, reveal);
+    return () => stopRevealing(element);
+  } catch {
+    if (!revealCallbacks.size) {
+      observer?.disconnect();
+      observer = undefined;
     }
-  }, { threshold: .1 });
-  observer.observe(element);
-  revealCallbacks.set(element, reveal);
-  return () => {
-    observer?.unobserve(element);
-    revealCallbacks.delete(element);
-  };
+    return undefined;
+  }
 }
 
 @Directive({ selector: '[scxScrollReveal]' })
@@ -36,10 +51,12 @@ export class ScrollReveal {
       }
       const delay = Math.min(Math.max(this.revealDelay(), 0), 180);
       if (delay > 0) this.host.style.setProperty('--reveal-delay', delay + 'ms');
-      this.destroy.onDestroy(watchReveal(this.host, () => {
+      const stop = watchReveal(this.host, () => {
         if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) this.host.classList.add('scx-reveal');
         revealNow();
-      }));
+      });
+      if (stop) this.destroy.onDestroy(stop);
+      else revealNow();
     });
   }
 }

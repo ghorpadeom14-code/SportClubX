@@ -1,16 +1,16 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Spotlight } from '../../shared/motion/spotlight';
+import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
 import { ImageFallback } from '../../shared/ui/image-fallback';
 import { Icon } from '../../shared/ui/icon';
 import type { SportCardModel } from './public-preview';
 
 @Component({
   selector: 'scx-sport-card',
-  imports: [Icon, RouterLink, Spotlight, ImageFallback],
+  imports: [Icon, RouterLink, SpotlightCardComponent, ImageFallback],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="panel catalogue-card catalogue-spotlight" scxSpotlight>
+    <article class="panel catalogue-card" scxSpotlightCard>
       <div class="picture">
         @if (sport().media; as media) {
           <img [src]="media.poster" [scxImageFallback]="media.poster" [alt]="media.posterAlt"

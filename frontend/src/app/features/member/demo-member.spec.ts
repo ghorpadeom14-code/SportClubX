@@ -47,7 +47,7 @@ describe('Member demo', () => {
     expect(page().textContent).toContain('Sample confirmed');
 
     await harness.navigateByUrl('/sports');
-    expect(page().querySelector('scx-featured-sports')?.textContent).toContain('Tennis');
+    expect(page().querySelector('scx-accordion-gallery')?.textContent).toContain('Tennis');
     await harness.navigateByUrl('/sports/tennis');
     await harness.fixture.whenStable();
     harness.detectChanges();

@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { injectCatalogueMode } from '../../data-access/catalogue-mode';
 import { RouterLink } from '@angular/router';
 import { homeHero } from '../../data-access/media/club-media';
+import { FadeContentComponent } from '../../shared/components/fade-content';
 import { ScrollReveal } from '../../shared/motion/scroll-reveal';
 import { Spotlight } from '../../shared/motion/spotlight';
 import { TaglineMarquee } from '../../shared/motion/tagline-marquee';
@@ -27,7 +28,7 @@ import { SportsPreviewState } from './sports-preview-state';
   selector: 'scx-home-page',
   providers: [SportsPreviewState, PublicPreviewData],
   imports: [
-    NgTemplateOutlet, LivePublicCatalogue, RouterLink, ScrollReveal, Spotlight, TaglineMarquee, VideoBackground, Dialog, Icon,
+    NgTemplateOutlet, LivePublicCatalogue, RouterLink, FadeContentComponent, ScrollReveal, Spotlight, TaglineMarquee, VideoBackground, Dialog, Icon,
     CatalogueState, Pagination, CoachCard, EventCard, FacilityCard, MembershipCard, MembershipComparison, SportCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

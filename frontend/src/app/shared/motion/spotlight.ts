@@ -23,8 +23,8 @@ export class Spotlight {
         frame = 0;
         if (pointer) {
           const bounds = host.getBoundingClientRect();
-          targetX = pointer.clientX - bounds.left;
-          targetY = pointer.clientY - bounds.top;
+          targetX = pointer.clientX - bounds.left - host.clientLeft;
+          targetY = pointer.clientY - bounds.top - host.clientTop;
           pointer = undefined;
         }
         const follow = previousTime ? 1 - Math.exp(-Math.min(now - previousTime, 50) / 54) : 0;
@@ -62,6 +62,7 @@ export class Spotlight {
         host.classList.remove('spotlight-active');
       };
       const removeListeners = () => {
+        host.removeEventListener('pointerenter', move);
         host.removeEventListener('pointermove', move);
         host.removeEventListener('pointerleave', stop);
         host.removeEventListener('pointercancel', stop);
@@ -69,6 +70,7 @@ export class Spotlight {
       };
       const configure = () => {
         if (capability.matches) {
+          host.addEventListener('pointerenter', move, { passive: true });
           host.addEventListener('pointermove', move, { passive: true });
           host.addEventListener('pointerleave', stop);
           host.addEventListener('pointercancel', stop);

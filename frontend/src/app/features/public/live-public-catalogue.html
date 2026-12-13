@@ -1,5 +1,5 @@
 @let sports = data.sports;
-<section class="container section" id="sports" aria-labelledby="live-sports-title">
+<section class="container section" id="sports" aria-labelledby="live-sports-title" scxFadeContent>
   <p class="kicker">Club catalogue</p>
   <h2 class="display-title" id="live-sports-title">Find your game.</h2>
   <div class="catalogue-controls">
@@ -87,7 +87,7 @@
   </scx-live-catalogue-panel>
 </section>
 
-<section class="container section" id="events" aria-labelledby="live-events-title">
+<section scxFadeContent class="container section" id="events" aria-labelledby="live-events-title">
   <h2 class="display-title" id="live-events-title">Club events</h2>
   <scx-live-catalogue-panel [catalogue]="data.events" itemsLabel="events">
     <div class="three-grid">

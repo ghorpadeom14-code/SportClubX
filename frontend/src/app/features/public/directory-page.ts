@@ -1,11 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef, computed, inject, linkedSignal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { NameSort } from '../../data-access/contracts/list-queries';
 import type { FacilityKind } from '../../data-access/models/catalogue';
 import { CoachesCatalogue, FacilitiesCatalogue, SportsCatalogue } from '../../data-access/state/published-catalogues';
-import { ScrollReveal } from '../../shared/motion/scroll-reveal';
 import { CatalogueState } from '../../shared/ui/catalogue-state';
 import { compareValues, createCatalogue } from '../../shared/ui/catalogue';
 import { Pagination } from '../../shared/ui/pagination';
@@ -15,7 +14,9 @@ import {
   type DirectoryEntry, type DirectoryKind, type SportEntry,
 } from './directory-data';
 import { FacilityCard } from './facility-card';
-import { FeaturedSports } from './featured-sports';
+import { AccordionGalleryComponent } from '../../shared/components/accordion-gallery';
+import { FadeContentComponent } from '../../shared/components/fade-content';
+import { PillNavComponent } from '../../shared/components/pill-nav';
 import { projectCatalogue } from './live-catalogue-data';
 import { LiveCataloguePanel } from './live-catalogue-panel';
 import { SportCard } from './sport-card';
@@ -75,10 +76,10 @@ function liveDirectory(kind: DirectoryKind, sportId: string) {
 @Component({
   selector: 'scx-directory-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, CatalogueState, Pagination, SportCard, FacilityCard, CoachCard, LiveCataloguePanel, FeaturedSports, ScrollReveal],
+  imports: [NgTemplateOutlet, RouterLink, CatalogueState, Pagination, SportCard, FacilityCard, CoachCard, LiveCataloguePanel, AccordionGalleryComponent, FadeContentComponent, PillNavComponent],
   providers: [PublicDirectoryData, SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue],
   templateUrl: './directory-page.html',
-  styleUrls: ['./directory.scss', './sport-filters.scss'],
+  styleUrl: './directory.scss',
 })
 export class DirectoryPage {
   private readonly route = inject(ActivatedRoute);
@@ -133,6 +134,11 @@ export class DirectoryPage {
       return previous?.value ?? [];
     },
   });
+  protected readonly featuredPanels = computed(() => this.featured().map(sport => ({
+    id: sport.id, label: sport.name, route: ['/sports', sport.slug],
+    image: sport.card.media?.poster, category: sport.card.type,
+    description: sport.card.tagline || sport.description,
+  })));
   protected readonly featuredLoading = computed(() => this.kind === 'sports' && !this.active() &&
     this.live?.status().kind === 'loading' && !this.featured().length);
   protected readonly categories = linkedSignal<string[], readonly string[]>({
@@ -142,30 +148,10 @@ export class DirectoryPage {
       : [...(previous?.value ?? []), ...categories])].sort((a, b) => compareValues(a, b)),
   });
 
-  private readonly filterTrack = viewChild<ElementRef<HTMLElement>>('filterTrack');
-
-  constructor() {
-    afterRenderEffect({
-      mixedReadWrite: onCleanup => {
-        const track = this.filterTrack()?.nativeElement;
-        if (!track) return;
-        const category = this.form().type;
-        this.categories(); // Re-measure after the live response adds a category pill.
-        const buttons = Array.from(track.querySelectorAll<HTMLButtonElement>('button'));
-        const active = buttons.find(button => button.value === category);
-        const positionDot = () => {
-          track.toggleAttribute('data-selected', !!active);
-          if (active) track.style.setProperty('--category-dot-x', (active.offsetLeft + active.offsetWidth / 2) + 'px');
-        };
-        positionDot();
-        if (typeof ResizeObserver !== 'undefined') {
-          const resize = new ResizeObserver(positionDot);
-          buttons.forEach(button => resize.observe(button));
-          onCleanup(() => resize.disconnect());
-        }
-      },
-    });
-  }
+  protected readonly categoryPills = computed(() => [
+    { value: '', label: 'All categories' },
+    ...this.categories().map(category => ({ value: category, label: category })),
+  ]);
 
   protected update(values: Partial<DirectoryCriteria>): void {
     const next = { ...this.form(), ...values };

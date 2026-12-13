@@ -4,7 +4,7 @@
 .header-inner, .header-actions, .desktop-nav { display: flex; align-items: center; }
 .header-inner { min-height: 74px; justify-content: space-between; gap: 1.25rem; }
 .brand-link { display: flex; flex: none; }
-.desktop-nav { gap: clamp(.65rem, 1.5vw, 1.45rem); }
+.desktop-nav { gap: clamp(.3rem, 1vw, .85rem); }
 .desktop-nav a, .login-link, .nav-dropdown-trigger {
   display: inline-flex; align-items: center; gap: .3rem; min-block-size: 44px; padding-inline: .25rem;
   color: var(--mist-white); background: transparent; border: 0; font-size: .79rem; white-space: nowrap;
@@ -47,6 +47,7 @@
   padding: .55rem .6rem; border-radius: var(--radius-sm); text-decoration: none; font-weight: 700;
   transition: background-color var(--motion-duration-fast) var(--motion-ease);
 }
+.mobile-links a.current { color: var(--accent-ink); background: var(--surface-muted); }
 .mobile-links a:not(.button):hover { background: var(--hover-surface); }
 .mobile-auth-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border); }
 .mobile-auth-actions .button { flex: 1 1 8rem; }
@@ -58,7 +59,7 @@
 .footer-inner a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .footer-inner a:hover { color: var(--electric-lime); }
 
-@media (max-width: 1080px) {
+@media (max-width: 1160px) {
   .desktop-nav, .login-link { display: none; }
   .mobile-menu { display: inline-flex; }
 }

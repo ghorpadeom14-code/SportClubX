@@ -1,0 +1,35 @@
+:host {
+  position: relative;
+  isolation: isolate;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :host::before, :host::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 280ms var(--motion-ease);
+  }
+  :host::after {
+    background:
+      radial-gradient(circle var(--spotlight-size, 156px) at var(--spot-x, 50%) var(--spot-y, 50%),
+        color-mix(in srgb, var(--soft-mint) calc(var(--spotlight-strength, 29%) * .68), transparent),
+        transparent 55%),
+      radial-gradient(circle var(--spotlight-size, 156px) at var(--spot-x, 50%) var(--spot-y, 50%),
+        color-mix(in srgb, var(--emerald-teal) var(--spotlight-strength, 29%), transparent) 12%,
+        color-mix(in srgb, var(--emerald-teal) calc(var(--spotlight-strength, 29%) * .6), transparent) 52%,
+        transparent 100%);
+  }
+  :host::before {
+    padding: 2px;
+    background: radial-gradient(circle 150px at var(--spot-x, 50%) var(--spot-y, 50%),
+      color-mix(in srgb, var(--emerald-teal) 65%, var(--electric-lime)), transparent 100%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  :host(.spotlight-active)::before { opacity: .88; }
+  :host(.spotlight-active)::after { opacity: 1; }
+}
+

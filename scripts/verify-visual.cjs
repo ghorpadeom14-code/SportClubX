@@ -188,10 +188,10 @@ async function main() {
       console.log(await evaluate(`({
         title: document.title,
         mode: document.querySelector('meta[name="sportclubx-data-mode"]')?.content,
-        gallery: document.querySelector('scx-featured-sports h2')?.textContent,
-        galleryTop: Math.round(document.querySelector('scx-featured-sports')?.getBoundingClientRect().top),
+        gallery: document.querySelector('scx-accordion-gallery h2')?.textContent,
+        galleryTop: Math.round(document.querySelector('scx-accordion-gallery')?.getBoundingClientRect().top),
         pills: document.querySelectorAll('.sport-filters button').length,
-        firstSpotlight: !!document.querySelector('scx-sport-card [scxSpotlight]'),
+        firstSpotlight: !!document.querySelector('scx-sport-card [scxSpotlightCard]'),
         assets: [...document.scripts].map(script => script.getAttribute('src')).filter(Boolean)
       })`));
     } else if (localMotion || process.argv.includes('--motion-only')) {

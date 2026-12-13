@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { CoachEntry } from './directory-data';
-import { Spotlight } from '../../shared/motion/spotlight';
+import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
 import { Dialog } from '../../shared/ui/dialog';
 import { Icon } from '../../shared/ui/icon';
 import { EditorialCard, EditorialPreview } from './editorial-card';
@@ -15,11 +15,11 @@ export interface CoachPreview extends EditorialPreview {
 
 @Component({
   selector: 'scx-coach-card',
-  imports: [RouterLink, Dialog, Icon, EditorialCard, Spotlight],
+  imports: [RouterLink, Dialog, Icon, EditorialCard, SpotlightCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entry(); as item) {
-      <article class="panel catalogue-card catalogue-spotlight directory-card" scxSpotlight>
+      <article class="panel catalogue-card directory-card" scxSpotlightCard>
         <scx-icon name="team" class="profile-icon" />
         <div>
           <h3>{{ item.name }}</h3>

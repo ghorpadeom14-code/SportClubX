@@ -166,34 +166,7 @@
   .catalogue-card .button:hover scx-icon { transform: translateX(2px); }
 }
 
-.catalogue-spotlight {
-  position: relative;
-  isolation: isolate;
-}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .catalogue-spotlight::before, .catalogue-spotlight::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    border-radius: inherit;
-    opacity: 0;
-    transition: opacity 280ms var(--motion-ease);
-  }
-  .catalogue-spotlight::after {
-    background: radial-gradient(circle 118px at var(--spot-x, 50%) var(--spot-y, 50%),
-      color-mix(in srgb, var(--emerald-teal) 16%, transparent) 0%,
-      color-mix(in srgb, var(--emerald-teal) 11%, transparent) 36%, transparent 100%);
-  }
-  .catalogue-spotlight::before {
-    padding: 1px;
-    background: radial-gradient(circle 92px at var(--spot-x, 50%) var(--spot-y, 50%),
-      color-mix(in srgb, var(--emerald-teal) 70%, var(--electric-lime)), transparent 100%);
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  .catalogue-spotlight.spotlight-active::before { opacity: .68; }
-  .catalogue-spotlight.spotlight-active::after { opacity: 1; }
   .catalogue-spotlight img { transition: transform var(--motion-duration-standard) var(--motion-ease); }
   .catalogue-spotlight:hover img { transform: scale(1.035); }
 }

@@ -9,9 +9,9 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
-.directory-header[data-kind='sports']:has(+ scx-featured-sports),
+.directory-header[data-kind='sports']:has(+ scx-accordion-gallery),
 .directory-header[data-kind='sports']:has(+ .featured-placeholder) {
-  margin-block-end: clamp(.9rem, 2vw, 1.6rem);
+  margin-block-end: clamp(.75rem, 1.5vw, 1.15rem);
   padding: .25rem 0 0;
   border: 0;
   background: transparent;
@@ -46,7 +46,7 @@
 @media (max-width: 640px) {
   .featured-placeholder > div { grid-template-columns: 1fr; }
   .featured-placeholder i { min-block-size: 4.25rem; }
-  .featured-placeholder i:first-child { min-block-size: 13.25rem; }
+  .featured-placeholder i:first-child { min-block-size: 15.25rem; }
 }
 .directory-controls, .count { margin-block: .8rem; }
 .directory-controls { gap: .75rem; }

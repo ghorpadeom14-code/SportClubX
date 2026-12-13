@@ -75,7 +75,7 @@ describe('public directory routes', () => {
   it('expands one featured sport, preserves selection while filtering, and links to its detail', async () => {
     const http = setup('preview');
     const harness = await open('/sports');
-    const gallery = harness.routeNativeElement!.querySelector('scx-featured-sports')!;
+    const gallery = harness.routeNativeElement!.querySelector('scx-accordion-gallery')!;
     const triggers = [...gallery.querySelectorAll<HTMLButtonElement>('h3 button')];
     expect(triggers[0].getAttribute('aria-expanded')).toBe('true');
     triggers[0].focus();
@@ -132,12 +132,12 @@ describe('public directory routes', () => {
       { status: 503, statusText: 'Service Unavailable' });
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelector('[role=alert]')?.textContent).toContain('Catalogue temporarily unavailable');
-    expect(harness.routeNativeElement!.querySelectorAll('scx-sport-card, scx-featured-sports')).toHaveLength(0);
+    expect(harness.routeNativeElement!.querySelectorAll('scx-sport-card, scx-accordion-gallery')).toHaveLength(0);
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions > button')!.click();
     http.expectOne(api + 'sports/').flush({ items: [publishedSport], nextCursor: 'cursor+page' });
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('scx-sport-card h3')?.textContent).toContain('Published tennis');
-    expect(harness.routeNativeElement?.querySelector('scx-featured-sports h3')?.textContent).toContain('Published tennis');
+    expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3')?.textContent).toContain('Published tennis');
     expect(harness.routeNativeElement?.querySelector('.sport-filters')?.textContent).toContain('Court');
 
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions nav button:last-child')!.click();
@@ -162,7 +162,7 @@ describe('public directory routes', () => {
     await vi.waitFor(() => http.expectOne(request => request.url === api + 'sports/' && request.params.get('q') === 'tennis')
       .flush({ items: [publishedSport], nextCursor: null }));
     harness.detectChanges();
-    expect(harness.routeNativeElement?.querySelector('scx-featured-sports h3')?.textContent).toContain('Published tennis');
+    expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3')?.textContent).toContain('Published tennis');
     http.verify();
   });
 

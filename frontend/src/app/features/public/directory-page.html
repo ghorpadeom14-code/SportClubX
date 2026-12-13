@@ -2,9 +2,9 @@
   <nav class="crumbs" aria-label="Breadcrumb">
     <a routerLink="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">{{ labels.title }}</span>
   </nav>
-  <header class="directory-header" [attr.data-kind]="kind">
+  <header class="directory-header" [attr.data-kind]="kind" scxFadeContent>
     @if (isPreview) { <p class="kicker">Catalogue preview</p> }
-    <h1 class="display-title" scxScrollReveal>{{ labels.title }}</h1>
+    <h1 class="display-title">{{ labels.title }}</h1>
     <p>{{ labels.description }}</p>
     @if (isPreview) {
       <p class="muted">{{ kind === 'sports' ? 'Illustrative sports. Club schedules and availability are pending.' :
@@ -13,7 +13,7 @@
   </header>
 
   @if (kind === 'sports' && featured().length) {
-    <scx-featured-sports [sports]="featured()" />
+    <scx-accordion-gallery [items]="featuredPanels()" heading="Featured Sports Explorer" [expandRatio]=".56" idPrefix="featured" actionLabel="Explore Sport" />
   } @else if (featuredLoading()) {
     <div class="featured-placeholder" aria-hidden="true">
       <span></span>
@@ -23,16 +23,8 @@
 
   @let filters = form();
   @if (kind === 'sports' && categories().length) {
-    <div #filterTrack class="sport-filters" role="group" aria-label="Sport categories">
-      <button type="button" value="" class="chip" [class.selected]="!filters.type" [attr.aria-pressed]="!filters.type"
-        aria-controls="directory-results" (click)="update({ type: '' })">All categories</button>
-      @for (category of categories(); track category) {
-        <button type="button" class="chip" [value]="category" [class.selected]="filters.type === category"
-          [attr.aria-pressed]="filters.type === category" aria-controls="directory-results"
-          (click)="update({ type: category })">{{ category }}</button>
-      }
-      <span class="category-dot" aria-hidden="true"></span>
-    </div>
+    <scx-pill-nav [items]="categoryPills()" [selected]="filters.type" label="Sport categories" controls="directory-results"
+      (selectionChange)="update({ type: $event })" />
   }
   <div class="catalogue-controls directory-controls">
     <label class="filter search-filter">
@@ -102,12 +94,12 @@
   </section>
 
   <ng-template #cards>
-    <div class="three-grid">
-      @for (entry of rows(); track entry.id; let index = $index) {
+    <div class="three-grid" scxFadeContent>
+      @for (entry of rows(); track entry.id) {
         @switch (entry.kind) {
-          @case ('sports') { <scx-sport-card scxScrollReveal [revealDelay]="index * 60" [sport]="entry.card" [detailPath]="['/sports', entry.slug]" /> }
-          @case ('facilities') { <scx-facility-card scxScrollReveal [revealDelay]="index * 60" [entry]="entry" /> }
-          @case ('coaches') { <scx-coach-card scxScrollReveal [revealDelay]="index * 60" [entry]="entry" /> }
+          @case ('sports') { <scx-sport-card [sport]="entry.card" [detailPath]="['/sports', entry.slug]" /> }
+          @case ('facilities') { <scx-facility-card [entry]="entry" /> }
+          @case ('coaches') { <scx-coach-card [entry]="entry" /> }
         }
       }
     </div>

@@ -8,7 +8,7 @@
       <h1 id="hero-title">Beyond the <span>Game.</span></h1>
       <p class="hero-summary">Find your sport, build your skills, and play with people who love the game as much as you do.</p>
       <div class="actions">
-        <a href="#sports" class="button button--primary button--large">Explore sports <scx-icon name="arrow" /></a>
+        <a routerLink="/sports" class="button button--primary button--large">Explore sports <scx-icon name="arrow" /></a>
         <a href="#membership" class="button button--outline button--large">View memberships</a>
       </div>
     </section>
@@ -18,8 +18,8 @@
   @if (preview; as data) {
   @let sportsPreview = data.sports;
   @let catalogue = sportsPreview.catalogue;
-  <section class="container section" id="sports" aria-labelledby="sports-title">
-    <div class="section-header section-entrance">
+  <section class="container section" id="sports" aria-labelledby="sports-title" scxFadeContent>
+    <div class="section-header">
       <div>
         <p class="kicker">Featured sports</p>
         <h2 class="display-title" id="sports-title">Find your game.</h2>
@@ -100,29 +100,29 @@
   </section>
 
   <section class="section plans" id="membership" aria-labelledby="membership-title">
-    <div class="container">
-      <div class="section-header section-entrance">
+    <div class="container" scxFadeContent>
+      <div class="section-header">
         <div><p class="kicker">Membership</p><h2 class="display-title" id="membership-title">Make it your club.</h2></div>
         <p class="muted section-intro">Preview three proposed tiers. Pricing and benefits will be confirmed by the club.</p>
       </div>
       <div class="three-grid">
-        @for (plan of data.plans; track plan.tier; let i = $index) {
+        @for (plan of data.plans; track plan.tier) {
           <scx-membership-card [plan]="plan" [preview]="true" [selected]="selectedTier() === plan.tier"
-            (selectPlan)="selectTier(plan.tier)" scxScrollReveal [revealDelay]="i * 60" />
+            (selectPlan)="selectTier(plan.tier)" />
         }
       </div>
       <scx-membership-comparison [plans]="data.plans" />
     </div>
   </section>
 
-  <section class="container section" id="events" aria-labelledby="events-title">
-    <div class="section-header section-entrance">
+  <section class="container section" id="events" aria-labelledby="events-title" scxFadeContent>
+    <div class="section-header">
       <div><p class="kicker">Upcoming events preview</p><h2 class="display-title" id="events-title">Play on.</h2></div>
       <p class="muted section-intro">Example formats for future club events. Dates and registration are pending.</p>
     </div>
     <div class="three-grid">
-      @for (event of data.events; track event.id; let i = $index) {
-        <scx-event-card [event]="event" [preview]="true" (register)="notifyEventPreview($event)" scxScrollReveal [revealDelay]="i * 60" />
+      @for (event of data.events; track event.id) {
+        <scx-event-card [event]="event" [preview]="true" (register)="notifyEventPreview($event)" />
       }
     </div>
   </section>
@@ -148,7 +148,7 @@
 
   <ng-template #purpose>
     <section class="purpose forest-dark section" id="purpose" aria-labelledby="purpose-title">
-      <div class="container purpose-grid" scxScrollReveal>
+      <div class="container purpose-grid" scxFadeContent [distance]="12">
         <div><p class="kicker">Our purpose</p><h2 class="display-title" id="purpose-title">Space for every kind of athlete.</h2></div>
         <div>
           <p>SportClubX brings courts, training and club life together. Start a new sport, get better at the one you love, or make time for a match with friends.</p>

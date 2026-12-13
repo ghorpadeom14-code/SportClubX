@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { facilityKinds, type FacilityEntry } from './directory-data';
-import { Spotlight } from '../../shared/motion/spotlight';
+import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
 import { ImageFallback } from '../../shared/ui/image-fallback';
 import { Icon } from '../../shared/ui/icon';
 import { EditorialCard, EditorialPreview } from './editorial-card';
@@ -15,11 +15,11 @@ export interface FacilityPreview extends EditorialPreview {
 
 @Component({
   selector: 'scx-facility-card',
-  imports: [RouterLink, Icon, EditorialCard, ImageFallback, Spotlight],
+  imports: [RouterLink, Icon, EditorialCard, ImageFallback, SpotlightCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entry(); as item) {
-      <article class="panel catalogue-card catalogue-spotlight directory-card" scxSpotlight>
+      <article class="panel catalogue-card directory-card" scxSpotlightCard>
         @if (item.image; as image) {
           <div class="card-media media-skeleton">
             <img [src]="image.src" [scxImageFallback]="image.src" [alt]="image.alt" width="760" height="500" loading="lazy" decoding="async">

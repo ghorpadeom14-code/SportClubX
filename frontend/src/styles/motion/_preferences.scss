@@ -16,22 +16,9 @@
 
   ::view-transition-old(root) { animation: scx-route-out 150ms var(--motion-ease) both; }
   ::view-transition-new(root) { animation: scx-route-in 210ms var(--motion-ease) both; }
-
-  @supports (animation-timeline: view()) {
-    .section-entrance {
-      animation: section-entrance linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 22%;
-    }
-  }
 }
 
 @keyframes scx-reveal-in { from { opacity: .72; transform: translateY(8px); } }
 
 @keyframes scx-route-out { to { opacity: 0; } }
 @keyframes scx-route-in { from { opacity: 0; transform: translateY(4px); } }
-
-@keyframes section-entrance {
-  from { opacity: .82; transform: translateY(.5rem); }
-  to { opacity: 1; transform: translateY(0); }
-}
