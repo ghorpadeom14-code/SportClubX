@@ -9,11 +9,19 @@ import { AuthSession } from '../core/auth/auth-session';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <details #profile class="profile" (keydown.escape)="close(true)">
-      <summary #trigger class="icon-button" aria-label="Account menu">SC</summary>
+      <summary #trigger class="icon-button" aria-label="Account menu">{{ demoInitials() || 'SC' }}</summary>
       <div class="profile-menu panel" role="menu">
         <p>{{ title() }}</p>
-        <button type="button" role="menuitem" (click)="account.emit(); close()">Account preview</button>
-        <button type="button" role="menuitem" [disabled]="busy()" (click)="signOut()">{{ busy() ? 'Signing out…' : 'Sign out' }}</button>
+        @if (demoInitials()) {
+          <button type="button" role="menuitem" (click)="account.emit(); close()">{{ demoProfileLabel() }}</button>
+          @if (showDemoSettings()) {
+            <button type="button" role="menuitem" (click)="settings.emit(); close()">Settings</button>
+          }
+          <button type="button" role="menuitem" (click)="exitDemo.emit(); close()">Exit Demo</button>
+        } @else {
+          <button type="button" role="menuitem" (click)="account.emit(); close()">Account preview</button>
+          <button type="button" role="menuitem" [disabled]="busy()" (click)="signOut()">{{ busy() ? 'Signing out…' : 'Sign out' }}</button>
+        }
         @if (error()) { <p role="alert">{{ error() }}</p> }
       </div>
     </details>
@@ -27,7 +35,12 @@ export class PortalProfile {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   readonly title = input.required<string>();
+  readonly demoInitials = input('');
+  readonly demoProfileLabel = input('Member profile');
+  readonly showDemoSettings = input(true);
   readonly account = output();
+  readonly settings = output();
+  readonly exitDemo = output();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly details = viewChild.required<ElementRef<HTMLDetailsElement>>('profile');
   private readonly trigger = viewChild.required<ElementRef<HTMLElement>>('trigger');
@@ -44,11 +57,15 @@ export class PortalProfile {
     });
   }
 
+  focusMenu(): void {
+    this.trigger().nativeElement.focus();
+  }
+
   protected close(restoreFocus = false): void {
     const details = this.details().nativeElement;
     if (!details.open) return;
     details.open = false;
-    if (restoreFocus) this.trigger().nativeElement.focus();
+    if (restoreFocus) this.focusMenu();
   }
 
   @HostListener('document:click', ['$event'])

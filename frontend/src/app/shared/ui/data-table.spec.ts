@@ -65,7 +65,9 @@ describe('DataTable', () => {
     set('state', { kind: 'loading' });
     fixture.detectChanges();
     expect(root.querySelector('[role="status"]')?.textContent).toContain('Loading results');
-    expect(root.querySelector('.skeleton')?.getAttribute('aria-hidden')).toBe('true');
+    const skeletons = Array.from(root.querySelectorAll('.skeleton'));
+    expect(skeletons).toHaveLength(3);
+    expect(skeletons.every(skeleton => skeleton.closest('[aria-hidden="true"]'))).toBe(true);
 
     set('state', { kind: 'error', message: 'Try again shortly.' });
     fixture.detectChanges();

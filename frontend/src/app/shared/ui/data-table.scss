@@ -23,7 +23,7 @@ tbody th { font-weight: 800; }
 
 @container (max-width: 39rem) {
   .filter.mobile-sort { display: grid; min-inline-size: min(100%, 10rem); }
-  table, tbody, tbody tr { display: block; }
+  table, caption, tbody, tbody tr { display: block; }
   table.panel { border: 0; background: transparent; }
   thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
   thead .column-sort { display: none; }

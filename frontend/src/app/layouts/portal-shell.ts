@@ -3,7 +3,11 @@ import { CATALOGUE_MODE } from '../data-access/catalogue-mode';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DemoSession } from '../core/auth/demo-session';
-import { createDemoDashboard, demoMember, demoSports } from '../features/member/demo-dashboard';
+import { createDemoDashboard } from '../features/member/demo-dashboard';
+import { DemoActivities } from '../features/member/demo-activities';
+import { DemoAccount, DemoInbox } from '../features/member/demo-account';
+import { DemoFinance } from '../features/member/demo-finance';
+import { MemberDemoStore } from '../features/member/member-demo-store';
 import { BrandLogo } from '../shared/ui/brand-logo';
 import { Dialog } from '../shared/ui/dialog';
 import { Icon } from '../shared/ui/icon';
@@ -23,6 +27,7 @@ import { PortalKind, portalPreviews } from './portal-previews';
   imports: [
     RouterLink, BrandLogo, Dialog, Icon, PreviewState, ThemeControl, PortalProfile,
     DashboardFeed, PortalDashboard, FacilitiesTablePreview, AnalyticsPreview, StaffAccessPreview,
+    DemoActivities, DemoAccount, DemoInbox, DemoFinance,
   ],
   templateUrl: './portal-shell.html',
   styleUrl: './portal-shell.scss',
@@ -35,11 +40,17 @@ export class PortalShell {
   private readonly query = toSignal(this.route.queryParamMap);
   private readonly preview = inject(CATALOGUE_MODE) === 'preview';
   private readonly localSection = signal('overview');
-  protected readonly demoActive = computed(() => this.portalKind() === 'member' && this.demo.active());
+  protected readonly demoActive = computed(() => this.portalKind() === 'member' && this.demo.role() === 'member');
   protected readonly showExamples = computed(() => this.preview || this.demoActive());
-  protected readonly member = demoMember;
-  protected readonly enrolledSports = demoSports;
-  protected readonly config = computed(() => this.demoActive() ? createDemoDashboard() : portalPreviews[this.portalKind()]);
+  private readonly injector = inject(Injector);
+  protected readonly collapsed = signal(false);
+  protected readonly demoStore = computed(() => this.demoActive() ? this.injector.get(MemberDemoStore) : null);
+  protected readonly demoName = computed(() => this.demoStore()?.data().profile.name ?? '');
+  protected readonly demoInitials = computed(() => this.demoName().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase());
+  protected readonly config = computed(() => {
+    const demo = this.demoStore();
+    return demo ? createDemoDashboard(demo) : portalPreviews[this.portalKind()];
+  });
   protected readonly sectionId = computed(() => {
     if (!this.demoActive()) return this.localSection();
     const section = this.query()?.get('section');
@@ -51,14 +62,12 @@ export class PortalShell {
   protected readonly focusTab = signal('activity');
 
   private readonly workspace = viewChild.required<ElementRef<HTMLElement>>('workspace');
-  private readonly injector = inject(Injector);
 
   protected choose(sectionId: string, moveFocus = false): void {
     if (this.demoActive()) {
       void this.router.navigate([], {
         relativeTo: this.route,
         queryParams: { section: sectionId === 'overview' ? null : sectionId },
-        replaceUrl: true,
       }).then(navigated => {
         if (navigated && moveFocus) this.workspace().nativeElement.focus();
       });

@@ -1,90 +1,64 @@
 import type { PortalPreview } from '../../layouts/portal-previews';
-import type { DashboardFeedModel } from '../../shared/ui/dashboard-feed';
-import { sports } from '../public/public-preview';
+import { demoCatalogue, demoFacilities } from './member-demo-data';
+import type { MemberDemoStore } from './member-demo-store';
 
-export const demoMember = { name: 'Aarav Sharma', plan: 'Premium Member', status: 'Active' } as const;
-export const demoSports = sports.filter(sport => sport.id === 'tennis' || sport.id === 'basketball');
+const date = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(iso));
+export const money = (amount: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
 
-export function createDemoDashboard(): PortalPreview {
-  const today = new Date();
-  const date = (days: number, hour = 18) => {
-    const value = new Date(today);
-    value.setDate(value.getDate() + days);
-    value.setHours(hour, 0, 0, 0);
-    return value;
-  };
-  const renewal = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(date(28));
-  const upcoming: DashboardFeedModel = {
-    title: 'Upcoming bookings', icon: 'calendar', empty: 'No sample bookings.',
-    entries: [{
-      id: 'tennis-court', title: 'Tennis court · Club courts',
-      timestamp: date(2).toISOString(), detail: 'A 60-minute court reservation for doubles practice.',
-      status: { label: 'Sample confirmed', tone: 'success' },
-    }, {
-      id: 'basketball-court', title: 'Basketball half-court · Club courts',
-      timestamp: date(5, 17).toISOString(), detail: 'A 45-minute half-court reservation for a shooting session.',
-      status: { label: 'Sample confirmed', tone: 'success' },
-    }],
-  };
-  const history: DashboardFeedModel = {
-    title: 'Booking history', icon: 'clock', empty: 'No sample booking history.',
-    entries: [{
-      id: 'past-tennis', title: 'Tennis court · Club courts',
-      timestamp: date(-5).toISOString(), detail: 'A completed 60-minute sample reservation.',
-      status: { label: 'Sample completed', tone: 'neutral' },
-    }],
-  };
-  const sessions: DashboardFeedModel = {
-    title: 'Upcoming sessions', icon: 'court', empty: 'No sample sessions.',
-    entries: [{
-      id: 'tennis-clinic', title: 'Tennis skills clinic',
-      timestamp: date(3, 17).toISOString(), detail: 'A group session covering serve placement and rally consistency.',
-    }, {
-      id: 'basketball-drills', title: 'Basketball shooting practice',
-      timestamp: date(6, 18).toISOString(), detail: 'Footwork, form shooting and small-sided drills.',
-    }],
-  };
-
+export function createDemoDashboard(store: MemberDemoStore): PortalPreview {
+  const data = store.data();
+  const latest = store.upcomingBookings()[0];
+  const expiry = date(store.membership().expiresAt);
   return {
-    title: 'Member portal',
-    section: 'My club',
-    headline: 'Welcome, ' + demoMember.name + '.',
-    description: 'Review your sample membership, training sessions and facility bookings.',
+    title: 'Member portal', section: 'My club',
+    headline: 'Welcome, ' + data.profile.name + '.',
+    description: 'Your membership, training and club activity in one place.',
     summaryTitle: 'Your club at a glance',
     items: [
-      { id: 'overview', label: 'Overview', icon: 'grid', description: 'Demo membership and club activity.' },
-      { id: 'reservations', label: 'Bookings', icon: 'calendar', description: 'Browse sample reservations. Booking a real facility requires a club account.', feeds: [upcoming, history] },
-      { id: 'training', label: 'Sports & training', icon: 'court', description: 'Explore your sample enrolments and upcoming training sessions.', feeds: [sessions] },
-      { id: 'membership', label: 'Membership', icon: 'card', description: 'Review the sample plan and renewal date.', feeds: [{
-        title: 'Current plan', icon: 'card', empty: 'No sample plan.',
-        entries: [{
-          id: 'premium-demo', title: demoMember.plan,
-          detail: 'Example renewal on ' + renewal + '. This plan carries no fees or entitlements.',
-          status: { label: demoMember.status, tone: 'success' },
-        }],
-      }] },
-      { id: 'payments', label: 'Payments', icon: 'card', description: 'These transactions are demonstration data. Payment processing is unavailable in the demo.', feeds: [{
-        title: 'Sample transaction history', icon: 'card', empty: 'No sample transactions.',
-        entries: [{
-          id: 'sample-dues', title: 'Membership dues · ₹2,400',
-          timestamp: date(-2, 10).toISOString(), detail: 'Example receipt for a monthly membership.',
-          status: { label: 'Sample paid', tone: 'neutral' },
-        }],
-      }] },
-      { id: 'events', label: 'Club events', icon: 'award', description: 'Explore sample event formats on the club website.' },
-      { id: 'account', label: 'Member profile', icon: 'team', description: 'Fictional member information.' },
+      { id: 'overview', label: 'Overview', icon: 'grid', description: 'Your demo activity.' },
+      { id: 'account', label: 'Member profile', icon: 'team', description: 'Keep your sample member details current.' },
+      { id: 'sports', label: 'My sports', icon: 'court', description: 'Explore sports and manage your sample enrolments.' },
+      { id: 'training', label: 'Sports & training', icon: 'clock', description: 'Browse, join and cancel sample training sessions.' },
+      { id: 'reservations', label: 'Bookings', icon: 'calendar', description: 'Find a slot and manage sample reservations.' },
+      { id: 'membership', label: 'Membership', icon: 'award', description: 'Compare plans and simulate renewal.' },
+      { id: 'payments', label: 'Payments', icon: 'card', description: 'Review sample transactions and receipts.' },
+      { id: 'notifications', label: 'Notifications', icon: 'bell', description: 'Read examples and updates from your demo actions.' },
+      { id: 'settings', label: 'Settings', icon: 'display', description: 'Set your theme and demo alert preferences.' },
+      { id: 'events', label: 'Club events', icon: 'info', description: 'Explore public event formats.' },
     ],
     metrics: [
-      { label: 'Membership', icon: 'card', detail: 'Active · Example renewal ' + renewal, reading: { state: 'ready', value: demoMember.plan } },
-      { label: 'Enrolled sports', icon: 'court', detail: demoSports.map(sport => sport.name).join(' and '), reading: { state: 'ready', value: demoSports.length } },
-      { label: 'Upcoming bookings', icon: 'calendar', detail: 'Next reservation at Club courts', reading: { state: 'ready', value: upcoming.entries!.length } },
+      { label: 'Membership', icon: 'card', detail: (store.isActive() ? 'Active · Expires ' : 'Expired · ') + expiry, reading: { state: 'ready', value: store.activePlan().name } },
+      { label: 'Enrolled sports', icon: 'court', detail: demoCatalogue.filter(sport => data.enrolled.includes(sport.id)).map(sport => sport.name).join(' and ') || 'Explore the catalogue', reading: { state: 'ready', value: data.enrolled.length } },
+      { label: 'Upcoming bookings', icon: 'calendar', detail: latest ? 'Next ' + date(latest.startsAt) : 'Browse club facilities', reading: { state: 'ready', value: store.upcomingBookings().length } },
+      { label: 'Attendance', icon: 'check', detail: 'Sessions attended in the sample record', reading: { state: 'ready', value: data.attended.length } },
+      { label: 'Recent payments', icon: 'card', detail: data.payments[0]?.label ?? 'No transactions', reading: { state: 'ready', value: money(store.paidTotal()) } },
     ],
-    activity: [sessions, upcoming],
-    updates: [history],
+    activity: [
+      { title: 'Upcoming sessions', icon: 'court', empty: 'You have no upcoming sessions.', entries: store.joinedTraining().slice(0, 3).map(session => ({
+        id: session.id, title: session.name, timestamp: session.startsAt, detail: session.coach + ' · ' + session.facility,
+      })) },
+      { title: 'Upcoming bookings', icon: 'calendar', empty: 'You have no upcoming bookings.', entries: store.upcomingBookings().slice(0, 3).map(booking => ({
+        id: booking.id, title: demoFacilities.find(facility => facility.id === booking.facility)?.name ?? 'Club facility',
+        timestamp: booking.startsAt, status: { label: 'Sample confirmed', tone: 'success' },
+      })) },
+      { title: 'Recent sample payments', icon: 'card', empty: 'You have no sample payments.', entries: data.payments.slice(0, 3).map(payment => ({
+        id: payment.id, title: payment.label + ' · ' + money(payment.amount), timestamp: payment.at,
+        status: { label: payment.status, tone: payment.status === 'Paid' ? 'success' : 'warning' },
+      })) },
+      { title: 'Recent activity', icon: 'clock', empty: 'Your demo actions will appear here.', entries: data.activity.slice(0, 4).map((entry, index) => ({
+        id: String(index), title: entry.title, timestamp: entry.at,
+      })) },
+    ],
+    updates: [{ title: 'Announcements and notifications', icon: 'bell', empty: 'You have no notifications.', entries: store.inbox().slice(0, 4).map(message => ({
+      id: message.id, title: message.title, timestamp: message.at,
+      status: { label: message.example ? 'Example' : message.read ? 'Read' : 'New', tone: 'neutral' },
+    })) }],
     quickActions: [
       { section: 'reservations', label: 'View bookings' },
-      { section: 'training', label: 'Explore sports and training' },
+      { section: 'sports', label: 'Explore sports' },
+      { section: 'training', label: 'View training schedule' },
       { section: 'membership', label: 'View membership' },
+      { section: 'notifications', label: 'Open notifications' },
     ],
   };
 }

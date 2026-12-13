@@ -52,11 +52,11 @@
   </nav>
 </scx-dialog>
 
-@if (demo.active()) {
+@if (demo.role(); as role) {
   <div class="demo-navigation">
     <div class="container">
       <span class="status-badge">Demo Mode</span>
-      <a routerLink="/member" class="text-link">Back to member demo <scx-icon name="arrow" /></a>
+      <a [routerLink]="'/' + role" class="text-link">Back to {{ role }} demo <scx-icon name="arrow" /></a>
     </div>
   </div>
 }

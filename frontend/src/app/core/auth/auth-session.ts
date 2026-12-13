@@ -44,7 +44,7 @@ export class AuthSession {
 
   signIn(request: LoginRequest) {
     return this.injector.get(AccountsApi).login(request).pipe(tap(user => {
-      this.demo.exit();
+      this.demo.exitAll();
       this.setUser(user);
     }));
   }

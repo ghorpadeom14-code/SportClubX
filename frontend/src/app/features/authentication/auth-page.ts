@@ -4,7 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthSession } from '../../core/auth/auth-session';
-import { DemoSession } from '../../core/auth/demo-session';
+import { DemoSession, type DemoRole } from '../../core/auth/demo-session';
 import { portalDestination, portalForUrl } from '../../core/auth/portal-access';
 import { ApiError } from '../../data-access/api/api-error';
 import { authHero } from '../../data-access/media/club-media';
@@ -98,10 +98,10 @@ export class AuthPage {
     return this.serverFields()?.[field === 'name' ? 'displayName' : field]?.[0] ?? '';
   }
 
-  protected exploreDemo(): void {
+  protected exploreDemo(role: DemoRole = 'member'): void {
     if (this.busy()) return;
-    this.demo.start();
-    void this.router.navigateByUrl('/member');
+    this.demo.start(role);
+    void this.router.navigateByUrl('/' + role);
   }
 
   protected submit(): void {

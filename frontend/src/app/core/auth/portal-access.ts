@@ -31,12 +31,13 @@ export function portalDestination(router: Router, user: AccountSession, intended
 export function requirePortal(portal: Portal): CanActivateFn {
   return (_, state) => {
     const router = inject(Router);
-    if (inject(DemoSession).active()) {
+    const demoRole = inject(DemoSession).role();
+    if (demoRole) {
       const root = router.parseUrl(state.url).root;
       const primary = root.children[PRIMARY_OUTLET];
-      const demoMemberPage = portal === 'member' && Object.keys(root.children).length === 1 &&
-        primary?.segments.length === 1 && primary.segments[0].path === 'member' && !primary.hasChildren();
-      return demoMemberPage || router.parseUrl('/member');
+      const demoPage = portal === demoRole && Object.keys(root.children).length === 1 &&
+        primary?.segments.length === 1 && primary.segments[0].path === demoRole && !primary.hasChildren();
+      return demoPage || router.parseUrl('/' + demoRole);
     }
     const session = inject(AuthSession);
     return session.restore().pipe(map(() => {

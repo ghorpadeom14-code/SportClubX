@@ -1,0 +1,129 @@
+<section class="admin-section" aria-labelledby="admin-list-title">
+  <div class="admin-toolbar">
+    <div><h2 id="admin-list-title">{{ listLabel() }} directory</h2><p class="muted">{{ records().length }} sample records</p></div>
+    <button class="button button--primary" type="button" (click)="openEditor(editor)">Add {{ entityLabel() }}</button>
+  </div>
+  <scx-data-table [label]="'Demo ' + listLabel()" [records]="records()" [columns]="tableColumns()"
+    [filters]="filters()" filterLabel="Filter records" [pageSize]="6" [rowId]="rowId" actionLabel="View details"
+    (rowAction)="openDetails($event, detail)" />
+</section>
+<scx-demo-confirm #confirmation />
+<scx-dialog #detail [title]="selected()?.name ?? 'Demo record'">
+  @if (selected(); as record) {
+    <div class="admin-details">
+      <span class="status-badge" [class.status-badge--success]="record.status === 'Active'">{{ record.status }}</span>
+      <dl>
+        <div><dt>Identifier</dt><dd>{{ record.id }}</dd></div>
+        @if ('email' in record) { <div><dt>Sample email</dt><dd>{{ record.email }}</dd></div> }
+        @if ('sportIds' in record) { <div><dt>Sports</dt><dd>{{ store.sportNames(record.sportIds) || 'No sports assigned' }}</dd></div> }
+        @switch (record.kind) {
+          @case ('members') {
+            <div><dt>Membership status</dt><dd>{{ store.membershipStatus(record) }}</dd></div>
+            <div><dt>Registered</dt><dd>{{ record.registeredAt | date:'mediumDate' }}</dd></div>
+          }
+          @case ('sports') {
+            <div><dt>Category</dt><dd>{{ record.category }} · {{ record.sportType }}</dd></div>
+            <div><dt>Active member enrolments</dt><dd>{{ store.enrolmentCount(record.id) }}</dd></div>
+          }
+          @case ('facilities') {
+            <div><dt>Facility type</dt><dd>{{ record.facilityType }}</dd></div>
+            <div><dt>Capacity</dt><dd>{{ record.capacity }}</dd></div>
+          }
+          @case ('staff') {
+            <div><dt>Department</dt><dd>{{ record.department }}</dd></div>
+            <div><dt>Job role</dt><dd>{{ record.jobRole }}</dd></div>
+          }
+        }
+      </dl>
+      @if (record.kind === 'sports') {
+        <h3>Associated coaches and facilities</h3>
+        <ul>
+          @for (resource of associated(record.id); track resource.id) {
+            <li>{{ resource.name }} · {{ resource.status }}</li>
+          } @empty { <li>No associated coaches or facilities.</li> }
+        </ul>
+      }
+      @if (record.kind === 'coaches' || record.kind === 'facilities' || record.kind === 'sports') {
+        <h3>Upcoming sample operations</h3>
+        <ul>
+          @for (operation of store.assignedOperations(record); track operation.id) {
+            <li>{{ operation.title }} · {{ operation.startsAt | date:'medium' }} · {{ operation.participants }} participants</li>
+          } @empty { <li>No upcoming sessions or bookings.</li> }
+        </ul>
+      }
+      <div class="admin-actions">
+        <button class="button button--primary" type="button" (click)="detail.close(); openEditor(editor, record)">Edit {{ entityLabel() }}</button>
+        <button class="button button--outline" type="button" (click)="openStatus(record, detail, confirmation)">
+          {{ record.status === 'Active' ? 'Deactivate' : 'Reactivate' }}
+        </button>
+      </div>
+    </div>
+  }
+</scx-dialog>
+<scx-dialog #editor [title]="(previous() ? 'Edit ' : 'Add ') + entityLabel()" description="Use fictional details. This form changes only this tab’s Admin Demo.">
+  <form class="admin-form" [formGroup]="form" (ngSubmit)="save(editor)" novalidate>
+    <scx-field label="Identifier" controlId="admin-record-id">
+      <input class="control" id="admin-record-id" formControlName="id" required [readOnly]="!!previous()" maxlength="24">
+    </scx-field>
+    <scx-field label="Name" controlId="admin-record-name">
+      <input class="control" id="admin-record-name" formControlName="name" required maxlength="80">
+    </scx-field>
+    @if (kind() === 'members' || kind() === 'coaches' || kind() === 'staff') {
+      <scx-field label="Sample email" controlId="admin-record-email">
+        <input class="control" id="admin-record-email" formControlName="email" type="email" autocomplete="off" required maxlength="120" placeholder="name@example.invalid">
+      </scx-field>
+    }
+    @switch (kind()) {
+      @case ('members') {
+        <scx-field label="Membership" controlId="admin-record-membership">
+          <select class="control" id="admin-record-membership" formControlName="membership">
+            @for (status of membershipStatuses; track status) { <option [value]="status">{{ status }}</option> }
+          </select>
+        </scx-field>
+      }
+      @case ('sports') {
+        <scx-field label="Category" controlId="admin-record-category">
+          <input class="control" id="admin-record-category" formControlName="category" required maxlength="60">
+        </scx-field>
+        <scx-field label="Sport type" controlId="admin-record-sport-type">
+          <select class="control" id="admin-record-sport-type" formControlName="sportType">
+            @for (type of sportTypes; track type) { <option [value]="type">{{ type }}</option> }
+          </select>
+        </scx-field>
+      }
+      @case ('facilities') {
+        <scx-field label="Facility type" controlId="admin-record-facility-type">
+          <select class="control" id="admin-record-facility-type" formControlName="facilityType">
+            @for (type of facilityTypes; track type) { <option [value]="type">{{ type }}</option> }
+          </select>
+        </scx-field>
+        <scx-field label="Capacity" controlId="admin-record-capacity">
+          <input class="control" id="admin-record-capacity" formControlName="capacity" inputmode="numeric" required>
+        </scx-field>
+      }
+      @case ('staff') {
+        <scx-field label="Job role" controlId="admin-record-job">
+          <input class="control" id="admin-record-job" formControlName="jobRole" required maxlength="60">
+        </scx-field>
+        <scx-field label="Department" controlId="admin-record-department">
+          <input class="control" id="admin-record-department" formControlName="department" required maxlength="60">
+        </scx-field>
+      }
+    }
+    @if (kind() === 'members' || kind() === 'coaches' || kind() === 'facilities') {
+      <fieldset>
+        <legend>Sports</legend>
+        @for (sport of store.sports(); track sport.id) {
+          <label><input type="checkbox" #sportInput [checked]="editingSports().includes(sport.id)"
+            [disabled]="sport.status === 'Inactive' && !editingSports().includes(sport.id)"
+            (change)="setSport(sport.id, sportInput.checked)"> {{ sport.name }}{{ sport.status === 'Inactive' ? ' (inactive)' : '' }}</label>
+        }
+      </fieldset>
+    }
+    @if (error()) { <p class="admin-error" role="alert">{{ error() }}</p> }
+    <div class="admin-actions">
+      <button class="button button--outline" type="button" (click)="editor.close()">Cancel</button>
+      <button class="button button--primary" type="submit">Save demo record</button>
+    </div>
+  </form>
+</scx-dialog>

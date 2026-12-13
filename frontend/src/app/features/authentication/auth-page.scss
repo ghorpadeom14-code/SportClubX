@@ -40,6 +40,7 @@ form { display: grid; gap: .82rem; }
   width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   gap: .65rem; padding: .75rem; text-align: start; background: var(--surface-muted);
 }
+.admin-demo-entry { margin-top: .55rem; }
 .demo-entry strong, .demo-entry small { display: block; }
 .demo-entry small { margin-top: .2rem; color: var(--ink-muted); font-size: .75rem; font-weight: 500; }
 .demo-entry scx-icon { color: var(--accent-ink); }

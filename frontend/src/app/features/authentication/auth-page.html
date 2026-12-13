@@ -83,12 +83,20 @@
       @if (authMode() === 'sign-in') {
         <section class="demo-option" aria-labelledby="demo-heading">
           <h2 id="demo-heading">Explore SportClubX</h2>
-          <p class="muted">Experience the member portal without creating an account.</p>
+          <p class="muted">Explore a demo portal without creating an account.</p>
           <button class="button button--outline demo-entry" type="button" [disabled]="busy()" (click)="exploreDemo()">
             <scx-icon class="demo-icon" name="team" />
             <span>
               <strong>Explore as Demo Member</strong>
               <small>Discover your dashboard, sports, memberships and bookings with sample data.</small>
+            </span>
+            <scx-icon name="arrow" />
+          </button>
+          <button class="button button--outline demo-entry admin-demo-entry" type="button" [disabled]="busy()" (click)="exploreDemo('admin')">
+            <scx-icon class="demo-icon" name="grid" />
+            <span>
+              <strong>Explore as Demo Admin</strong>
+              <small>Manage a fictional club roster, sports, facilities and staff.</small>
             </span>
             <scx-icon name="arrow" />
           </button>

@@ -1,0 +1,79 @@
+<div class="portal admin-demo" [class.compact]="collapsed()">
+  <aside id="admin-sidebar" class="sidebar forest-dark">
+    <a routerLink="/" class="sidebar-brand" aria-label="SportClubX home"><scx-brand [onDark]="true" [symbol]="collapsed()" /></a>
+    <p class="sidebar-label">Club operations</p>
+    <nav class="side-links" aria-label="Admin portal navigation">
+      @for (item of sections; track item.id) {
+        <a routerLink="/admin" [queryParams]="item.id === 'overview' ? {} : { section: item.id }"
+          [class.current]="item.id === current().id" [attr.aria-current]="item.id === current().id ? 'page' : null" [title]="item.label">
+          <scx-icon [name]="item.icon" /><span [class.sr-only]="collapsed()">{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+    <a routerLink="/" class="sidebar-exit" title="Club website"><scx-icon name="diagonal" /><span [class.sr-only]="collapsed()">Club website</span></a>
+  </aside>
+  <div class="workspace">
+    <header class="workspace-header">
+      <div class="workspace-header-start">
+        <button class="icon-button drawer-toggle" type="button" aria-label="Open admin navigation" (click)="drawer.open()"><scx-icon name="menu" /></button>
+        <button class="icon-button desktop-toggle" type="button" aria-controls="admin-sidebar" [attr.aria-expanded]="!collapsed()"
+          [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'" (click)="collapsed.set(!collapsed())"><scx-icon name="menu" /></button>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a routerLink="/">Club</a><span aria-hidden="true">/</span><span aria-current="page">{{ current().label }}</span>
+        </nav>
+      </div>
+      <div class="workspace-actions">
+        <scx-theme-control />
+        <button class="icon-button inbox-trigger" type="button" [attr.aria-label]="'Open demo notifications, ' + store.unread() + ' unread'"
+          (click)="notifications.open()"><scx-icon name="bell" />@if (store.unread()) { <span aria-hidden="true">{{ store.unread() }}</span> }</button>
+        <scx-portal-profile #accountMenu [title]="identity.name" [demoInitials]="identity.initials" demoProfileLabel="Admin profile"
+          [showDemoSettings]="false" (account)="profile.open()" (exitDemo)="exit()" />
+      </div>
+    </header>
+    <main class="workspace-main" id="main-content" tabindex="-1">
+      <div class="demo-notice"><p><strong class="status-badge">Demo Mode</strong><span>Club data and actions are fictional.</span></p>
+        <button type="button" class="button button--outline button--small" (click)="exit()">Exit Demo</button>
+      </div>
+      @if (store.storageWarning(); as warning) { <p role="status" class="admin-error">{{ warning }}</p> }
+      <div class="workspace-title"><div><p class="kicker">Club operations</p><h1>{{ current().id === 'overview' ? 'Admin portal' : current().label }}</h1></div></div>
+
+      @if (current().id === 'overview') {
+        <scx-portal-dashboard [config]="view().config" [showExamples]="false" (navigate)="navigate($event)">
+          <section dashboard-insights class="admin-insights" aria-label="Demo club analytics">
+            @for (chart of view().charts; track chart.title) { <scx-dashboard-chart [chart]="chart" /> }
+          </section>
+        </scx-portal-dashboard>
+      } @else {
+        @for (item of [current().id]; track item) {
+          @if (item !== 'overview') { <scx-admin-entity-page [kind]="item" /> }
+        }
+      }
+    </main>
+  </div>
+</div>
+
+<scx-dialog #drawer title="Admin navigation" [drawer]="true">
+  <nav class="side-links mobile-links" aria-label="Admin portal navigation">
+    @for (item of sections; track item.id) {
+      <a routerLink="/admin" [queryParams]="item.id === 'overview' ? {} : { section: item.id }"
+        [class.current]="item.id === current().id" [attr.aria-current]="item.id === current().id ? 'page' : null" (click)="drawer.close()">
+        <scx-icon [name]="item.icon" />{{ item.label }}
+      </a>
+    }
+    <a routerLink="/" (click)="drawer.close()">Club website</a>
+  </nav>
+</scx-dialog>
+
+<scx-dialog #profile title="Demo Admin profile" (closed)="accountMenu.focusMenu()">
+  <div class="admin-details"><h3>{{ identity.name }}</h3><p>{{ identity.position }}</p>
+    <p class="muted">This identity has access to the offline Admin Demo.</p>
+  </div>
+</scx-dialog>
+
+<scx-dialog #notifications title="Demo notifications">
+  <div class="admin-details">
+    <p role="status">{{ store.unread() }} unread</p>
+    @if (store.unread()) { <button type="button" class="button button--outline button--small" (click)="store.markAllRead()">Mark all as read</button> }
+    <scx-dashboard-feed [feed]="inbox()" />
+  </div>
+</scx-dialog>

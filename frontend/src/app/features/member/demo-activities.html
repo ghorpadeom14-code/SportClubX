@@ -1,0 +1,123 @@
+<scx-demo-confirm #confirm />
+<section class="member-section" [attr.aria-labelledby]="'member-' + section()">
+  @switch (section()) {
+    @case ('sports') {
+      <h2 id="member-sports">My sports</h2>
+      <p class="muted section-copy">Browse the sample catalogue and meet the fictional coaches leading each sport.</p>
+      <div class="controls">
+        <label class="search">Search sports <input class="control" type="search" #sportsQuery (input)="query.set(sportsQuery.value)"></label>
+        <label>Enrolment <select class="control" #enrolment (change)="enrollmentFilter.set(enrolment.value)">
+          <option value="">All sports</option><option value="enrolled">Enrolled</option><option value="available">Available</option>
+        </select></label>
+      </div>
+      <div class="member-grid">
+        @for (sport of availableSports(); track sport.id) {
+          <article class="panel member-card">
+            <img class="card-media" [src]="sport.media.poster" [scxImageFallback]="sport.media.poster" alt="" loading="lazy" width="760" height="500">
+            <span class="status-badge" [class.status-badge--success]="joinedSport(sport.id)">{{ joinedSport(sport.id) ? 'Enrolled' : 'Available' }}</span>
+            <h3>{{ sport.name }}</h3><p class="muted">{{ sport.tagline }}</p>
+            <p>Sample coach <strong>{{ sport.coach }}</strong></p>
+            <div class="actions">
+              <a class="button button--outline button--small" [routerLink]="['/sports', sport.id]">Sport details</a>
+              <button type="button" class="button button--primary button--small" (click)="changeSport(confirm, sport.id, sport.name)">
+                {{ joinedSport(sport.id) ? 'Leave sport' : 'Enroll' }}
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <scx-preview-state title="No sports match" description="Try a different search or enrolment filter." icon="search" />
+        }
+      </div>
+      <a class="text-link" routerLink="/coaches">Browse the club coaching catalogue</a>
+    }
+    @case ('training') {
+      <h2 id="member-training">Training schedule</h2>
+      <div class="controls">
+        <label class="search">Search training <input class="control" type="search" #trainingQuery (input)="query.set(trainingQuery.value)"></label>
+        <label>Sport <select class="control" #sport (change)="sportFilter.set(sport.value)">
+          <option value="">All sports</option>
+          @for (item of sports; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+        </select></label>
+        <label>Sort by <select class="control" #order (change)="latestFirst.set(order.value === 'latest')">
+          <option value="soonest">Soonest first</option><option value="latest">Latest first</option>
+        </select></label>
+        <button class="button button--outline" type="button" [attr.aria-pressed]="calendar()" (click)="calendar.set(!calendar())">Calendar agenda</button>
+      </div>
+      <ng-template #trainingCard let-session>
+        <article class="panel member-card">
+          <span class="status-badge">{{ joinedSession(session.id) ? 'Joined' : session.seats ? session.seats + ' sample places' : 'Full' }}</span>
+          <h3>{{ session.name }}</h3>
+          <time [attr.datetime]="session.startsAt">{{ session.startsAt | date:'medium' }} – {{ session.endsAt | date:'shortTime' }}</time>
+          <details><summary>Session details</summary><p>{{ session.coach }} · {{ session.facility }}</p>
+            <a class="text-link" [routerLink]="['/sports', session.sport]">Sport details</a>
+          </details>
+          <button class="button button--outline button--small" type="button"
+            (click)="changeTraining(confirm, session.id, session.name)">
+            {{ joinedSession(session.id) ? 'Cancel session' : 'Join session' }}
+          </button>
+        </article>
+      </ng-template>
+      @if (!schedule().length) {
+        <scx-preview-state title="No upcoming sessions match" description="Change your filters to find training." icon="calendar" />
+      } @else if (calendar()) {
+        @for (day of days(); track day[0].startsAt) {
+          <section class="session-group">
+            <h3>{{ day[0].startsAt | date:'fullDate' }}</h3>
+            <div class="member-grid">
+              @for (session of day; track session.id) { <ng-container [ngTemplateOutlet]="trainingCard" [ngTemplateOutletContext]="{ $implicit: session }" /> }
+            </div>
+          </section>
+        }
+      } @else {
+        <div class="member-grid">
+          @for (session of schedule(); track session.id) { <ng-container [ngTemplateOutlet]="trainingCard" [ngTemplateOutletContext]="{ $implicit: session }" /> }
+        </div>
+      }
+      <p class="muted">{{ store.data().attended.length }} completed sample training attendance records.</p>
+      <a class="text-link" routerLink="/coaches">Browse coaches</a>
+    }
+    @case ('reservations') {
+      <h2 id="member-reservations">Facility bookings</h2>
+      <section class="panel member-card">
+        <h3>Find a demo slot</h3>
+        <p class="muted section-copy">Sample availability covers the next 14 days and excludes clashes with your demo schedule.</p>
+        <div class="controls">
+          <label>Facility <select class="control" #venue [value]="facilityId()" (change)="chooseFacility(venue.value)">
+            @for (item of facilities; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+          </select></label>
+          <label>Date <input class="control" type="date" #day [min]="firstDay" [max]="lastDay" [value]="date()" (change)="chooseDate(day.value)"></label>
+          <label>Available time <select class="control" #slot [value]="selectedSlot()" (change)="selectedSlot.set(slot.value)">
+            <option value="" [selected]="!selectedSlot()">{{ slots().length ? 'Select a time' : 'No slots available' }}</option>
+            @for (item of slots(); track item.startsAt) { <option [value]="item.startsAt">{{ item.startsAt | date:'shortTime' }}</option> }
+          </select></label>
+        </div>
+        @if (facility(); as selected) {
+          <p>{{ selected.description }} <a class="text-link" [routerLink]="selected.route">Facility details</a></p>
+        }
+        <button class="button button--primary" type="button" [disabled]="!selectedSlot()" (click)="createBooking(confirm)">Book demo slot</button>
+      </section>
+      <h3>Upcoming bookings</h3>
+      <div class="member-grid">
+        @for (booking of store.upcomingBookings(); track booking.id) {
+          <article class="panel member-card">
+            <span class="status-badge status-badge--success">Sample confirmed</span>
+            <h3>{{ facilityName(booking.facility) }}</h3>
+            <time [attr.datetime]="booking.startsAt">{{ booking.startsAt | date:'medium' }} – {{ booking.endsAt | date:'shortTime' }}</time>
+            <button class="button button--outline button--small" type="button" (click)="cancelBooking(confirm, booking.id)">Cancel booking</button>
+          </article>
+        } @empty { <scx-preview-state title="No upcoming bookings" description="Choose a slot to make a sample booking." icon="calendar" /> }
+      </div>
+      <h3>Booking history</h3>
+      <div class="member-grid">
+        @for (booking of history(); track booking.id) {
+          <article class="panel member-card">
+            <span class="status-badge">{{ booking.cancelled ? 'Sample cancelled' : 'Sample completed' }}</span>
+            <h3>{{ facilityName(booking.facility) }}</h3>
+            <time [attr.datetime]="booking.startsAt">{{ booking.startsAt | date:'medium' }}</time>
+          </article>
+        } @empty { <scx-preview-state title="No past bookings" description="Completed and cancelled bookings will appear here." icon="clock" /> }
+      </div>
+      <a class="text-link" routerLink="/facilities">Browse facilities</a>
+    }
+  }
+</section>

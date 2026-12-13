@@ -9,7 +9,7 @@
 .workspace-banner p { margin-top: .55rem; max-width: 55ch; color: var(--ink-muted); font-size: .88rem; }
 .dashboard-metrics { margin-block: 1.2rem; }
 .dashboard-metrics h2, .quick-actions h2 { font-size: 1rem; margin-bottom: .65rem; }
-.metrics { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.metrics { display: grid; gap: .65rem; grid-template-columns: var(--dashboard-metric-columns, repeat(auto-fit, minmax(min(100%, 11rem), 1fr))); }
 .dashboard-content, .dashboard-aside { display: grid; gap: .9rem; align-items: start; }
 .dashboard-main { min-inline-size: 0; }
 .feeds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: .65rem; margin-top: .65rem; border-radius: var(--radius-md); }

@@ -38,7 +38,7 @@ describe('Member demo', () => {
     expect(page().textContent).toContain('Demo Mode');
     expect(TestBed.inject(AuthSession).user()).toBeNull();
 
-    const booking = Array.from(page().querySelectorAll<HTMLButtonElement>('.sidebar button'))
+    const booking = Array.from(page().querySelectorAll<HTMLAnchorElement>('.sidebar a'))
       .find(button => button.textContent?.trim() === 'Bookings')!;
     booking.click();
     await vi.waitFor(() => expect(router.url).toBe('/member?section=reservations'));

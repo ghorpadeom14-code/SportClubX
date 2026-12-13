@@ -1,0 +1,25 @@
+:host { display: block; min-inline-size: 0; overflow-wrap: anywhere; }
+.admin-section, .admin-details { display: grid; gap: .8rem; }
+.admin-toolbar, .admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.admin-toolbar { justify-content: space-between; margin-block-end: .35rem; }
+.admin-toolbar p { margin-block-start: .25rem; font-size: .85rem; }
+.admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr)); gap: .75rem; margin-block-start: .85rem; }
+.admin-form .control { width: 100%; }
+.admin-form :is(fieldset, .admin-actions, .admin-error) { grid-column: 1 / -1; }
+.admin-form fieldset { display: grid; gap: .3rem; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .65rem; }
+.admin-form fieldset label { min-block-size: 44px; display: flex; align-items: center; gap: .5rem; }
+.admin-error { color: var(--danger); }
+.admin-details .status-badge { justify-self: start; }
+.admin-details dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .65rem; margin: 0; }
+.admin-details dt { color: var(--ink-muted); font-size: .78rem; }
+.admin-details dd { margin: .2rem 0 0; font-weight: 700; }
+.admin-details ul { padding-inline-start: 1.1rem; margin: 0; }
+.admin-insights { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin-block: 1rem; }
+
+@media (min-width: 901px) {
+  .admin-demo .sidebar { position: sticky; inset-block-start: 0; block-size: 100svh; overflow-y: auto; }
+  .admin-demo scx-portal-dashboard { --dashboard-metric-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1350px) {
+  .admin-demo scx-portal-dashboard { --dashboard-metric-columns: repeat(6, minmax(0, 1fr)); }
+}

@@ -1,30 +1,46 @@
-<div class="portal" [class.member]="portalKind() === 'member'" [class.super]="portalKind() === 'super-admin'">
-  <aside class="sidebar forest-dark">
-    <a routerLink="/" class="sidebar-brand" aria-label="SportClubX home"><scx-brand [onDark]="true" /></a>
+<div class="portal" [class.member]="portalKind() === 'member'" [class.super]="portalKind() === 'super-admin'" [class.compact]="demoActive() && collapsed()">
+  <aside id="portal-sidebar" class="sidebar forest-dark">
+    <a routerLink="/" class="sidebar-brand" aria-label="SportClubX home"><scx-brand [onDark]="true" [symbol]="demoActive() && collapsed()" /></a>
     <p class="sidebar-label">{{ config().section }}</p>
     <nav class="side-links" [attr.aria-label]="config().title + ' navigation'">
       @for (item of config().items; track item.id) {
-        <button type="button" [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null"
-          (click)="choose(item.id)"><scx-icon [name]="item.icon" /> {{ item.label }}</button>
+        @if (demoActive()) {
+          <a routerLink="/member" [queryParams]="item.id === 'overview' ? {} : { section: item.id }"
+            [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null" [title]="item.label">
+            <scx-icon [name]="item.icon" /><span [class.sr-only]="collapsed()">{{ item.label }}</span>
+          </a>
+        } @else {
+          <button type="button" [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null"
+            (click)="choose(item.id)"><scx-icon [name]="item.icon" /> {{ item.label }}</button>
+        }
       }
     </nav>
-    <a routerLink="/" class="sidebar-exit"><scx-icon name="diagonal" /> Club website</a>
+    <a routerLink="/" class="sidebar-exit"><scx-icon name="diagonal" /> <span [class.sr-only]="demoActive() && collapsed()">Club website</span></a>
   </aside>
 
   <div class="workspace">
     <header class="workspace-header">
       <div class="workspace-header-start">
         <button class="icon-button drawer-toggle" type="button" aria-label="Open portal navigation" (click)="drawer.open()"><scx-icon name="menu" /></button>
+        @if (demoActive()) {
+          <button class="icon-button desktop-toggle" type="button" aria-controls="portal-sidebar"
+            [attr.aria-expanded]="!collapsed()" [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            (click)="collapsed.set(!collapsed())"><scx-icon name="menu" /></button>
+        }
         <nav class="breadcrumbs" aria-label="Breadcrumb">
           <a routerLink="/">Club</a><span aria-hidden="true">/</span><span aria-current="page">{{ config().title }}</span>
         </nav>
       </div>
       <div class="workspace-actions">
         <scx-theme-control />
-        <button class="icon-button" type="button" aria-label="Open notifications" (click)="inbox.open()"><scx-icon name="bell" /></button>
-        @if (demoActive()) {
-          <button type="button" class="icon-button demo-avatar" aria-label="Open demo member profile" (click)="choose('account', true)">AS</button>
+        @if (demoStore(); as store) {
+          <button class="icon-button inbox-trigger" type="button" [attr.aria-label]="'Open notifications, ' + store.unread() + ' unread'" (click)="inbox.open()">
+            <scx-icon name="bell" /> @if (store.unread()) { <span aria-hidden="true">{{ store.unread() }}</span> }
+          </button>
+          <scx-portal-profile [title]="demoName()" [demoInitials]="demoInitials()"
+            (account)="choose('account', true)" (settings)="choose('settings', true)" (exitDemo)="exitDemo()" />
         } @else {
+          <button class="icon-button" type="button" aria-label="Open notifications" (click)="inbox.open()"><scx-icon name="bell" /></button>
           <scx-portal-profile [title]="config().title" (account)="choose('account')" />
         }
       </div>
@@ -38,6 +54,9 @@
           <button type="button" class="button button--outline button--small" (click)="exitDemo()">Exit Demo</button>
         </div>
       }
+      @if (demoStore()?.storageWarning(); as warning) {
+        <p class="storage-warning" role="status">{{ warning }}</p>
+      }
       <div class="workspace-title">
         <div><p class="kicker">{{ demoActive() ? 'Member demo' : 'Dashboard preview' }}</p><h1>{{ config().title }}</h1></div>
         @if (sectionId() !== 'overview') { <span class="section-name">{{ selected().label }}</span> }
@@ -45,6 +64,22 @@
 
       @if (sectionId() === 'overview') {
         <scx-portal-dashboard [config]="config()" [showExamples]="showExamples()" [(selectedTab)]="focusTab" (navigate)="choose($event, true)" />
+      } @else if (demoActive()) {
+        @switch (sectionId()) {
+          @case ('account') { <scx-demo-account section="account" /> }
+          @case ('settings') { <scx-demo-account section="settings" /> }
+          @case ('notifications') { <section aria-label="Notifications"><scx-demo-inbox /></section> }
+          @case ('membership') { <scx-demo-finance section="membership" /> }
+          @case ('payments') { <scx-demo-finance section="payments" /> }
+          @case ('events') {
+            <scx-preview-state title="Club events" [description]="selected().description" icon="calendar">
+              <a class="button button--outline button--small" routerLink="/events">Browse club events</a>
+            </scx-preview-state>
+          }
+          @case ('sports') { <scx-demo-activities section="sports" /> }
+          @case ('training') { <scx-demo-activities section="training" /> }
+          @case ('reservations') { <scx-demo-activities section="reservations" /> }
+        }
       } @else if (showExamples() && portalKind() === 'admin' && sectionId() === 'facilities') {
         <scx-facilities-table-preview />
       } @else if (portalKind() === 'super-admin' && sectionId() === 'analytics') {
@@ -62,43 +97,8 @@
             }
           </div>
         </section>
-      } @else if (!demoActive() || sectionId() !== 'account') {
+      } @else {
         <scx-preview-state [title]="selected().label" [description]="selected().description" [icon]="selected().icon" />
-      }
-      @if (demoActive()) {
-        @switch (sectionId()) {
-          @case ('account') {
-            <section class="panel demo-profile" aria-labelledby="demo-member-name">
-              <h2 id="demo-member-name">{{ member.name }}</h2>
-              <p class="muted">Fictional member profile</p>
-              <dl>
-                <div><dt>Membership</dt><dd>{{ member.plan }}</dd></div>
-                <div><dt>Status</dt><dd><span class="status-badge status-badge--success">{{ member.status }}</span></dd></div>
-              </dl>
-            </section>
-          }
-          @case ('training') {
-            <nav class="demo-links" aria-label="Browse sports and training">
-              @for (sport of enrolledSports; track sport.id) {
-                <a class="button button--outline button--small" [routerLink]="['/sports', sport.id]">{{ sport.name }} <scx-icon name="diagonal" /></a>
-              }
-              <a class="button button--outline button--small" routerLink="/sports">Sports catalogue <scx-icon name="diagonal" /></a>
-              <a class="button button--outline button--small" routerLink="/coaches">Browse coaches <scx-icon name="diagonal" /></a>
-            </nav>
-          }
-          @case ('reservations') {
-            <nav class="demo-links" aria-label="Browse facilities">
-              <a class="button button--outline button--small" routerLink="/facilities">Browse facilities <scx-icon name="diagonal" /></a>
-              <a class="button button--outline button--small" routerLink="/facilities/club-courts">View club courts <scx-icon name="diagonal" /></a>
-            </nav>
-          }
-          @case ('membership') {
-            <a class="button button--outline button--small demo-link" routerLink="/memberships">Compare membership plans <scx-icon name="diagonal" /></a>
-          }
-          @case ('events') {
-            <a class="button button--outline button--small demo-link" routerLink="/events">Browse club events <scx-icon name="diagonal" /></a>
-          }
-        }
       }
     </main>
   </div>
@@ -114,6 +114,10 @@
   </nav>
 </scx-dialog>
 
-<scx-dialog #inbox title="Notifications preview">
-  <scx-preview-state title="No notifications yet" description="Your inbox will appear when club notifications are connected." icon="bell" />
+<scx-dialog #inbox [title]="demoActive() ? 'Demo notifications' : 'Notifications preview'">
+  @if (demoActive()) {
+    <scx-demo-inbox />
+  } @else {
+    <scx-preview-state title="No notifications yet" description="Your inbox will appear when club notifications are connected." icon="bell" />
+  }
 </scx-dialog>
