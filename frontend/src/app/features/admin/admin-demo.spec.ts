@@ -86,7 +86,9 @@ describe('Admin demo access', () => {
     const harness = await RouterTestingHarness.create();
     const loading = harness.navigateByUrl('/admin?section=staff');
     const http = TestBed.inject(HttpTestingController);
-    const request = await vi.waitFor(() => http.expectOne('/api/v1/auth/session/'));
+    (await vi.waitFor(() => http.expectOne('/api/v1/auth/csrf/'))).flush(null);
+    http.expectOne('/api/v1/auth/refresh/').flush({}, { status: 401, statusText: 'Unauthorized' });
+    const request = http.expectOne('/api/v1/auth/session/');
     request.flush({}, { status: 401, statusText: 'Unauthorized' });
     await loading;
     expect(TestBed.inject(Router).url).toBe('/auth/sign-in?returnTo=%2Fadmin%3Fsection%3Dstaff');

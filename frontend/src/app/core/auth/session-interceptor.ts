@@ -3,7 +3,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, of, switchMap, throwError } from 'rxjs';
-import { API_CONFIG } from '../../data-access/api/api-config';
+import { API_CONFIG, FRONTEND_ONLY } from '../../data-access/api/api-config';
 import { ApiError } from '../../data-access/api/api-error';
 import { AuthSession } from './auth-session';
 import { DemoSession } from './demo-session';
@@ -16,6 +16,9 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   if (!origin || !base.startsWith('/') || base.startsWith('//') || !request.url.startsWith(base)) return next(request);
   const target = new URL(request.url, origin);
   if (target.origin !== origin || !target.pathname.startsWith(base)) return next(request);
+  if (inject(FRONTEND_ONLY)) {
+    return throwError(() => new ApiError('forbidden', {}, 'The club API is unavailable in this preview.'));
+  }
   const path = target.pathname.slice(base.length);
   if (inject(DemoSession).active()) {
     const realAccountAction = (request.method === 'GET' && path === 'auth/csrf/') ||

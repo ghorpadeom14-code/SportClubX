@@ -44,6 +44,7 @@ export class AuthPage {
   private readonly destroy = inject(DestroyRef);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
   private readonly formElement = viewChild<ElementRef<HTMLFormElement>>('formElement');
+  private readonly demoHeading = viewChild<ElementRef<HTMLHeadingElement>>('demoHeading');
   private readonly serverFields = signal<ApiError['details']['fields']>(undefined);
   protected readonly hero = authHero;
   protected readonly frontendOnly = inject(FRONTEND_ONLY);
@@ -125,6 +126,12 @@ export class AuthPage {
       return;
     }
 
+    if (this.frontendOnly) {
+      this.clearPasswords();
+      this.notice.set({ message: 'Email sign-in and account creation are unavailable in this preview. Choose a demo portal to continue.', tone: 'info' });
+      return;
+    }
+
     const { name, email, password } = this.form.getRawValue();
     const credentials = { email: email.trim(), password };
     this.busy.set(true);
@@ -155,6 +162,11 @@ export class AuthPage {
     if (this.busy()) return;
     this.notice.set(null);
     this.clearFieldErrors();
+    if (this.frontendOnly) {
+      this.clearPasswords();
+      this.googlePreviewSucceeded.set(true);
+      return;
+    }
     this.busy.set(true);
     this.session.signInWithGoogle(credential).pipe(
       takeUntilDestroyed(this.destroy), finalize(() => this.busy.set(false)),
@@ -173,6 +185,10 @@ export class AuthPage {
         this.notice.set({ message, tone: 'danger' });
       },
     });
+  }
+
+  protected showDemoOptions(): void {
+    this.demoHeading()?.nativeElement.focus();
   }
 
   private clearPasswords(): void {

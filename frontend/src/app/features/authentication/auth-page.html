@@ -17,22 +17,23 @@
     </header>
 
     <section class="auth-card" aria-labelledby="auth-heading">
-      <p class="kicker">{{ frontendOnly ? 'Frontend preview' : authMode() === 'recovery' ? 'Account preview' : 'Club account' }}</p>
-      <h1 id="auth-heading">{{ frontendOnly ? 'Explore the club' : copy().title }}</h1>
-      @if (frontendOnly) {
-        <p class="muted introduction">Test the Google popup and browser callback, or explore a demo portal with sample data.</p>
-        <scx-google-sign-in (credential)="googlePreviewSucceeded.set(true)" />
-        @if (googlePreviewSucceeded()) {
-          <p role="status">Google returned a credential to this browser. The frontend check passed. No SportClubX session was created.</p>
-        }
-      } @else {
+      <p class="kicker">{{ authMode() === 'recovery' ? 'Account preview' : 'Club account' }}</p>
+      <h1 id="auth-heading">{{ copy().title }}</h1>
       <p class="muted introduction">{{ copy().introduction }}</p>
 
       @if (authMode() !== 'recovery') {
         <scx-google-sign-in [signup]="authMode() === 'register'" [disabled]="busy()" (credential)="submitGoogle($event)" />
+        @if (googlePreviewSucceeded()) {
+          <scx-notice tone="success" message="Google returned a credential. The frontend check passed. No SportClubX session was created."
+            (dismiss)="googlePreviewSucceeded.set(false)" />
+          <button type="button" class="button button--outline button--small" (click)="showDemoOptions()">Choose a demo portal</button>
+        }
         <div class="separator"><span>or use email</span></div>
       }
 
+      @if (frontendOnly) {
+        <p class="muted hint">Email sign-in and account creation will be available when the club backend is deployed. You can explore either demo now.</p>
+      }
       @if (authMode() === 'sign-in' && signInMessage()) {
         <p class="muted hint" role="status">{{ signInMessage() }}</p>
       }
@@ -84,11 +85,10 @@
         </button>
         @if (notice(); as state) { <scx-notice [tone]="state.tone" [message]="state.message" (dismiss)="notice.set(null)" /> }
       </form>
-      }
 
       @if (frontendOnly || authMode() === 'sign-in') {
         <section class="demo-option" aria-labelledby="demo-heading">
-          <h2 id="demo-heading">Explore SportClubX</h2>
+          <h2 #demoHeading id="demo-heading" tabindex="-1">Explore SportClubX</h2>
           <p class="muted">Explore a demo portal without creating an account.</p>
           <button class="button button--outline demo-entry" type="button" [disabled]="busy()" (click)="exploreDemo()">
             <scx-icon class="demo-icon" name="team" />
@@ -109,7 +109,6 @@
         </section>
       }
 
-      @if (!frontendOnly) {
       <p class="alternate">
         @if (authMode() === 'sign-in') {
           New to SportClubX? <a routerLink="/auth/register" [queryParams]="returnQuery()">Create an account</a>
@@ -117,7 +116,6 @@
           <a routerLink="/auth/sign-in" [queryParams]="returnQuery()">Back to sign in</a>
         }
       </p>
-      }
     </section>
   </main>
 </div>
