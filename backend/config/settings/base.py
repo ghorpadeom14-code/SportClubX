@@ -15,6 +15,8 @@ INSTALLED_APPS = [
     "rest_framework", "apps.club",
 ]
 AUTH_USER_MODEL = "club.User"
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_AUTH_ENABLED = os.environ.get("SPORTCLUBX_GOOGLE_AUTH_ENABLED", "0") == "1"
 STATIC_URL = "/static/"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"

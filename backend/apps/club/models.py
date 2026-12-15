@@ -32,6 +32,19 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
 
 
+class ExternalIdentity(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="external_identities")
+    provider = models.CharField(max_length=16)
+    # Hash the case-sensitive provider subject so MySQL collation cannot fold distinct subjects.
+    subject_digest = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["provider", "subject_digest"], name="club_external_provider_subject"),
+            models.UniqueConstraint(fields=["provider", "user"], name="club_external_provider_user"),
+        ]
+
+
 class Stamped(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

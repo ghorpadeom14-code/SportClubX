@@ -116,12 +116,16 @@ class LoginView(AnonymousMutation):
             is_club_admin(user) or hasattr(user, "member") and user.member.status != Member.Status.ARCHIVED
         ):
             raise AuthenticationFailed("Email or password is incorrect.", code="invalid_credentials")
-        login(request, user)
-        request.session.set_expiry(8 * 3600 if is_club_admin(user) else 12 * 3600)
-        return Response(session_data(request))
+        return start_session(request, user)
 
     def get_authenticate_header(self, request):
         return "Session"
+
+
+def start_session(request, user, **kwargs):
+    login(request, user, **kwargs)
+    request.session.set_expiry(8 * 3600 if is_club_admin(user) else 12 * 3600)
+    return Response(session_data(request))
 
 
 class SessionView(APIView):

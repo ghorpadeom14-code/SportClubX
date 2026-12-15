@@ -5,6 +5,9 @@ from django.core.exceptions import ImproperlyConfigured
 from .base import *
 from .database import mysql_database
 
+if GOOGLE_AUTH_ENABLED and not GOOGLE_CLIENT_ID:
+    raise ImproperlyConfigured("Set GOOGLE_CLIENT_ID before enabling Google authentication.")
+
 DATABASES = {"default": mysql_database()}
 
 
