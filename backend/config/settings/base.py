@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from pathlib import Path
 
 
@@ -12,7 +13,7 @@ ASGI_APPLICATION = "config.asgi.application"
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "rest_framework", "apps.club",
+    "rest_framework", "rest_framework_simplejwt.token_blacklist", "apps.club",
 ]
 AUTH_USER_MODEL = "club.User"
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
@@ -58,8 +59,23 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CSRF_FAILURE_VIEW = "apps.club.api_common.csrf_failure"
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.club.api_common.BrowserSessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "apps.club.api_common.BrowserSessionAuthentication",
+    ],
     "EXCEPTION_HANDLER": "apps.club.api_common.api_exception_handler",
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "CHECK_REVOKE_TOKEN": True,
+    "ISSUER": "sportclubx",
+}
+JWT_SIGNING_KEY = os.environ.get("SPORTCLUBX_JWT_SIGNING_KEY", "").strip()
+if JWT_SIGNING_KEY:
+    SIMPLE_JWT["SIGNING_KEY"] = JWT_SIGNING_KEY

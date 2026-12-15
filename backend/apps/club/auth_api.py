@@ -6,14 +6,18 @@ from django.db import IntegrityError, transaction
 from django.utils.crypto import salted_hmac
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from django.views.decorators.debug import sensitive_variables
 from rest_framework import serializers, status
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework_simplejwt.utils import datetime_from_epoch
 
-from .api_common import MEMBER_GROUP, OwnMember, is_club_admin
+from . import jwt_tokens
+from .api_common import MEMBER_GROUP, BrowserSessionAuthentication, OwnMember, is_club_admin
 from .models import Member, User
 
 
@@ -103,7 +107,10 @@ def session_data(request):
              "bookings.read", "bookings.manage", "membership.manage", "plans.configure", "finance.read", "finance.record", "events.manage"]
             if admin else []
         ),
-        "expiresAt": request.session.get_expiry_date(),
+        "expiresAt": (
+            datetime_from_epoch(request.auth["exp"]) if isinstance(request.auth, AccessToken)
+            else request.session.get_expiry_date()
+        ),
     }
 
 
@@ -122,10 +129,14 @@ class LoginView(AnonymousMutation):
         return "Session"
 
 
+@sensitive_variables()
 def start_session(request, user, **kwargs):
+    refresh = jwt_tokens.issue(request, user)
     login(request, user, **kwargs)
     request.session.set_expiry(8 * 3600 if is_club_admin(user) else 12 * 3600)
-    return Response(session_data(request))
+    response = Response(session_data(request) | {"access": str(refresh.access_token)})
+    jwt_tokens.set_refresh_cookie(response, str(refresh))
+    return response
 
 
 class SessionView(APIView):
@@ -133,10 +144,35 @@ class SessionView(APIView):
         return Response(session_data(request))
 
 
-class LogoutView(APIView):
+class RefreshAddressThrottle(AuthAddressThrottle):
+    scope = "auth_refresh_address"
+    rate = "60/min"
+
+
+class RefreshView(AnonymousMutation):
+    throttle_classes = [RefreshAddressThrottle]
+
+    def get_authenticate_header(self, request):
+        return "Bearer"
+
+    @sensitive_variables()
     def post(self, request):
+        tokens = jwt_tokens.rotate(request)
+        response = Response({"access": tokens["access"]})
+        jwt_tokens.set_refresh_cookie(response, tokens["refresh"])
+        return response
+
+
+class LogoutView(AnonymousMutation):
+    authentication_classes = [BrowserSessionAuthentication]
+    throttle_classes = []
+
+    def post(self, request):
+        jwt_tokens.revoke(request)
         logout(request)
-        return Response(status=204)
+        response = Response(status=204)
+        jwt_tokens.set_refresh_cookie(response, "", max_age=0)
+        return response
 
 
 class ProfileSerializer(serializers.ModelSerializer):

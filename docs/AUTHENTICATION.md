@@ -1,5 +1,7 @@
 # Authentication and account lifecycle
 
+The implemented Phase 14B JWT protocol and rollout are documented in [JWT authentication](AUTH_JWT.md).
+
 The accepted design uses Django `accounts.User(AbstractUser)`, email login and server-managed sessions. Staff and member profiles express operational membership of the club. See the [decision record](decisions/0002-custom-user-model.md) and [API contracts](api/IDENTITY.md). Phase 02 specifies the flows. The running Phase 01 backend exposes liveness only.
 
 ## Identity and credentials

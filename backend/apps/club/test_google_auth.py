@@ -4,9 +4,11 @@ from unittest.mock import patch
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from google.auth.exceptions import TransportError
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from . import google_auth
 from .api_common import ADMIN_GROUP, MEMBER_GROUP
+from .jwt_tokens import REFRESH_COOKIE
 from .models import ExternalIdentity, Member, User
 
 
@@ -42,6 +44,9 @@ class GoogleAuthenticationTests(TestCase):
         self.assertTrue(user.groups.filter(name=MEMBER_GROUP).exists())
         self.assertEqual(user.member.display_name, "Sample Player")
         self.assertEqual(reply.json()["portals"], ["member"])
+        self.assertEqual(AccessToken(reply.json()["access"])["user_id"], str(user.pk))
+        self.assertEqual(RefreshToken(reply.cookies[REFRESH_COOKIE].value)["user_id"], str(user.pk))
+        self.assertNotIn("refresh", reply.json())
         self.assertEqual(reply.headers["Cache-Control"], "no-store")
         self.assertEqual(self.client.get("/api/v1/auth/session/").json()["userId"], str(user.pk))
         self.assertEqual(self.verifier.call_args.kwargs["audience"], self.claims["aud"])

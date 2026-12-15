@@ -14,6 +14,8 @@ DATABASES = {"default": mysql_database()}
 SECRET_KEY = os.environ.get("SPORTCLUBX_SECRET_KEY", "").strip()
 if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-"):
     raise ImproperlyConfigured("Set SPORTCLUBX_SECRET_KEY to a unique, generated secret.")
+if len(JWT_SIGNING_KEY) < 50 or len(set(JWT_SIGNING_KEY)) < 5 or JWT_SIGNING_KEY == SECRET_KEY:
+    raise ImproperlyConfigured("Set SPORTCLUBX_JWT_SIGNING_KEY to a separate, randomly generated secret.")
 
 ALLOWED_HOSTS = [
     host.strip()
