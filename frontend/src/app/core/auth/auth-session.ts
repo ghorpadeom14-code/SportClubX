@@ -3,6 +3,7 @@ import { Injectable, Injector, inject, signal } from '@angular/core';
 import { Observable, catchError, defer, finalize, firstValueFrom, from, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { AccountsApi, type LoginRequest, type RegistrationRequest, type SessionLogin } from '../../data-access/api/accounts-api';
 import { ApiError } from '../../data-access/api/api-error';
+import { FRONTEND_ONLY } from '../../data-access/api/api-config';
 import type { AccountSession } from '../../data-access/models/identity';
 import { DemoSession } from './demo-session';
 
@@ -10,6 +11,7 @@ import { DemoSession } from './demo-session';
 export class AuthSession {
   private readonly injector = inject(Injector);
   private readonly demo = inject(DemoSession);
+  private readonly frontendOnly = inject(FRONTEND_ONLY);
   private readonly document = inject(DOCUMENT);
   private readonly identity = signal<AccountSession | null>(null);
   private readonly lookupFailed = signal(false);
@@ -25,7 +27,7 @@ export class AuthSession {
   credentials() { return { access: this.access, revision: this.revision }; }
 
   restore(): Observable<AccountSession | null> {
-    if (this.demo.active()) return of(null);
+    if (this.frontendOnly || this.demo.active()) return of(null);
     if (this.pending) return this.pending;
     const current = this.user();
     if (this.checked && (!current || Date.parse(current.expiresAt) > Date.now())) return of(current);

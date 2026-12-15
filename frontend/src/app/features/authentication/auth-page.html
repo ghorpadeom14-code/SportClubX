@@ -17,8 +17,15 @@
     </header>
 
     <section class="auth-card" aria-labelledby="auth-heading">
-      <p class="kicker">{{ authMode() === 'recovery' ? 'Account preview' : 'Club account' }}</p>
-      <h1 id="auth-heading">{{ copy().title }}</h1>
+      <p class="kicker">{{ frontendOnly ? 'Frontend preview' : authMode() === 'recovery' ? 'Account preview' : 'Club account' }}</p>
+      <h1 id="auth-heading">{{ frontendOnly ? 'Explore the club' : copy().title }}</h1>
+      @if (frontendOnly) {
+        <p class="muted introduction">Test the Google popup and browser callback, or explore a demo portal with sample data.</p>
+        <scx-google-sign-in (credential)="googlePreviewSucceeded.set(true)" />
+        @if (googlePreviewSucceeded()) {
+          <p role="status">Google returned a credential to this browser. The frontend check passed. No SportClubX session was created.</p>
+        }
+      } @else {
       <p class="muted introduction">{{ copy().introduction }}</p>
 
       @if (authMode() !== 'recovery') {
@@ -77,8 +84,9 @@
         </button>
         @if (notice(); as state) { <scx-notice [tone]="state.tone" [message]="state.message" (dismiss)="notice.set(null)" /> }
       </form>
+      }
 
-      @if (authMode() === 'sign-in') {
+      @if (frontendOnly || authMode() === 'sign-in') {
         <section class="demo-option" aria-labelledby="demo-heading">
           <h2 id="demo-heading">Explore SportClubX</h2>
           <p class="muted">Explore a demo portal without creating an account.</p>
@@ -101,6 +109,7 @@
         </section>
       }
 
+      @if (!frontendOnly) {
       <p class="alternate">
         @if (authMode() === 'sign-in') {
           New to SportClubX? <a routerLink="/auth/register" [queryParams]="returnQuery()">Create an account</a>
@@ -108,6 +117,7 @@
           <a routerLink="/auth/sign-in" [queryParams]="returnQuery()">Back to sign in</a>
         }
       </p>
+      }
     </section>
   </main>
 </div>

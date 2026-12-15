@@ -19,7 +19,15 @@ export function injectGoogleClientId(html, clientId) {
   return html.slice(0, startOffset) + tag.outerHTML + html.slice(endOffset);
 }
 
-if (import.meta.main) {
+const indexPath = new URL('../dist/sportclubx/browser/index.html', import.meta.url);
+
+if (import.meta.main && process.argv.includes('--frontend-only')) {
+  const html = readFileSync(indexPath, 'utf8');
+  const preview = html.replace('</head>', '<meta name="sportclubx-frontend-only" content="true"></head>');
+  if (preview === html) throw new Error('Expected a head element in the Angular output.');
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  writeFileSync(indexPath, clientId ? injectGoogleClientId(preview, clientId) : preview);
+} else if (import.meta.main) {
   let clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   if (!clientId && process.env.VERCEL === '1') {
     throw new Error('Set GOOGLE_CLIENT_ID for this Vercel build environment.');
@@ -30,7 +38,6 @@ if (import.meta.main) {
     clientId = local.window.document.querySelector(selector)?.getAttribute('content')?.trim();
   }
   if (clientId) {
-    const indexPath = new URL('../dist/sportclubx/browser/index.html', import.meta.url);
     const html = readFileSync(indexPath, 'utf8');
     writeFileSync(indexPath, injectGoogleClientId(html, clientId));
   }

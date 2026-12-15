@@ -7,6 +7,7 @@ import { AuthSession } from '../../core/auth/auth-session';
 import { DemoSession, type DemoRole } from '../../core/auth/demo-session';
 import { portalDestination, portalForUrl } from '../../core/auth/portal-access';
 import { ApiError } from '../../data-access/api/api-error';
+import { FRONTEND_ONLY } from '../../data-access/api/api-config';
 import { authHero } from '../../data-access/media/club-media';
 import { VideoBackground } from '../../shared/motion/video-background';
 import { BrandLogo } from '../../shared/ui/brand-logo';
@@ -45,6 +46,8 @@ export class AuthPage {
   private readonly formElement = viewChild<ElementRef<HTMLFormElement>>('formElement');
   private readonly serverFields = signal<ApiError['details']['fields']>(undefined);
   protected readonly hero = authHero;
+  protected readonly frontendOnly = inject(FRONTEND_ONLY);
+  protected readonly googlePreviewSucceeded = signal(false);
   protected readonly copy = computed(() => copyByMode[this.authMode()]);
   protected readonly reveal = signal(false);
   protected readonly busy = signal(false);

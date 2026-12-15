@@ -1,8 +1,16 @@
 {
-  "buildCommand": "npm run build",
-  "rewrites": [
+  "buildCommand": "npm run build:preview",
+  "headers": [
     {
       "source": "/(.*)",
+      "headers": [
+        {"key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups"}
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"
     }
   ]

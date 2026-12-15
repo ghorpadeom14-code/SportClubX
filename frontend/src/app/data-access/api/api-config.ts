@@ -1,4 +1,10 @@
-import { InjectionToken } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { InjectionToken, inject } from '@angular/core';
+
+export const FRONTEND_ONLY = new InjectionToken<boolean>('SportClubX standalone frontend preview', {
+  providedIn: 'root',
+  factory: () => inject(DOCUMENT).querySelector('meta[name="sportclubx-frontend-only"]')?.getAttribute('content') === 'true',
+});
 
 export interface ApiConfiguration {
   readonly baseUrl: string;
