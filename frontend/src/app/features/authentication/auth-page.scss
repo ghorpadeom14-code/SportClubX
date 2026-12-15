@@ -16,9 +16,6 @@
 .auth-card { width: min(100% - 2.5rem, 26rem); align-self: center; margin: 1.15rem auto 2.15rem; }
 h1 { font: 800 clamp(3rem, 6vw, 4.9rem) / .93 var(--font-display); letter-spacing: -.012em; text-transform: uppercase; margin-top: .35rem; }
 .introduction { margin-block: .6rem 1.25rem; font-size: .92rem; }
-.google { width: 100%; justify-content: center; }
-.google-mark { font-weight: 800; font-size: 1.15rem; }
-.google-preview { font-size: .68rem; color: var(--ink-muted); }
 .separator { display: flex; align-items: center; gap: .65rem; color: var(--ink-muted); font-size: .75rem; margin-block: .85rem; }
 .separator::before, .separator::after { content: ''; height: 1px; background: var(--border); flex: 1; }
 form { display: grid; gap: .82rem; }
@@ -45,7 +42,6 @@ form { display: grid; gap: .82rem; }
 .demo-entry small { margin-top: .2rem; color: var(--ink-muted); font-size: .75rem; font-weight: 500; }
 .demo-entry scx-icon { color: var(--accent-ink); }
 .demo-icon { font-size: 1.1rem; }
-.dialog-action { margin-top: .8rem; }
 @media (max-width: 800px), (max-height: 500px) and (pointer: coarse) {
   .auth-layout { grid-template-columns: 1fr; }
   .visual { min-height: clamp(9.2rem, 27vw, 14.5rem); --media-position: 70% 42%; }

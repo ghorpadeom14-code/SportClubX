@@ -11,8 +11,8 @@ export class ApiClient {
   private readonly http = inject(HttpClient);
   private readonly config = inject(API_CONFIG);
 
-  get<T>(path: readonly string[], query?: ApiQuery): Observable<T> {
-    return this.request<T>('GET', path, query);
+  get<T>(path: readonly string[], query?: ApiQuery, headers?: Record<string, string>): Observable<T> {
+    return this.request<T>('GET', path, query, undefined, headers);
   }
 
   getPage<T>(path: readonly string[], query?: ApiQuery): Observable<Page<T>> {
@@ -32,17 +32,32 @@ export class ApiClient {
     return this.request<T>('PUT', path, undefined, body);
   }
 
+  patch<T, Body>(path: readonly string[], body: Body): Observable<T> {
+    return this.request<T>('PATCH', path, undefined, body);
+  }
+
+  delete(path: readonly string[]): Observable<void> {
+    return this.request<void>('DELETE', path);
+  }
+
   private request<T>(
-    method: 'GET' | 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: readonly string[],
     query?: ApiQuery,
     body?: unknown,
+    headers?: Record<string, string>,
   ): Observable<T> {
-    return this.http.request<T>(method, apiUrl(this.config.baseUrl, path), {
+    const url = apiUrl(this.config.baseUrl, path);
+    if (headers?.['Authorization'] && (!url.startsWith('/') || url.startsWith('//') || url.includes('\\'))) {
+      return throwError(() => new ApiError('invalid-response'));
+    }
+    return this.http.request<T>(method, url, {
       body,
+      headers,
       params: apiParams(query),
       mode: 'same-origin',
       credentials: 'same-origin',
+      redirect: headers?.['Authorization'] ? 'error' : undefined,
       timeout: this.config.timeoutMs,
     }).pipe(catchError((error: unknown) => throwError(() => normalizeApiError(error))));
   }

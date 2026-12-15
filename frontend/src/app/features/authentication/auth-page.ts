@@ -10,11 +10,11 @@ import { ApiError } from '../../data-access/api/api-error';
 import { authHero } from '../../data-access/media/club-media';
 import { VideoBackground } from '../../shared/motion/video-background';
 import { BrandLogo } from '../../shared/ui/brand-logo';
-import { Dialog } from '../../shared/ui/dialog';
 import { FormField } from '../../shared/ui/form-field';
 import { Icon } from '../../shared/ui/icon';
 import { Notice, type NoticeTone } from '../../shared/ui/notice';
 import { ThemeControl } from '../../shared/ui/theme-control';
+import { GoogleSignIn } from './google-sign-in';
 
 type AuthMode = 'sign-in' | 'register' | 'recovery';
 type Field = 'name' | 'email' | 'password' | 'confirmation';
@@ -28,7 +28,7 @@ const copyByMode = {
 @Component({
   selector: 'scx-auth-page',
   imports: [
-    ReactiveFormsModule, RouterLink, VideoBackground, BrandLogo, Dialog, FormField,
+    ReactiveFormsModule, RouterLink, VideoBackground, BrandLogo, GoogleSignIn, FormField,
     Icon, Notice, ThemeControl,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -148,6 +148,30 @@ export class AuthPage {
     }
   }
 
+  protected submitGoogle(credential: string): void {
+    if (this.busy()) return;
+    this.notice.set(null);
+    this.clearFieldErrors();
+    this.busy.set(true);
+    this.session.signInWithGoogle(credential).pipe(
+      takeUntilDestroyed(this.destroy), finalize(() => this.busy.set(false)),
+    ).subscribe({
+      next: user => {
+        this.clearPasswords();
+        void this.router.navigateByUrl(portalDestination(this.router, user, this.returnQuery().returnTo ?? null));
+      },
+      error: error => {
+        let message = 'Google Sign-In could not complete. Try again or use your email.';
+        if (error instanceof ApiError && error.details.code === 'google_link_required') {
+          message = 'This email already has a club account. Sign in with its password first. Google must be linked separately.';
+        } else if (error instanceof ApiError && error.kind === 'unauthorized') {
+          message = 'Google could not verify this sign-in. Try again or use your email.';
+        }
+        this.notice.set({ message, tone: 'danger' });
+      },
+    });
+  }
+
   private clearPasswords(): void {
     this.form.controls.password.reset();
     this.form.controls.confirmation.reset();
@@ -168,6 +192,8 @@ export class AuthPage {
         message = 'Check the highlighted fields and try again.';
       } else if (error.kind === 'rate-limited') {
         message = 'Too many attempts. Wait a moment and try again.';
+      } else if (error.kind === 'network' || error.kind === 'timeout') {
+        message = 'The club service could not be reached. Check your connection and try again.';
       }
     }
     this.notice.set({ message, tone: 'danger' });

@@ -40,8 +40,7 @@ export function requirePortal(portal: Portal): CanActivateFn {
       return demoPage || router.parseUrl('/' + demoRole);
     }
     const session = inject(AuthSession);
-    return session.restore().pipe(map(() => {
-      const user = session.user();
+    return session.restore().pipe(map(user => {
       if (user) return user.portals.includes(portal) || portalDestination(router, user, null);
       return router.createUrlTree(['/auth/sign-in'], {
         queryParams: { returnTo: state.url, session: session.unavailable() ? 'unavailable' : undefined },

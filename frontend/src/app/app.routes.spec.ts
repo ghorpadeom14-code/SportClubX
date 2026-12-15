@@ -29,6 +29,7 @@ describe('SportClubX routes', () => {
         provideRouter(routes, withComponentInputBinding()),
         { provide: AccountsApi, useValue: {
           register,
+          refresh: () => throwError(() => new ApiError('unauthorized')),
           getSession: () => authenticated ? of(identity) : throwError(() => new ApiError('unauthorized')),
         } },
       ],

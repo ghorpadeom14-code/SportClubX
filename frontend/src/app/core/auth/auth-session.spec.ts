@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -83,8 +83,10 @@ describe('Django authentication integration', () => {
   });
 
   it('coalesces restoration and invalidates an identity when its protected API returns 401', async () => {
+    document.cookie = 'csrftoken=test-csrf; Path=/';
     const first = firstValueFrom(session.restore());
     const second = firstValueFrom(session.restore());
+    mutation('refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
     http.expectOne({ method: 'GET', url: base + 'session/' }).flush(member);
     expect(await Promise.all([first, second])).toEqual([member, member]);
     const profile = expect(firstValueFrom(TestBed.inject(ApiClient).get(['member', 'profile']))).rejects
@@ -92,6 +94,83 @@ describe('Django authentication integration', () => {
     http.expectOne('/api/v1/member/profile/').flush(null, { status: 401, statusText: 'Unauthorized' });
     await profile;
     expect(session.user()).toBeNull();
+  });
+
+  it('restores a JWT and replays simultaneous 401s once with one refresh', async () => {
+    document.cookie = 'csrftoken=test-csrf; Path=/';
+    const restored = firstValueFrom(session.restore());
+    mutation('refresh').flush({ access: 'restored-access' });
+    const lookup = http.expectOne(base + 'session/');
+    expect(lookup.request.headers.get('Authorization')).toBe('Bearer restored-access');
+    lookup.flush(member);
+    expect(await restored).toEqual(member);
+
+    const api = TestBed.inject(ApiClient);
+    const replies = [firstValueFrom(api.get(['member', 'profile'])), firstValueFrom(api.get(['member', 'pass']))];
+    http.match(request => request.url.startsWith('/api/v1/member/')).forEach(request => {
+      expect(request.request.headers.get('Authorization')).toBe('Bearer restored-access');
+      request.flush(null, { status: 401, statusText: 'Unauthorized' });
+    });
+    mutation('refresh').flush({ access: 'rotated-access' });
+    const current = http.expectOne(base + 'session/');
+    expect(current.request.headers.get('Authorization')).toBe('Bearer rotated-access');
+    current.flush(member);
+    const retries = http.match(request => request.url.startsWith('/api/v1/member/'));
+    expect(retries).toHaveLength(2);
+    retries.forEach(request => {
+      expect(request.request.headers.get('Authorization')).toBe('Bearer rotated-access');
+      request.flush({ ok: true });
+    });
+    await expect(Promise.all(replies)).resolves.toEqual([{ ok: true }, { ok: true }]);
+    for (const storage of [localStorage, sessionStorage]) {
+      expect(Object.values(storage)).not.toContain('restored-access');
+      expect(Object.values(storage)).not.toContain('rotated-access');
+    }
+    const external = firstValueFrom(TestBed.inject(HttpClient).get('https://example.invalid/api/v1/member/profile/'));
+    const externalRequest = http.expectOne('https://example.invalid/api/v1/member/profile/');
+    expect(externalRequest.request.headers.has('Authorization')).toBe(false);
+    externalRequest.flush({});
+    await external;
+  });
+
+  it.each(['rejected', 'different account', 'retry rejected'])('ends the session if refresh is %s', async scenario => {
+    document.cookie = 'csrftoken=test-csrf; Path=/';
+    const signedIn = firstValueFrom(session.signIn(login));
+    mutation('login').flush({ ...member, access: 'initial-access' });
+    await signedIn;
+    const profile = '/api/v1/member/profile/';
+    const failed = expect(firstValueFrom(TestBed.inject(ApiClient).get(['member', 'profile'])))
+      .rejects.toMatchObject({ kind: 'unauthorized' });
+    const unauthorized = { status: 401, statusText: 'Unauthorized' };
+    http.expectOne(profile).flush(null, unauthorized);
+    const refresh = mutation('refresh');
+    if (scenario === 'rejected') refresh.flush(null, unauthorized);
+    else {
+      refresh.flush({ access: 'rotated-access' });
+      http.expectOne(base + 'session/').flush(scenario === 'different account' ? { ...member, userId: 'other' } : member);
+      if (scenario === 'retry rejected') http.expectOne(profile).flush(null, unauthorized);
+    }
+    await failed;
+    expect(session.user()).toBeNull();
+    expect(session.credentials().access).toBeNull();
+  });
+
+  it('exchanges Google credentials through Django and propagates secure linking conflicts and offline errors', async () => {
+    document.cookie = 'csrftoken=test-csrf; Path=/';
+    const rejected = expect(firstValueFrom(session.signInWithGoogle('google-credential')))
+      .rejects.toMatchObject({ kind: 'conflict', details: { code: 'google_link_required' } });
+    const request = mutation('google');
+    expect(request.request.body).toEqual({ credential: 'google-credential' });
+    request.flush({ code: 'google_link_required', message: 'Link required', requestId: 'test' },
+      { status: 409, statusText: 'Conflict' });
+    await rejected;
+    const offline = expect(firstValueFrom(session.signInWithGoogle('google-credential'))).rejects.toMatchObject({ kind: 'network' });
+    mutation('google').error(new ProgressEvent('error'));
+    await offline;
+    const signedIn = firstValueFrom(session.signInWithGoogle('google-credential'));
+    mutation('google').flush({ ...member, access: 'google-access' });
+    await expect(signedIn).resolves.toEqual(member);
+    expect(session.credentials().access).toBe('google-access');
   });
 
   it('blocks demo API traffic and clears the demo only after a successful real sign-in', async () => {

@@ -43,7 +43,14 @@ module.exports = async function checkAuth(context, origin) {
   await submit({ email: memberEmail, password });
   await checkPath('/member');
   assert.equal(await evaluate('location.search'), '?section=classes');
+  const { cookies } = await send('Network.getCookies', { urls: [origin + '/api/v1/auth/refresh/'] });
+  const refreshCookie = cookies.find(cookie => cookie.name === 'sportclubx_refresh');
+  assert.ok(refreshCookie?.httpOnly);
+  assert.equal(refreshCookie.path, '/api/v1/auth/');
+  await send('Network.deleteCookies', { name: 'sessionid', url: origin });
+  const refreshRequests = apiRequests.filter(path => path === '/api/v1/auth/refresh/').length;
   await goto('/member', 'MEMBER PORTAL');
+  assert.ok(apiRequests.filter(path => path === '/api/v1/auth/refresh/').length > refreshRequests);
   await goto('/admin', 'MEMBER PORTAL');
   await checkPath('/member');
   await signOut();
@@ -63,10 +70,11 @@ module.exports = async function checkAuth(context, origin) {
   await checkPath('/admin');
   console.log('Admin login, refresh, role guard and logout passed.');
   await send('Network.deleteCookies', { name: 'sessionid', url: origin });
+  await send('Network.deleteCookies', { name: 'sportclubx_refresh', url: origin + '/api/v1/auth/refresh/' });
   await goto('/admin', 'SIGN IN');
 
   const unexpected = failedResources.filter(({ path, status }) =>
-    status !== 401 || !['/api/v1/auth/session/', '/api/v1/auth/login/'].includes(path));
+    status !== 401 || !['/api/v1/auth/session/', '/api/v1/auth/login/', '/api/v1/auth/refresh/'].includes(path));
   assert.deepEqual(unexpected, []);
   assert.deepEqual(errors.filter(error => typeof error !== 'string' || !/^Failed to load resource:.*\b401\b/.test(error)), []);
   console.log('Chrome authentication walkthrough passed at 390px and 1440px.');

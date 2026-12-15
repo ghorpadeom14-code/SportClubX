@@ -12,6 +12,8 @@ export interface LoginRequest {
 export interface RegistrationRequest extends LoginRequest {
   readonly displayName: string;
 }
+export interface SessionLogin extends AccountSession { readonly access?: string }
+export interface RefreshedAccess { readonly access: string }
 
 export type StaffQuery = CursorQuery & {
   readonly status?: StaffStatus;
@@ -27,7 +29,19 @@ export class AccountsApi {
   }
 
   login(request: LoginRequest) {
-    return this.bootstrapCsrf().pipe(switchMap(() => this.api.post<AccountSession, LoginRequest>(['auth', 'login'], request)));
+    return this.bootstrapCsrf().pipe(switchMap(() => this.api.post<SessionLogin, LoginRequest>(['auth', 'login'], request)));
+  }
+
+  loginWithGoogle(credential: string) {
+    return this.bootstrapCsrf().pipe(
+      switchMap(() => this.api.post<SessionLogin, { credential: string }>(['auth', 'google'], { credential })),
+    );
+  }
+
+  refresh() {
+    return this.bootstrapCsrf().pipe(
+      switchMap(() => this.api.post<RefreshedAccess, null>(['auth', 'refresh'], null)),
+    );
   }
 
   register(request: RegistrationRequest) {
@@ -41,8 +55,8 @@ export class AccountsApi {
     );
   }
 
-  getSession() {
-    return this.api.get<AccountSession>(['auth', 'session']);
+  getSession(access?: string) {
+    return this.api.get<AccountSession>(['auth', 'session'], undefined, access ? { Authorization: 'Bearer ' + access } : undefined);
   }
 
   listStaffForSuperAdmin(query?: StaffQuery) {

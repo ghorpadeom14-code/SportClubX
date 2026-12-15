@@ -22,9 +22,7 @@
       <p class="muted introduction">{{ copy().introduction }}</p>
 
       @if (authMode() !== 'recovery') {
-        <button type="button" class="button button--outline google" (click)="google.open()">
-          <span aria-hidden="true" class="google-mark">G</span> Continue with Google <span class="google-preview">Preview</span>
-        </button>
+        <scx-google-sign-in [signup]="authMode() === 'register'" [disabled]="busy()" (credential)="submitGoogle($event)" />
         <div class="separator"><span>or use email</span></div>
       }
 
@@ -113,8 +111,3 @@
     </section>
   </main>
 </div>
-
-<scx-dialog #google title="Google sign-in preview"
-  description="Google sign-in will be available once the club configures secure account linking.">
-  <button type="button" class="button button--primary dialog-action" (click)="google.close()">Back to form</button>
-</scx-dialog>
