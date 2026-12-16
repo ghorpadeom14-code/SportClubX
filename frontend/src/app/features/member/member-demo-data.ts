@@ -1,4 +1,4 @@
-import { sports } from '../public/public-preview';
+export { demoCatalogue, demoFacilities } from '../../data-access/demo/demo-catalogue-fixtures';
 
 export interface DemoProfile {
   readonly name: string;
@@ -50,15 +50,6 @@ export interface DemoSnapshot {
   readonly alerts: boolean;
 }
 
-export const demoCatalogue = sports.map(sport => ({
-  ...sport,
-  coach: ({ tennis: 'Meera Rao', basketball: 'Dev Patel', football: 'Neel Joshi' })[sport.media.id],
-}));
-export const demoFacilities = [
-  { id: 'tennis-court', name: 'Tennis court', description: 'Marked outdoor court for singles or doubles.', route: '/facilities/club-courts' },
-  { id: 'basketball-court', name: 'Basketball half-court', description: 'Indoor half-court for drills and small-sided practice.', route: '/facilities/club-courts' },
-  { id: 'pitch', name: 'Training pitch', description: 'Outdoor area for football drills and five-a-side practice.', route: '/facilities/training-pitch' },
-] as const;
 export const demoPlans = [
   { id: 'essential', name: 'Essential Member', amount: 1600, benefits: ['Club catalogue access', 'Standard booking window'] },
   { id: 'premium', name: 'Premium Member', amount: 2400, benefits: ['Extended booking window', 'Group training access'] },

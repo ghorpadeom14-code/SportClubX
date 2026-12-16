@@ -70,6 +70,34 @@ class GoogleAuthenticationTests(TestCase):
         self.assertNotIn(self.credential, reply.content.decode())
         self.assertFalse(User.objects.exists())
 
+    def test_verified_google_claims_initialize_missing_profile_fields_only(self):
+        picture = "https://lh3.googleusercontent.com/a/sample"
+        self.claims.update(given_name="Google", family_name="Member", picture=picture)
+        self.assertEqual(self.post().status_code, 200)
+        user = User.objects.get()
+        self.assertEqual((user.first_name, user.last_name), ("Google", "Member"))
+        self.assertEqual(self.client.get("/api/v1/member/profile/").json()["pictureUrl"], picture)
+        self.client.get("/api/v1/auth/csrf/")
+        edit = self.client.patch("/api/v1/member/profile/", {"firstName": "Edited", "lastName": "Name"},
+                                 content_type="application/json", HTTP_X_CSRFTOKEN=self.client.cookies["csrftoken"].value)
+        self.assertEqual(edit.status_code, 200, edit.content)
+        self.claims.update(given_name="Changed", family_name="Google", picture="https://lh3.googleusercontent.com/a/later")
+        self.assertEqual(self.post().status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual((user.first_name, user.last_name), ("Edited", "Name"))
+        self.assertEqual(self.client.get("/api/v1/member/profile/").json()["pictureUrl"], picture)
+
+    def test_linked_identity_backfills_only_missing_names_and_rejects_untrusted_picture(self):
+        self.assertEqual(self.post().status_code, 200)
+        User.objects.update(first_name="Existing")
+        self.claims.update(given_name="Provider", family_name="Surname",
+                           picture="https://lh3.googleusercontent.com@untrusted.invalid/avatar")
+        self.assertEqual(self.post().status_code, 200)
+        profile = self.client.get("/api/v1/member/profile/").json()
+        self.assertEqual((profile["firstName"], profile["lastName"]), ("Existing", "Surname"))
+        self.assertIsNone(profile["pictureUrl"])
+        self.assertFalse(Member.objects.exclude(google_picture_url="").exists())
+
     def test_rejects_invalid_claims(self):
         claims = self.claims.copy()
         for claim, value in (

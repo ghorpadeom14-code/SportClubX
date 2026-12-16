@@ -20,6 +20,7 @@ from rest_framework.response import Response
 from .api_common import MEMBER_GROUP, BrowserSessionAuthentication, Conflict, is_club_admin
 from .auth_api import AnonymousMutation, start_session
 from .models import ExternalIdentity, Member, User
+from .profile_image import trusted_google_picture
 
 
 class GoogleUnavailable(APIException):
@@ -70,7 +71,28 @@ def verify_credential(credential):
 
     name = claims.get("name")
     display_name = name.strip()[:120] if isinstance(name, str) else ""
-    return {"provider": "google", "subject_digest": sha256(subject.encode("ascii")).hexdigest()}, email, display_name
+    profile = {
+        "first_name": google_name(claims.get("given_name")),
+        "last_name": google_name(claims.get("family_name")),
+        "picture": trusted_google_picture(claims.get("picture")),
+    }
+    return {"provider": "google", "subject_digest": sha256(subject.encode("ascii")).hexdigest()}, email, display_name, profile
+
+
+def google_name(value):
+    if isinstance(value, str) and all(char.isprintable() for char in value):
+        return value.strip()[:150]
+    return ""
+
+
+@transaction.atomic
+def initialize_google_profile(user, profile):
+    # Conditional writes preserve names saved by the member, including concurrent edits.
+    for field in ("first_name", "last_name"):
+        if value := profile[field]:
+            User.objects.filter(pk=user.pk, **{field: ""}).update(**{field: value})
+    if picture := profile["picture"]:
+        Member.objects.filter(user=user, google_picture_url="").update(google_picture_url=picture)
 
 
 def linked_user(identity):
@@ -120,11 +142,13 @@ class GoogleLoginView(AnonymousMutation):
     def post(self, request):
         data = GoogleCredential(data=request.data)
         data.is_valid(raise_exception=True)
-        user = exchange_identity(*verify_credential(data.validated_data["credential"]))
+        identity, email, display_name, profile = verify_credential(data.validated_data["credential"])
+        user = exchange_identity(identity, email, display_name)
         if not user.is_active or not (
             is_club_admin(user) or hasattr(user, "member") and user.member.status != Member.Status.ARCHIVED
         ):
             raise AuthenticationFailed("Google sign-in is unavailable for this account.", code="invalid_credentials")
+        initialize_google_profile(user, profile)
         return start_session(request, user, backend="django.contrib.auth.backends.ModelBackend")
 
 
@@ -140,7 +164,7 @@ class GoogleLinkView(AnonymousMutation):
         if not request.user.check_password(data.validated_data["password"]):
             raise PermissionDenied("Reauthenticate using your current password.")
 
-        identity, email, _ = verify_credential(data.validated_data["credential"])
+        identity, email, _, _ = verify_credential(data.validated_data["credential"])
         try:
             with transaction.atomic():
                 user = User.objects.select_for_update().get(pk=request.user.pk)

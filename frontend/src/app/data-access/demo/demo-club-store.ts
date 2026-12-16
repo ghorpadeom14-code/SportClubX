@@ -1,7 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, Injectable, inject, signal } from '@angular/core';
-import { facilityTypes, membershipStatuses, seedAdminWorkspace, singular, sportTypes } from './admin-demo-data';
-import type { AdminDraft, AdminEntity, AdminKind, AdminMember, AdminSport, AdminWorkspace } from './admin-demo-data';
+import { demoCatalogue } from './demo-catalogue-fixtures';
+import { facilityTypes, membershipStatuses, seedAdminWorkspace, singular, sportTypes } from './demo-club-data';
+import type { AdminDraft, AdminEntity, AdminKind, AdminMember, AdminSport, AdminWorkspace } from './demo-club-data';
 
 const key = 'sportclubx-admin-workspace';
 const version = 1;
@@ -25,8 +26,10 @@ export class AdminDemoStore {
 
   nextId(kind: AdminKind): string {
     const prefix = prefixes[kind];
-    const highest = this.records(kind).reduce((number, item) =>
-      Math.max(number, Number(new RegExp('^' + prefix + '-(\\d{1,8})$').exec(item.id)?.[1] ?? 0)), 0);
+    const identifiers = this.records(kind).map(item => item.id);
+    if (kind === 'coaches') identifiers.push(...(this.data().retiredCoachIds ?? []));
+    const pattern = new RegExp('^' + prefix + '-(\\d{1,8})$', 'i');
+    const highest = identifiers.reduce((number, id) => Math.max(number, Number(pattern.exec(id)?.[1] ?? 0)), 0);
     return prefix + '-' + String(highest + 1).padStart(3, '0');
   }
 
@@ -52,6 +55,7 @@ export class AdminDemoStore {
       ...draft, id: current ? current.id : draft.id.trim(), name: draft.name.trim(),
       ...('email' in draft ? { email: draft.email.trim().toLowerCase() } : {}),
       status: current?.status ?? 'Active',
+      ...(draft.kind === 'coaches' ? { published: draft.published ?? (current?.kind === 'coaches' && current.published === true) } : {}),
       ...(draft.kind === 'members' ? { registeredAt: current?.kind === 'members' ? current.registeredAt : new Date().toISOString() } : {}),
     } as AdminEntity;
     const error = this.validate(record, current);
@@ -81,6 +85,20 @@ export class AdminDemoStore {
     return null;
   }
 
+  deleteCoach(id: string): string | null {
+    const coach = this.data().entities.find(item => item.kind === 'coaches' && item.id === id);
+    if (!coach) return 'This coach is unavailable.';
+    if (this.data().operations.some(operation => operation.coachId === id)) return 'This coach has linked demo sessions.';
+    const data = this.data();
+    this.record(data.entities.filter(item => item !== coach), 'Deleted ' + coach.name,
+      [...(data.retiredCoachIds ?? []), id]);
+    return null;
+  }
+
+  reset(): void {
+    this.persist(seedAdminWorkspace());
+  }
+
   markAllRead(): void {
     const data = this.data();
     this.persist({ ...data, activity: data.activity.map(item => ({ ...item, read: true })) });
@@ -95,7 +113,8 @@ export class AdminDemoStore {
     const entities = this.data().entities;
     if (!/^[a-z0-9][a-z0-9-]{1,23}$/i.test(record.id)) return 'Use an identifier with 2–24 letters, numbers or hyphens.';
     if (!record.name || record.name.length > 80) return 'Enter a name up to 80 characters.';
-    if (entities.some(item => item !== previous && item.id.toLowerCase() === record.id.toLowerCase())) return 'That identifier is already in use.';
+    if (this.data().retiredCoachIds?.some(id => id.toLowerCase() === record.id.toLowerCase()) ||
+        entities.some(item => item !== previous && item.id.toLowerCase() === record.id.toLowerCase())) return 'That identifier is already in use.';
     if ('email' in record) {
       if (!validEmail(record.email)) return 'Enter a valid fictional email address.';
       if (entities.some(item => item !== previous && 'email' in item && item.email.toLowerCase() === record.email.toLowerCase())) {
@@ -120,6 +139,10 @@ export class AdminDemoStore {
     if (record.kind === 'sports' && (!sportTypes.includes(record.sportType) || !record.category.trim() || record.category.length > 60)) {
       return 'Choose a sport type and enter a category up to 60 characters.';
     }
+    if (record.kind === 'coaches' && ((record.biography?.length ?? 0) > 2000 || (record.specialization?.length ?? 0) > 120 ||
+        (record.qualificationLabels?.length ?? 0) > 30 || record.qualificationLabels?.some(label => label.length > 160))) {
+      return 'Use a shorter public coach profile or qualification list.';
+    }
     if (record.kind === 'members' && !membershipStatuses.includes(record.membership)) return 'Select a valid membership status.';
     if (record.kind === 'staff' && [record.department, record.jobRole].some(value => !value.trim() || value.length > 60)) {
       return 'Enter a department and job role up to 60 characters each.';
@@ -127,9 +150,9 @@ export class AdminDemoStore {
     return null;
   }
 
-  private record(entities: readonly AdminEntity[], title: string): void {
+  private record(entities: readonly AdminEntity[], title: string, retiredCoachIds = this.data().retiredCoachIds): void {
     const data = this.data();
-    this.persist({ ...data, entities, activity: [{
+    this.persist({ ...data, entities, retiredCoachIds, activity: [{
       id: globalThis.crypto.randomUUID(), title, at: new Date().toISOString(), read: false,
     }, ...data.activity] });
   }
@@ -152,10 +175,15 @@ export class AdminDemoStore {
       const parsed: { version?: number; data?: AdminWorkspace } = JSON.parse(stored);
       const data = parsed.data;
       if (parsed.version === version && data && Array.isArray(data.entities) && Array.isArray(data.operations) &&
+          (data.retiredCoachIds === undefined || Array.isArray(data.retiredCoachIds) && data.retiredCoachIds.every(isText)) &&
           Array.isArray(data.activity) && data.entities.every(entity => this.isRecord(entity)) &&
           data.operations.every(item => isText(item?.title) && isText(item.id) && isText(item.facilityId) && isText(item.sportId) &&
             Number.isInteger(item.participants) && hasDate(item.startsAt)) &&
-          data.activity.every(item => isText(item?.title) && isText(item.id) && hasDate(item.at) && typeof item.read === 'boolean')) return data;
+          data.activity.every(item => isText(item?.title) && isText(item.id) && hasDate(item.at) && typeof item.read === 'boolean')) {
+        return { ...data, entities: data.entities.map(entity => entity.kind === 'coaches' && entity.published === undefined
+          ? { ...entity, published: demoCatalogue.some(sport => entity.id === 'coach-' + sport.id) }
+          : entity) };
+      }
     } catch {
       // Keep an unreadable or newer snapshot available for recovery.
     }
@@ -171,7 +199,11 @@ export class AdminDemoStore {
     if (entity.kind === 'sports') return sportTypes.includes(entity.sportType) && isText(entity.category);
     if (!Array.isArray(entity.sportIds) || !entity.sportIds.every(isText)) return false;
     if (entity.kind === 'members') return isText(entity.email) && membershipStatuses.includes(entity.membership) && hasDate(entity.registeredAt);
-    if (entity.kind === 'coaches') return isText(entity.email);
+    if (entity.kind === 'coaches') return isText(entity.email) &&
+      (entity.published === undefined || typeof entity.published === 'boolean') &&
+      (entity.specialization == null || isText(entity.specialization)) &&
+      (entity.biography == null || isText(entity.biography)) &&
+      (entity.qualificationLabels === undefined || Array.isArray(entity.qualificationLabels) && entity.qualificationLabels.every(isText));
     return facilityTypes.includes(entity.facilityType) && Number.isInteger(entity.capacity);
   }
 }

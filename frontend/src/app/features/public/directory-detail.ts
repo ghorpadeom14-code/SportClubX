@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { normalizeApiError } from '../../data-access/api/api-error';
+import { ApiError, normalizeApiError } from '../../data-access/api/api-error';
 import { VideoBackground } from '../../shared/motion/video-background';
 import { Icon } from '../../shared/ui/icon';
 import { PreviewState } from '../../shared/ui/preview-state';
@@ -27,12 +27,17 @@ export class DirectoryDetail {
     initialValue: this.route.snapshot.paramMap.get('slug') ?? '',
   });
 
+  private readonly previewRecord = computed(() => this.data.previewRows(this.kind).find(entry => entry.slug === (this.kind === 'facilities' && this.slug() === 'club-courts' ? 'tennis-court' : this.slug())));
   protected readonly detail = rxResource({
-    params: () => this.slug() || undefined,
-    stream: ({ params }) => this.data.detail(this.kind, params),
+    params: () => !this.isPreview && this.slug() ? {
+      slug: this.slug(), revision: this.data.catalogueRevision(),
+      coachRevision: this.kind === 'coaches' ? this.data.coachRevision() : 0,
+    } : undefined,
+    stream: ({ params }) => this.data.detail(this.kind, params.slug),
   });
-  protected readonly record = computed(() => this.detail.hasValue() ? this.detail.value() : undefined);
+  protected readonly record = computed(() => this.isPreview ? this.previewRecord() : this.detail.hasValue() ? this.detail.value() : undefined);
   protected readonly error = computed(() => {
+    if (this.isPreview && !this.previewRecord()) return new ApiError('not-found');
     const error = this.detail.error();
     return error ? normalizeApiError(error) : null;
   });
@@ -43,21 +48,22 @@ export class DirectoryDetail {
     return entry?.kind === 'sports' ? entry.id : undefined;
   });
   protected readonly programs = rxResource({
-    params: this.sportId,
-    stream: ({ params }) => this.data.programs(params),
+    params: () => this.sportId() ? { sport: this.sportId()!, revision: this.data.catalogueRevision() } : undefined,
+    stream: ({ params }) => this.data.programs(params.sport),
   });
   protected readonly facilities = rxResource({
-    params: this.sportId,
-    stream: ({ params }) => this.data.facilities(params),
+    params: () => this.sportId() ? { sport: this.sportId()!, revision: this.data.catalogueRevision() } : undefined,
+    stream: ({ params }) => this.data.facilities(params.sport),
   });
   protected readonly coaches = rxResource({
-    params: this.sportId,
-    stream: ({ params }) => this.data.coaches(params),
+    params: () => { const sport = this.sportId(); return sport ? { sport, revision: this.data.coachRevision() } : undefined; },
+    stream: ({ params }) => this.data.coaches(params.sport),
   });
   protected readonly sportIndex = rxResource({
     params: () => {
       const entry = this.record();
-      return entry && entry.kind !== 'sports' && entry.sportIds.length ? entry.id : undefined;
+      return entry && entry.kind !== 'sports' && entry.sportIds.length
+        ? { id: entry.id, revision: this.data.catalogueRevision() } : undefined;
     },
     stream: () => this.data.sportsIndex(),
   });

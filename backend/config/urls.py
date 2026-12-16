@@ -17,4 +17,5 @@ urlpatterns = [
     path("api/v1/auth/logout/", auth_api.LogoutView.as_view()),
     path("api/v1/auth/session/", auth_api.SessionView.as_view()),
     path("api/v1/member/profile/", auth_api.ProfileView.as_view()),
+    path("api/v1/admin/profile/", auth_api.AdminSelfProfileView.as_view()),
 ]

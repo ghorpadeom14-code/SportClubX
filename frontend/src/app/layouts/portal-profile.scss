@@ -7,6 +7,8 @@
   animation: profile-menu-in var(--motion-duration-fast) var(--motion-ease);
 }
 .profile-menu p { font-size: .74rem; color: var(--ink-muted); padding: .35rem .45rem; }
+.member-identity { display: grid; gap: .2rem; overflow-wrap: anywhere; }
+.member-identity strong { color: var(--ink); font-size: .88rem; }
 .profile-menu button, .profile-menu a {
   display: flex; align-items: center; justify-content: space-between; width: 100%;
   padding: .4rem .5rem; min-height: 44px; text-align: start; font-size: .82rem; font-weight: 700;

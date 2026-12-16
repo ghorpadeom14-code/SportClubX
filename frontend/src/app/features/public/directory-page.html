@@ -3,12 +3,12 @@
     <a routerLink="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">{{ labels.title }}</span>
   </nav>
   <header class="directory-header" [attr.data-kind]="kind" scxFadeContent>
-    @if (isPreview) { <p class="kicker">Catalogue preview</p> }
+    @if (isPreview) { <p class="kicker">Demo catalogue</p> }
     <h1 class="display-title">{{ labels.title }}</h1>
     <p>{{ labels.description }}</p>
     @if (isPreview) {
       <p class="muted">{{ kind === 'sports' ? 'Illustrative sports. Club schedules and availability are pending.' :
-        'Illustrative entries. Club schedules, availability and coach credentials are pending.' }}</p>
+        'Fictional club records and illustrative imagery.' }}</p>
     }
   </header>
 
@@ -99,7 +99,7 @@
         @switch (entry.kind) {
           @case ('sports') { <scx-sport-card [sport]="entry.card" [detailPath]="['/sports', entry.slug]" /> }
           @case ('facilities') { <scx-facility-card [entry]="entry" /> }
-          @case ('coaches') { <scx-coach-card [entry]="entry" /> }
+          @case ('coaches') { <scx-coach-card [entry]="entry" [sports]="sportsChoices()" /> }
         }
       }
     </div>

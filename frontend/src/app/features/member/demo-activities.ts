@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PreviewState } from '../../shared/ui/preview-state';
 import { ImageFallback } from '../../shared/ui/image-fallback';
 import { DemoConfirm } from './demo-confirm';
-import { dateAfter, demoCatalogue, demoFacilities, localDay, type DemoTraining } from './member-demo-data';
+import { dateAfter, localDay, type DemoTraining } from './member-demo-data';
 import { MemberDemoStore } from './member-demo-store';
 
 @Component({
@@ -17,9 +17,9 @@ import { MemberDemoStore } from './member-demo-store';
 export class DemoActivities {
   readonly section = input.required<string>();
   protected readonly store = inject(MemberDemoStore);
-  protected readonly sports = demoCatalogue;
-  protected readonly facilities = demoFacilities;
-  protected readonly facilityId = signal<string>(demoFacilities[0].id);
+  protected readonly sports = this.store.sports;
+  protected readonly facilities = this.store.facilities;
+  protected readonly facilityId = signal(this.facilities()[0]?.id ?? '');
   protected readonly firstDay = localDay(new Date());
   protected readonly lastDay = localDay(dateAfter(13));
   protected readonly date = signal(localDay(dateAfter(1)));
@@ -29,17 +29,17 @@ export class DemoActivities {
   protected readonly enrollmentFilter = signal('');
   protected readonly calendar = signal(false);
   protected readonly latestFirst = signal(false);
-  protected readonly facility = computed(() => this.facilities.find(facility => facility.id === this.facilityId()));
+  protected readonly facility = computed(() => this.facilities().find(facility => facility.id === this.facilityId()));
   protected readonly slots = computed(() => this.store.availableSlots(this.facilityId(), this.date()));
   protected readonly history = computed(() => this.store.data().bookings
     .filter(booking => !this.store.upcomingBookings().some(item => item.id === booking.id))
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt)));
-  protected readonly availableSports = computed(() => this.sports.filter(sport =>
-    this.matches(sport.name, sport.type, sport.coach) &&
+  protected readonly availableSports = computed(() => this.sports().filter(sport =>
+    this.matches(sport.name, sport.category, this.store.coachNames(sport.id)) &&
     (!this.enrollmentFilter() || this.joinedSport(sport.id) === (this.enrollmentFilter() === 'enrolled'))));
   protected readonly schedule = computed(() => this.store.upcomingTraining()
     .filter(session => (!this.sportFilter() || session.sport === this.sportFilter()) &&
-      this.matches(session.name, session.coach, session.facility))
+      this.matches(session.name, this.store.trainingCoach(session), session.facility))
     .sort((a, b) => (this.latestFirst() ? -1 : 1) * a.startsAt.localeCompare(b.startsAt)));
   protected readonly days = computed(() => {
     const days = new Map<string, DemoTraining[]>();
@@ -54,7 +54,7 @@ export class DemoActivities {
 
   protected joinedSport(id: string): boolean { return this.store.data().enrolled.includes(id); }
   protected joinedSession(id: string): boolean { return this.store.data().joined.includes(id); }
-  protected facilityName(id: string): string { return this.facilities.find(item => item.id === id)?.name ?? 'Club facility'; }
+  protected facilityName(id: string): string { return this.store.facilityName(id); }
   protected chooseFacility(id: string): void { this.facilityId.set(id); this.selectedSlot.set(''); }
   protected chooseDate(day: string): void { this.date.set(day); this.selectedSlot.set(''); }
 

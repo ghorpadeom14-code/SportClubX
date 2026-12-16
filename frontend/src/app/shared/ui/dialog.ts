@@ -10,7 +10,7 @@ let nextDescriptionId = 0;
   template: `
     <dialog #panel [class.drawer]="drawer()" [attr.aria-label]="title()"
       [attr.aria-describedby]="description() ? descriptionId : null"
-      (click)="onBackdropClick($event)" (close)="handleClose()">
+      (click)="onBackdropClick($event)" (cancel)="handleCancel($event)" (close)="handleClose()">
       <header>
         <h2>{{ title() }}</h2>
         <button type="button" class="icon-button" (click)="close()" aria-label="Close dialog" autofocus>
@@ -75,6 +75,7 @@ export class Dialog {
   readonly drawer = input(false);
   readonly description = input('');
   readonly dismissOnBackdrop = input(true);
+  readonly allowClose = input<() => boolean>();
   protected readonly descriptionId = 'dialog-description-' + ++nextDescriptionId;
   readonly closed = output();
   private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
@@ -90,9 +91,12 @@ export class Dialog {
 
   close(): void {
     const panel = this.panel().nativeElement;
-    if (panel.open) panel.close();
+    if (panel.open && (this.allowClose()?.() ?? true)) panel.close();
   }
 
+  protected handleCancel(event: Event): void {
+    if (this.allowClose()?.() === false) event.preventDefault();
+  }
   protected onBackdropClick(event: MouseEvent): void {
     if (this.dismissOnBackdrop() && event.target === this.panel().nativeElement) this.close();
   }

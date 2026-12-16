@@ -37,7 +37,7 @@ module.exports = async function verifyDemo(context, { local = false } = {}) {
   await viewport(1440, 950);
   await media('light', 'reduce');
   await goto('/auth/sign-in', 'SIGN IN');
-  await waitFor(async () => assert.ok(apiRequests.includes('/api/v1/auth/session/')));
+  await waitFor(async () => assert.ok(failedResources.some(({path}) => path === (local ? '/api/v1/auth/csrf/' : '/api/v1/auth/session/'))));
   assert.ok(await evaluate('Boolean(document.querySelector("form #auth-email") && document.querySelector("form #auth-password"))'));
   const beforeDemo = apiRequests.length;
   await evaluate('document.querySelector(".demo-entry").focus()');
@@ -174,7 +174,7 @@ module.exports = async function verifyDemo(context, { local = false } = {}) {
   await goto('/member', 'SIGN IN');
   assert.match(await evaluate('location.search'), /returnTo=%2Fmember/);
   assert.deepEqual(errors, []);
-  assert.deepEqual(failedResources.filter(item => item.path !== '/api/v1/auth/session/'), []);
+  assert.deepEqual(failedResources.filter(({path}) => !/^\/api\/v1\/auth\/(csrf|refresh|session)\/$/.test(path)), []);
   console.log('Chrome passed: keyboard entry, sidebar collapse, profile validation and refresh, enrolment, training, booking, membership, receipts, notifications, settings, public events, Admin denial, and exit.');
   console.log('Verified light and dark layouts at 320, 390, 768, 1024 and 1440px. Zero Django requests while the demo was active.');
 };

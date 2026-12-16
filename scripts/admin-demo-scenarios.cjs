@@ -72,7 +72,7 @@ module.exports = async function verifyAdminDemo(context, { local = false } = {})
   await viewport(1440, 950);
   await media('light', 'reduce');
   await goto('/auth/sign-in', 'SIGN IN');
-  await waitFor(async () => assert.ok(failedResources.some(({path}) => path === '/api/v1/auth/session/')));
+  await waitFor(async () => assert.ok(failedResources.some(({path}) => path === (local ? '/api/v1/auth/csrf/' : '/api/v1/auth/session/'))));
   const preDemo = apiRequests.length;
   await evaluate('document.querySelector(".admin-demo-entry").focus()');
   await key('Enter', 13);

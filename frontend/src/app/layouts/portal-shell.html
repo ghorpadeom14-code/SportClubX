@@ -41,7 +41,8 @@
             (account)="choose('account', true)" (settings)="choose('settings', true)" (exitDemo)="exitDemo()" />
         } @else {
           <button class="icon-button" type="button" aria-label="Open notifications" (click)="inbox.open()"><scx-icon name="bell" /></button>
-          <scx-portal-profile [title]="config().title" (account)="choose('account')" />
+          <scx-portal-profile [title]="config().title" [memberIdentity]="profileStore()?.identity()"
+            (account)="choose('account', true)" (settings)="choose('settings', true)" />
         }
       </div>
     </header>
@@ -58,11 +59,13 @@
         <p class="storage-warning" role="status">{{ warning }}</p>
       }
       <div class="workspace-title">
-        <div><p class="kicker">{{ demoActive() ? 'Member demo' : 'Dashboard preview' }}</p><h1>{{ config().title }}</h1></div>
+        <div><p class="kicker">{{ demoActive() ? 'Member demo' : authenticatedAdmin() ? 'Club administration' : 'Dashboard preview' }}</p><h1>{{ config().title }}</h1></div>
         @if (sectionId() !== 'overview') { <span class="section-name">{{ selected().label }}</span> }
       </div>
 
-      @if (sectionId() === 'overview') {
+      @if (sectionId() === 'overview' && authenticatedAdmin()) {
+        <scx-live-admin-dashboard />
+      } @else if (sectionId() === 'overview') {
         <scx-portal-dashboard [config]="config()" [showExamples]="showExamples()" [(selectedTab)]="focusTab" (navigate)="choose($event, true)" />
       } @else if (demoActive()) {
         @switch (sectionId()) {
@@ -80,6 +83,19 @@
           @case ('training') { <scx-demo-activities section="training" /> }
           @case ('reservations') { <scx-demo-activities section="reservations" /> }
         }
+      } @else if (profileStore() && (sectionId() === 'account' || sectionId() === 'settings')) {
+        <scx-member-profile-page [settings]="sectionId() === 'settings'" />
+      } @else if (authenticatedAdmin() && sectionId() === 'members') {
+        <scx-live-members />
+      } @else if (authenticatedAdmin() && sectionId() === 'sports') {
+        <scx-live-catalogue-admin kind="sports" />
+      } @else if (authenticatedAdmin() && sectionId() === 'facilities') {
+        <scx-live-catalogue-admin kind="facilities" />
+      } @else if (authenticatedAdmin() && sectionId() === 'coaches') {
+        @defer { <scx-live-coaches /> }
+        @placeholder { <p role="status">Loading coach management…</p> }
+      } @else if (authenticatedAdmin() && sectionId() === 'programs') {
+        <scx-live-catalogue-admin kind="programs" />
       } @else if (showExamples() && portalKind() === 'admin' && sectionId() === 'facilities') {
         <scx-facilities-table-preview />
       } @else if (portalKind() === 'super-admin' && sectionId() === 'analytics') {

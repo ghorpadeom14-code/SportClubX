@@ -67,8 +67,11 @@
 <scx-dialog #profile title="Demo Admin profile" (closed)="accountMenu.focusMenu()">
   <div class="admin-details"><h3>{{ identity.name }}</h3><p>{{ identity.position }}</p>
     <p class="muted">This identity has access to the offline Admin Demo.</p>
+    <button class="button button--outline" type="button" (click)="profile.close(); resetConfirm.open('Reset Admin Demo records?', resetWorkspace)">Reset Admin Demo</button>
   </div>
 </scx-dialog>
+
+<scx-demo-confirm #resetConfirm />
 
 <scx-dialog #notifications title="Demo notifications">
   <div class="admin-details">

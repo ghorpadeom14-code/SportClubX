@@ -1,0 +1,130 @@
+<section aria-labelledby="member-profile-heading" class="member-profile">
+  <h2 id="member-profile-heading">{{ settings() ? 'Account settings' : 'My profile' }}</h2>
+  @if (store.loading()) {
+    <p role="status">Loading your profile…</p>
+  } @else if (store.error()) {
+    <div class="panel detail-card">
+      <p role="alert">Your profile could not be loaded.</p>
+      <button class="button button--outline button--small" type="button" (click)="store.reload()">Retry profile</button>
+    </div>
+  } @else if (store.profile(); as profile) {
+    <div class="panel identity-card">
+      <scx-profile-avatar [initials]="store.identity().initials" [pictureUrl]="profile.pictureUrl" />
+      <div>
+        <h3>{{ store.identity().name }}</h3>
+        <p class="muted">{{ profile.email }}</p>
+        <p class="muted">@if (store.memberProfile(); as member) { {{ member.memberNo }} · }{{ store.identity().roles }}</p>
+      </div>
+      <button type="button" class="button button--primary button--small" (click)="edit(profile)">Edit profile</button>
+    </div>
+
+    <div class="details-grid">
+      <section class="panel detail-card" aria-labelledby="personal-heading">
+        <h3 id="personal-heading">Personal information</h3>
+        <dl>
+          <div><dt>First name</dt><dd>{{ profile.firstName || 'Not provided' }}</dd></div>
+          <div><dt>Last name</dt><dd>{{ profile.lastName || 'Not provided' }}</dd></div>
+          @if (store.admin) {
+            <div><dt>Display name</dt><dd>{{ profile.displayName || 'Not provided' }}</dd></div>
+          }
+          <div><dt>Email</dt><dd>{{ profile.email }}</dd></div>
+          <div><dt>Phone</dt><dd>{{ profile.phone || 'Not provided' }}</dd></div>
+          <div>
+            <dt>Date of birth</dt>
+            <dd>
+              @if (profile.dateOfBirth; as dateOfBirth) {
+                <time [attr.datetime]="dateOfBirth">{{ dateOfBirth }}</time>
+              } @else {
+                Not provided
+              }
+            </dd>
+          </div>
+          <div><dt>Gender</dt><dd>{{ profile.gender || 'Not provided' }}</dd></div>
+          <div><dt>Address</dt><dd>{{ profile.address || 'Not provided' }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel detail-card" aria-labelledby="account-heading">
+        <h3 id="account-heading">Account information</h3>
+        <dl>
+          @if (store.memberProfile(); as member) {
+            <div><dt>Member number</dt><dd>{{ member.memberNo }}</dd></div>
+          }
+          <div><dt>Account ID</dt><dd>{{ profile.userId }}</dd></div>
+          <div><dt>Joined</dt><dd>{{ profile.dateJoined | date:'mediumDate' }}</dd></div>
+          <div><dt>Assigned role</dt><dd>{{ store.identity().roles }}</dd></div>
+          <div><dt>Account status</dt><dd>{{ profile.isActive ? 'Active' : 'Inactive' }}</dd></div>
+          @if (store.memberProfile(); as member) {
+            <div><dt>Member status</dt><dd>{{ member.status | titlecase }}</dd></div>
+          }
+          <div><dt>Google account</dt><dd>{{ profile.googleLinked ? 'Connected' : 'Not connected' }}</dd></div>
+          <div><dt>Last sign-in</dt><dd>{{ (profile.lastLogin | date:'medium') || 'Unavailable' }}</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    @if (!settings() && store.memberProfile(); as member) {
+      <section class="panel detail-card" aria-labelledby="membership-heading">
+        <h3 id="membership-heading">Membership overview</h3>
+        @if (member.currentMembership; as term) {
+          <dl>
+            <div><dt>Plan</dt><dd>{{ term.planName }}</dd></div>
+            <div><dt>Status</dt><dd>{{ term.effectiveStatus | titlecase }}</dd></div>
+            <div><dt>Starts</dt><dd>{{ term.startsAt | date:'mediumDate' }}</dd></div>
+            <div><dt>Expires</dt><dd>{{ term.endsAt | date:'mediumDate' }}</dd></div>
+          </dl>
+          @if (term.includedBenefits.length) {
+            <h4>Included benefits</h4>
+            <ul>@for (benefit of term.includedBenefits; track $index) { <li>{{ benefit }}</li> }</ul>
+          }
+        } @else {
+          <p class="muted">There is no current membership on your account.</p>
+        }
+      </section>
+    }
+  }
+
+  @if (settings()) {
+    <section class="panel detail-card" aria-labelledby="signout-heading">
+      <h3 id="signout-heading">Sign-in session</h3>
+      <button type="button" class="button button--outline button--small" [disabled]="signingOut()" (click)="signOut()">
+        {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+      </button>
+      @if (logoutError()) { <p role="alert">We could not sign you out. Please try again.</p> }
+    </section>
+  }
+</section>
+
+<scx-dialog #editor title="Edit profile" [allowClose]="allowClose" (closed)="editorClosed()">
+  <form class="edit-form" [formGroup]="form" (ngSubmit)="save()" (input)="clearError($event)" novalidate [attr.aria-busy]="saving()">
+    <p class="muted">Email stays linked to your sign-in account.</p>
+    <fieldset class="edit-fields" [disabled]="saving()">
+      <legend class="sr-only">Personal details</legend>
+      @for (field of fields; track field.key) {
+        <scx-field [label]="field.label + (required(field.key) ? ' (required)' : '')" [controlId]="'profile-' + field.key" [error]="errors()[field.key] || ''">
+          <input class="control" [id]="'profile-' + field.key" [type]="field.type" [formControlName]="field.key"
+            [attr.autocomplete]="field.autocomplete" [attr.maxlength]="field.max" [required]="required(field.key)"
+            [attr.max]="field.key === 'dateOfBirth' ? latestBirthDate : null" [attr.aria-invalid]="!!errors()[field.key]"
+            [attr.aria-describedby]="errors()[field.key] ? 'profile-' + field.key + '-error' : null">
+        </scx-field>
+      }
+    </fieldset>
+    @if (error()) {
+      <scx-notice tone="danger" [message]="error()" (dismiss)="error.set('')" />
+    }
+    @if (confirmDiscard()) {
+      <div class="panel detail-card" role="group" aria-label="Unsaved changes">
+        <p>Discard your unsaved changes?</p>
+        <div class="form-actions">
+          <button type="button" class="button button--outline button--small" (click)="confirmDiscard.set(false)">Keep editing</button>
+          <button type="button" class="button button--outline button--small" (click)="discard()">Discard changes</button>
+        </div>
+      </div>
+    } @else {
+      <div class="form-actions">
+        <button type="button" class="button button--outline button--small" [disabled]="saving()" (click)="editor.close()">Cancel</button>
+        <button type="submit" class="button button--primary button--small" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+      </div>
+    }
+  </form>
+</scx-dialog>

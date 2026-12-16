@@ -46,7 +46,7 @@ describe('public catalogue data integration', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: CATALOGUE_MODE, useValue: mode },
-        ...(signedIn ? [{ provide: AccountsApi, useValue: { getSession: () => of({
+        ...(signedIn ? [{ provide: AccountsApi, useValue: { refresh: () => of({ access: 'fixture-access' }), getSession: () => of({
           userId: '1', email: 'tester@example.invalid', memberId: '2', staffId: '3',
           portals: ['admin', 'member'], capabilities: [], expiresAt: '2099-01-01T00:00:00Z',
         }) } }] : []),
@@ -61,12 +61,6 @@ describe('public catalogue data integration', () => {
     }
   }
 
-  function clickNav(harness: RouterTestingHarness, label: string): void {
-    const sidebar = harness.routeNativeElement?.querySelectorAll<HTMLButtonElement>('.sidebar button');
-    Array.from(sidebar ?? []).find(button => button.textContent?.trim() === label)!.click();
-    harness.detectChanges();
-  }
-
   function sportsNames(page: HTMLElement): readonly string[] {
     return Array.from(page.querySelectorAll('scx-sport-card h3'), heading => heading.textContent!.trim());
   }
@@ -79,7 +73,7 @@ describe('public catalogue data integration', () => {
     const page = harness.routeNativeElement!;
     expect(sportsNames(page)).toEqual(['Tennis', 'Basketball', 'Football']);
     expect(page.querySelector('#facilities')?.textContent).toContain('Booking schedule pending');
-    expect(page.querySelector('#coaches')?.textContent).toContain('Club coaching profile preview');
+    expect(page.querySelector('#coaches')?.textContent).toContain('Meera Rao');
     expect(page.querySelector('#membership')?.textContent).toContain('Pricing pending');
     expect(page.querySelector('#events')?.textContent).toContain('Example formats');
     http.expectNone(() => true);
@@ -149,7 +143,7 @@ describe('public catalogue data integration', () => {
       expect(page.querySelector(`#${id} [role=alert]`)?.textContent).toContain(message);
     }
     expect(sportsNames(page)).toEqual([]);
-    expect(page.textContent).not.toContain('Club coaching profile preview');
+    expect(page.textContent).not.toContain('Meera Rao');
 
     page.querySelector<HTMLButtonElement>('#sports .catalogue-actions > button')!.click();
     http.expectOne(sportsUrl).flush(emptyPage);
@@ -202,21 +196,26 @@ describe('public catalogue data integration', () => {
     http.verify();
   });
 
-  it('keeps all portal data unavailable in live mode without exposing preview figures or fetching protected data', async () => {
+  it('reads the protected Admin catalogue in live mode without exposing preview figures', async () => {
     const http = start('live', true);
     const harness = await RouterTestingHarness.create('/admin');
-    expect(harness.routeNativeElement?.textContent).toContain('Occupancy reporting is unavailable');
+    http.expectOne('/api/v1/admin/dashboard/').flush({
+      activeMembers: 1, todayBookings: 0, openFacilities: 1, outstandingInvoices: 0,
+    });
+    http.expectOne('/api/v1/admin/profile/').flush({ userId: '1', roles: ['admin'] });
     expect(harness.routeNativeElement?.textContent).not.toContain('Example facility mix');
-    clickNav(harness, 'Facilities');
+    await harness.navigateByUrl('/admin?section=facilities');
+    http.expectOne(req => req.url === '/api/v1/admin/facilities/').flush(emptyPage);
+    http.expectOne(req => req.url === '/api/v1/admin/sports/').flush(emptyPage);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Add facility');
     expect(harness.routeNativeElement?.querySelector('scx-facilities-table-preview')).toBeNull();
-    clickNav(harness, 'Schedule');
+    await harness.navigateByUrl('/admin?section=schedule');
     expect(harness.routeNativeElement?.textContent).not.toContain('Example event formats');
 
     await harness.navigateByUrl('/super-admin');
     expect(TestBed.inject(Router).url).toBe('/not-found');
 
-    await harness.navigateByUrl('/member');
-    expect(harness.routeNativeElement?.textContent).toContain('Requires a connected member account');
     http.expectNone(() => true);
     http.verify();
   });

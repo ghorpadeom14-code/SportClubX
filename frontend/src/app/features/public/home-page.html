@@ -29,7 +29,7 @@
         <label class="filter">
           <span>Sport type</span>
           <select class="control" #sportType [value]="catalogue.filter()" (change)="sportsPreview.setCategory(sportType.value)">
-            @for (category of sportsPreview.categories; track category) { <option [value]="category">{{ category }}</option> }
+            @for (category of sportsPreview.categories(); track category) { <option [value]="category">{{ category }}</option> }
           </select>
         </label>
         <div class="filter search-filter">
@@ -56,7 +56,7 @@
 
     <div class="filter-bar">
       <div class="filter-chips" role="group" aria-label="Quick sport category filter">
-        @for (category of sportsPreview.categories; track category) {
+        @for (category of sportsPreview.categories(); track category) {
           <button type="button" class="chip" [class.selected]="catalogue.filter() === category"
             [attr.aria-pressed]="catalogue.filter() === category" (click)="catalogue.setFilter(category)">
             {{ category }}
@@ -96,7 +96,7 @@
 
   <section class="container section previews" aria-label="Club facilities and coaching">
     <scx-facility-card [facility]="data.facilities" scxScrollReveal />
-    <scx-coach-card [coach]="data.coaching" scxScrollReveal />
+    <scx-coach-card [coach]="data.coaching()" scxScrollReveal />
   </section>
 
   <section class="section plans" id="membership" aria-labelledby="membership-title">

@@ -1,14 +1,17 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { EMPTY, expand, map, of, reduce, throwError, type Observable } from 'rxjs';
 import { ApiError } from '../../data-access/api/api-error';
 import { CoachesApi } from '../../data-access/api/coaches-api';
+import { CatalogueAdminApi } from '../../data-access/api/catalogue-admin-api';
 import { FacilitiesApi } from '../../data-access/api/facilities-api';
 import { SportsApi } from '../../data-access/api/sports-api';
 import type { Page } from '../../data-access/contracts/pagination';
 import { injectCatalogueMode } from '../../data-access/catalogue-mode';
 import { sportMedia, type SportId } from '../../data-access/media/club-media';
 import type { Coach, Facility, FacilityKind, Sport } from '../../data-access/models/catalogue';
-import { coachPreview, facilityPreview, sports, type SportCardModel } from './public-preview';
+import type { SportCardModel } from './public-preview';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { DemoClubCatalogue } from '../../data-access/demo/demo-club-catalogue';
 
 export type DirectoryKind = 'sports' | 'facilities' | 'coaches';
 
@@ -85,39 +88,9 @@ export function publishedFacility(facility: Facility): FacilityEntry {
 export function publishedCoach(coach: Coach): CoachEntry {
   return {
     kind: 'coaches', id: coach.id, slug: coach.slug, name: coach.displayName, description: coach.biography ?? undefined,
-    qualifications: coach.qualificationLabels, sportIds: coach.sportIds,
+    qualifications: coach.qualificationLabels, sportIds: coach.sportIds, specialization: coach.specialization ?? undefined,
   };
 }
-
-const previewSports: readonly SportEntry[] = sports.map(card => ({
-  kind: 'sports', slug: card.media.id, id: card.id, name: card.name, card, description: card.detail,
-}));
-
-const previewFacilities: readonly FacilityEntry[] = [
-  {
-    kind: 'facilities', id: 'club-courts', slug: 'club-courts', name: 'Club courts',
-    description: 'An example of the court spaces SportClubX could offer for practice and play.',
-    facilityKind: 'COURT', sportIds: ['tennis', 'basketball'], amenities: ['Marked courts', 'Indoor practice space'],
-    image: { src: facilityPreview.image, alt: facilityPreview.alt },
-  },
-  {
-    kind: 'facilities', id: 'training-pitch', slug: 'training-pitch', name: 'Training pitch',
-    description: 'An illustrative space for football drills and small-sided games.',
-    facilityKind: 'GROUND', sportIds: ['football'], amenities: ['Outdoor playing area', 'Example floodlighting'],
-    image: { src: sportMedia.football.poster, alt: sportMedia.football.posterAlt },
-  },
-];
-
-const previewCoaches: readonly CoachEntry[] = [
-  {
-    kind: 'coaches', id: 'club-coaching', slug: 'club-coaching', name: coachPreview.profileName,
-    description: 'An example coaching profile that shows how SportClubX could present training specialties. The image illustrates a training session.',
-    specialization: coachPreview.specialization, qualifications: [], sportIds: ['tennis', 'basketball'],
-    image: { src: coachPreview.image, alt: coachPreview.alt },
-  },
-];
-
-const fixtures = { sports: previewSports, facilities: previewFacilities, coaches: previewCoaches };
 
 function collectPages<Row>(read: (cursor?: string) => Observable<Page<Row>>) {
   const seen = new Set<string>();
@@ -136,17 +109,37 @@ function collectPages<Row>(read: (cursor?: string) => Observable<Page<Row>>) {
 @Injectable()
 export class PublicDirectoryData {
   readonly mode = injectCatalogueMode();
+  private readonly demo = this.mode === 'preview' ? inject(DemoClubCatalogue) : null;
+  private readonly demoDirectory = computed(() => ({
+    sports: this.demo?.sports().map(sport => {
+      const entry = publishedSport(sport);
+      return { ...entry, card: { ...entry.card, tagline: sport.tagline, surface: sport.surface } };
+    }) ?? [],
+    facilities: this.demo?.facilities().map(facility => ({
+      ...publishedFacility(facility), description: facility.description,
+      image: facility.id === 'pitch' ? { src: sportMedia.football.poster, alt: sportMedia.football.posterAlt }
+        : { src: 'images/facilities/club-courts.jpg', alt: 'Illustrative club courts' },
+    })) ?? [],
+    coaches: this.demo?.coaches().map(coach => ({
+      ...publishedCoach(coach),
+      image: { src: 'images/coaches/training.jpg', alt: 'Illustrative sports training session' },
+    })) ?? [],
+  }));
+  private readonly demoChanges = toObservable(this.demoDirectory);
   private readonly sportApi = this.mode === 'live' ? inject(SportsApi) : null;
   private readonly facilityApi = this.mode === 'live' ? inject(FacilitiesApi) : null;
   private readonly coachApi = this.mode === 'live' ? inject(CoachesApi) : null;
+  private readonly catalogueAdmin = this.mode === 'live' ? inject(CatalogueAdminApi) : null;
+  readonly coachRevision = () => this.coachApi?.revision() ?? 0;
+  readonly catalogueRevision = () => this.catalogueAdmin?.revision() ?? 0;
 
   previewRows(kind: DirectoryKind): readonly DirectoryEntry[] {
-    return this.mode === 'preview' ? fixtures[kind] : [];
+    return this.demoDirectory()[kind];
   }
 
   detail(kind: DirectoryKind, slug: string) {
     if (this.mode === 'preview') {
-      const record = fixtures[kind].find(entry => entry.slug === slug);
+      const record = this.previewRows(kind).find(entry => entry.slug === slug);
       return record ? of(record) : throwError(() => new ApiError('not-found'));
     }
     switch (kind) {
@@ -157,14 +150,14 @@ export class PublicDirectoryData {
   }
 
   sportsIndex() {
-    if (this.mode === 'preview') return of(previewSports);
+    if (this.mode === 'preview') return this.demoChanges.pipe(map(directory => directory.sports));
     const api = this.sportApi!;
     return collectPages(cursor => api.list({ limit: 100, cursor })).pipe(map(items => items.map(publishedSport)));
   }
 
   programs(sportId: string) {
     if (this.mode === 'preview') {
-      const sport = previewSports.find(entry => entry.id === sportId);
+      const sport = this.demoDirectory().sports.find(entry => entry.id === sportId);
       return of<readonly ProgramEntry[]>(sport ? [{
         id: sport.id, title: sport.name + ' practice format', description: sport.description ?? sport.card.tagline,
       }] : []);
@@ -173,12 +166,12 @@ export class PublicDirectoryData {
   }
 
   facilities(sportId: string) {
-    if (this.mode === 'preview') return of(previewFacilities.filter(facility => facility.sportIds.includes(sportId)));
+    if (this.mode === 'preview') return this.demoChanges.pipe(map(directory => directory.facilities.filter(facility => facility.sportIds.includes(sportId))));
     return this.facilityApi!.list({ sportId, limit: 4 }).pipe(map(page => page.items.map(publishedFacility)));
   }
 
   coaches(sportId: string) {
-    if (this.mode === 'preview') return of(previewCoaches.filter(coach => coach.sportIds.includes(sportId)));
+    if (this.mode === 'preview') return this.demoChanges.pipe(map(directory => directory.coaches.filter(coach => coach.sportIds.includes(sportId))));
     return this.coachApi!.list({ sportId, limit: 4 }).pipe(map(page => page.items.map(publishedCoach)));
   }
 }

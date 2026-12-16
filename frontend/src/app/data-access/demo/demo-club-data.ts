@@ -1,4 +1,5 @@
-import { demoCatalogue, demoFacilities } from '../member/member-demo-data';
+import { demoCatalogue, demoFacilities } from './demo-catalogue-fixtures';
+import type { Coach } from '../models/catalogue';
 import type { IconName } from '../../shared/ui/icon';
 
 export type AdminKind = 'members' | 'sports' | 'coaches' | 'facilities' | 'staff';
@@ -26,8 +27,10 @@ export interface AdminMember extends EntityBase {
 export interface AdminSport extends EntityBase {
   readonly kind: 'sports'; readonly sportType: typeof sportTypes[number]; readonly category: string;
 }
-export interface AdminCoach extends EntityBase {
-  readonly kind: 'coaches'; readonly email: string; readonly sportIds: readonly string[];
+export interface AdminCoach extends EntityBase, Pick<Coach, 'sportIds' | 'biography' | 'specialization'>,
+    Partial<Pick<Coach, 'qualificationLabels'>> {
+  readonly kind: 'coaches'; readonly email: string;
+  readonly published?: boolean;
 }
 export interface AdminFacility extends EntityBase {
   readonly kind: 'facilities'; readonly facilityType: typeof facilityTypes[number]; readonly capacity: number; readonly sportIds: readonly string[];
@@ -48,6 +51,7 @@ export interface AdminWorkspace {
   readonly entities: readonly AdminEntity[];
   readonly operations: readonly AdminOperation[];
   readonly activity: readonly AdminLog[];
+  readonly retiredCoachIds?: readonly string[];
 }
 export const demoAdmin = { name: 'Riya Kulkarni', initials: 'RK', position: 'Club operations · fictional profile' } as const;
 
@@ -71,7 +75,10 @@ export function seedAdminWorkspace(now = new Date()): AdminWorkspace {
   const coaches = demoCatalogue.map<AdminCoach>(sport => ({
     kind: 'coaches', id: 'coach-' + sport.id, name: sport.coach, sportIds: [sport.id],
     email: sport.coach.toLowerCase().replace(' ', '.') + '@example.invalid',
-    status: sport.id === 'football' ? 'Inactive' : 'Active',
+    status: sport.id === 'football' ? 'Inactive' : 'Active', published: true,
+    specialization: sport.specialization,
+    biography: sport.biography,
+    qualificationLabels: [],
   }));
   const facilities = demoFacilities.map<AdminFacility>((facility, index) => ({
     kind: 'facilities', id: facility.id, name: facility.name, capacity: [4, 12, 22][index],

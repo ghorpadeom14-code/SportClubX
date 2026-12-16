@@ -48,7 +48,7 @@ class PublicSportReferences:
 
 class FacilitySerializer(PublicSportReferences, ModelProjection):
     sport_ids = related(Sport.objects.all(), source="sports", many=True, required=False)
-    capacity = serializers.IntegerField(min_value=1)
+    capacity = serializers.IntegerField(min_value=1, max_value=2147483647)
 
     class Meta:
         model = Facility
@@ -67,7 +67,7 @@ class CoachSerializer(PublicSportReferences, ModelProjection):
 class ProgramSerializer(ModelProjection):
     sport_id = related(Sport.objects.all(), source="sport")
     visibility = serializers.SerializerMethodField()
-    enrollment_limit = serializers.IntegerField(min_value=1, allow_null=True, required=False)
+    enrollment_limit = serializers.IntegerField(min_value=1, max_value=2147483647, allow_null=True, required=False)
 
     def get_visibility(self, program):
         return "PUBLIC" if program.published else "DRAFT"
@@ -246,9 +246,19 @@ class StaffDetail(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         qs = super().get_queryset()
-        if self.request.method in ("PUT", "PATCH"):
+        if self.request.method in ("PUT", "PATCH", "DELETE"):
             return qs.select_for_update()
         return qs
+
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if isinstance(instance, (Sport, Facility, Coach, Program)):
+            serializer = self.get_serializer(instance, data={"published": False}, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            return Response(status=204)
+        return super().destroy(request, *args, **kwargs)
 
     def perform_destroy(self, instance):
         try:
@@ -293,6 +303,19 @@ def staff_serializer(public, model):
 
 
         return StaffFacilitySerializer
+    if model is Program:
+        class StaffProgramSerializer(StaffSerializer):
+            def validate(self, values):
+                if self.instance is not None:
+                    enrollments = self.instance.enrollment_set.all()
+                    if "sport" in values and values["sport"].pk != self.instance.sport_id and enrollments.exists():
+                        raise serializers.ValidationError({"sportId": "A program with enrollment history cannot change sports."})
+                    limit = values.get("enrollment_limit")
+                    if limit is not None and enrollments.filter(active=True).count() > limit:
+                        raise serializers.ValidationError({"enrollmentLimit": "The limit is below current active enrollment."})
+                return values
+
+        return StaffProgramSerializer
     return StaffSerializer
 
 

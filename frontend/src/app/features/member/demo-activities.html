@@ -13,12 +13,12 @@
       <div class="member-grid">
         @for (sport of availableSports(); track sport.id) {
           <article class="panel member-card">
-            <img class="card-media" [src]="sport.media.poster" [scxImageFallback]="sport.media.poster" alt="" loading="lazy" width="760" height="500">
+            @if (sport.media; as media) { <img class="card-media" [src]="media.poster" [scxImageFallback]="media.poster" alt="" loading="lazy" width="760" height="500"> }
             <span class="status-badge" [class.status-badge--success]="joinedSport(sport.id)">{{ joinedSport(sport.id) ? 'Enrolled' : 'Available' }}</span>
             <h3>{{ sport.name }}</h3><p class="muted">{{ sport.tagline }}</p>
-            <p>Sample coach <strong>{{ sport.coach }}</strong></p>
+            <p>Sample coach <strong>{{ store.coachNames(sport.id) || 'No published coach' }}</strong></p>
             <div class="actions">
-              <a class="button button--outline button--small" [routerLink]="['/sports', sport.id]">Sport details</a>
+              <a class="button button--outline button--small" [routerLink]="['/sports', sport.slug]">Sport details</a>
               <button type="button" class="button button--primary button--small" (click)="changeSport(confirm, sport.id, sport.name)">
                 {{ joinedSport(sport.id) ? 'Leave sport' : 'Enroll' }}
               </button>
@@ -36,7 +36,7 @@
         <label class="search">Search training <input class="control" type="search" #trainingQuery (input)="query.set(trainingQuery.value)"></label>
         <label>Sport <select class="control" #sport (change)="sportFilter.set(sport.value)">
           <option value="">All sports</option>
-          @for (item of sports; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+          @for (item of sports(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
         </select></label>
         <label>Sort by <select class="control" #order (change)="latestFirst.set(order.value === 'latest')">
           <option value="soonest">Soonest first</option><option value="latest">Latest first</option>
@@ -48,7 +48,7 @@
           <span class="status-badge">{{ joinedSession(session.id) ? 'Joined' : session.seats ? session.seats + ' sample places' : 'Full' }}</span>
           <h3>{{ session.name }}</h3>
           <time [attr.datetime]="session.startsAt">{{ session.startsAt | date:'medium' }} – {{ session.endsAt | date:'shortTime' }}</time>
-          <details><summary>Session details</summary><p>{{ session.coach }} · {{ session.facility }}</p>
+          <details><summary>Session details</summary><p>{{ store.trainingCoach(session) }} · {{ session.facility }}</p>
             <a class="text-link" [routerLink]="['/sports', session.sport]">Sport details</a>
           </details>
           <button class="button button--outline button--small" type="button"
@@ -83,7 +83,7 @@
         <p class="muted section-copy">Sample availability covers the next 14 days and excludes clashes with your demo schedule.</p>
         <div class="controls">
           <label>Facility <select class="control" #venue [value]="facilityId()" (change)="chooseFacility(venue.value)">
-            @for (item of facilities; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+            @for (item of facilities(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
           </select></label>
           <label>Date <input class="control" type="date" #day [min]="firstDay" [max]="lastDay" [value]="date()" (change)="chooseDate(day.value)"></label>
           <label>Available time <select class="control" #slot [value]="selectedSlot()" (change)="selectedSlot.set(slot.value)">
@@ -92,7 +92,7 @@
           </select></label>
         </div>
         @if (facility(); as selected) {
-          <p>{{ selected.description }} <a class="text-link" [routerLink]="selected.route">Facility details</a></p>
+          <p>{{ selected.description }} <a class="text-link" [routerLink]="['/facilities', selected.slug]">Facility details</a></p>
         }
         <button class="button button--primary" type="button" [disabled]="!selectedSlot()" (click)="createBooking(confirm)">Book demo slot</button>
       </section>

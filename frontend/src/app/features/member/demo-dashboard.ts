@@ -1,5 +1,4 @@
 import type { PortalPreview } from '../../layouts/portal-previews';
-import { demoCatalogue, demoFacilities } from './member-demo-data';
 import type { MemberDemoStore } from './member-demo-store';
 
 const date = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(iso));
@@ -28,17 +27,17 @@ export function createDemoDashboard(store: MemberDemoStore): PortalPreview {
     ],
     metrics: [
       { label: 'Membership', icon: 'card', detail: (store.isActive() ? 'Active · Expires ' : 'Expired · ') + expiry, reading: { state: 'ready', value: store.activePlan().name } },
-      { label: 'Enrolled sports', icon: 'court', detail: demoCatalogue.filter(sport => data.enrolled.includes(sport.id)).map(sport => sport.name).join(' and ') || 'Explore the catalogue', reading: { state: 'ready', value: data.enrolled.length } },
+      { label: 'Enrolled sports', icon: 'court', detail: store.sports().filter(sport => data.enrolled.includes(sport.id)).map(sport => sport.name).join(' and ') || 'Explore the catalogue', reading: { state: 'ready', value: data.enrolled.length } },
       { label: 'Upcoming bookings', icon: 'calendar', detail: latest ? 'Next ' + date(latest.startsAt) : 'Browse club facilities', reading: { state: 'ready', value: store.upcomingBookings().length } },
       { label: 'Attendance', icon: 'check', detail: 'Sessions attended in the sample record', reading: { state: 'ready', value: data.attended.length } },
       { label: 'Recent payments', icon: 'card', detail: data.payments[0]?.label ?? 'No transactions', reading: { state: 'ready', value: money(store.paidTotal()) } },
     ],
     activity: [
       { title: 'Upcoming sessions', icon: 'court', empty: 'You have no upcoming sessions.', entries: store.joinedTraining().slice(0, 3).map(session => ({
-        id: session.id, title: session.name, timestamp: session.startsAt, detail: session.coach + ' · ' + session.facility,
+        id: session.id, title: session.name, timestamp: session.startsAt, detail: store.trainingCoach(session) + ' · ' + session.facility,
       })) },
       { title: 'Upcoming bookings', icon: 'calendar', empty: 'You have no upcoming bookings.', entries: store.upcomingBookings().slice(0, 3).map(booking => ({
-        id: booking.id, title: demoFacilities.find(facility => facility.id === booking.facility)?.name ?? 'Club facility',
+        id: booking.id, title: store.facilityName(booking.facility),
         timestamp: booking.startsAt, status: { label: 'Sample confirmed', tone: 'success' },
       })) },
       { title: 'Recent sample payments', icon: 'card', empty: 'You have no sample payments.', entries: data.payments.slice(0, 3).map(payment => ({

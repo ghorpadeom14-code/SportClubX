@@ -189,7 +189,7 @@ module.exports = async ({assert,evaluate,send,viewport,screenshot,goto,media,del
   await waitFor(async () => assert.deepEqual(await sportNames(), ['Basketball', 'Football', 'Tennis']));
 
   await evaluate('document.querySelector("scx-coach-card button[editorial-action]").click()');
-  await waitFor(async () => assert.equal(await evaluate('document.querySelector("dialog[open]")?.getAttribute("aria-label")'), 'Club coaching profile preview'));
+  await waitFor(async () => assert.equal(await evaluate('document.querySelector("dialog[open]")?.getAttribute("aria-label")'), 'Meera Rao'));
   await key('Escape');
   await evaluate('document.querySelector("#membership scx-membership-card button").click()');
   await waitFor(async () => assert.equal(await evaluate('document.querySelector("#membership scx-membership-card button").getAttribute("aria-pressed")'), 'true'));

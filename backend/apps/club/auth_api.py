@@ -1,14 +1,17 @@
+import re
+
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.debug import sensitive_variables
 from rest_framework import serializers, status
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
@@ -17,8 +20,9 @@ from rest_framework_simplejwt.tokens import AccessToken
 from rest_framework_simplejwt.utils import datetime_from_epoch
 
 from . import jwt_tokens
-from .api_common import MEMBER_GROUP, BrowserSessionAuthentication, OwnMember, is_club_admin
-from .models import Member, User
+from .api_common import MEMBER_GROUP, BrowserSessionAuthentication, ClubAdmin, OwnMember, is_club_admin
+from .models import AdminProfile, Member, Membership, User
+from .profile_image import trusted_google_picture
 
 
 class LoginFields(serializers.Serializer):
@@ -186,14 +190,128 @@ class ProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ("status",)
 
 
+class SelfProfileSerializer(ProfileSerializer):
+    firstName = serializers.CharField(source="user.first_name", required=False, max_length=150)
+    lastName = serializers.CharField(source="user.last_name", required=False, max_length=150)
+    email = serializers.EmailField(source="user.email", read_only=True)
+    userId = serializers.CharField(source="user_id", read_only=True)
+    dateJoined = serializers.DateTimeField(source="user.date_joined", read_only=True)
+    lastLogin = serializers.DateTimeField(source="user.last_login", read_only=True)
+    isActive = serializers.BooleanField(source="user.is_active", read_only=True)
+    dateOfBirth = serializers.DateField(
+        source="date_of_birth", format="iso-8601", input_formats=["iso-8601"], required=False, allow_null=True,
+    )
+    roles = serializers.SerializerMethodField()
+    googleLinked = serializers.SerializerMethodField()
+    pictureUrl = serializers.SerializerMethodField()
+    currentMembership = serializers.SerializerMethodField()
+
+    class Meta(ProfileSerializer.Meta):
+        fields = ProfileSerializer.Meta.fields + (
+            "firstName", "lastName", "email", "userId", "dateJoined", "lastLogin", "isActive",
+            "dateOfBirth", "gender", "address", "roles", "googleLinked", "pictureUrl", "currentMembership",
+        )
+
+    def validate_dateOfBirth(self, value):
+        if value is not None and value > timezone.localdate():
+            raise serializers.ValidationError("Date of birth cannot be in the future.")
+        return value
+
+    def validate_phone(self, value):
+        if value and (not re.fullmatch(r"\+?[0-9 ()-]+", value) or not 7 <= len(re.findall(r"[0-9]", value)) <= 15):
+            raise serializers.ValidationError("Enter a phone number containing 7 to 15 digits.")
+        return value
+
+    def get_roles(self, member):
+        return ["member", "admin"] if is_club_admin(member.user) else ["member"]
+
+    def get_googleLinked(self, member):
+        return member.user.external_identities.filter(provider="google").exists()
+
+    def get_pictureUrl(self, member):
+        return trusted_google_picture(member.google_picture_url)
+
+    def get_currentMembership(self, member):
+        now = timezone.now()
+        term = member.membership_set.select_related("plan").filter(
+            status__in=(Membership.Status.ACTIVE, Membership.Status.SCHEDULED),
+            starts_at__lte=now, ends_at__gt=now,
+        ).order_by("-starts_at", "-pk").first()
+        if term is None:
+            return None
+        plan = term.plan
+        benefits = plan.benefits.get("includedBenefits", []) if isinstance(plan.benefits, dict) else []
+        return {
+            "id": str(term.pk), "planVersionId": str(plan.pk), "planCode": plan.plan_code, "planName": plan.plan_name,
+            "effectiveStatus": Membership.Status.ACTIVE, "startsAt": term.starts_at, "endsAt": term.ends_at,
+            "includedBenefits": [label for label in benefits if isinstance(label, str)] if isinstance(benefits, list) else [],
+        }
+
+    def update(self, instance, validated_data):
+        user_fields = validated_data.pop("user", {})
+        if user_fields:
+            for field, value in user_fields.items():
+                setattr(instance.user, field, value)
+            instance.user.save(update_fields=user_fields.keys())
+        if validated_data:
+            for field, value in validated_data.items():
+                setattr(instance, field, value)
+            instance.save(update_fields=[*validated_data, "updated_at"] if instance.pk else None)
+        return instance
+
+
+class AdminSelfProfileSerializer(SelfProfileSerializer):
+    class Meta:
+        model = AdminProfile
+        fields = (
+            "displayName", "phone", "firstName", "lastName", "email", "userId", "dateJoined", "lastLogin",
+            "isActive", "dateOfBirth", "gender", "address", "roles", "googleLinked", "pictureUrl",
+        )
+
+    def get_roles(self, profile):
+        return ["admin"]
+
+    def get_pictureUrl(self, profile):
+        member = getattr(profile.user, "member", None)
+        return trusted_google_picture(member.google_picture_url) if member else None
+
+
+class AdminSelfProfileView(APIView):
+    permission_classes = [ClubAdmin]
+
+    def get(self, request):
+        profile = getattr(request.user, "admin_profile", None) or AdminProfile(user=request.user)
+        return Response(AdminSelfProfileSerializer(profile).data)
+
+    @transaction.atomic
+    def patch(self, request):
+        user = User.objects.select_for_update().filter(pk=request.user.pk).first()
+        if user is None or not is_club_admin(user):
+            raise PermissionDenied()
+        profile = AdminProfile.objects.select_for_update().filter(user=user).first() or AdminProfile(user=user)
+        profile.user = user
+        serializer = AdminSelfProfileSerializer(profile, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+
 class ProfileView(APIView):
     permission_classes = [OwnMember]
 
     def get(self, request):
-        return Response(ProfileSerializer(request.user.member).data)
+        return Response(SelfProfileSerializer(request.user.member).data)
 
+    @transaction.atomic
     def patch(self, request):
-        profile = ProfileSerializer(request.user.member, data=request.data, partial=True)
+        user = User.objects.select_for_update().filter(pk=request.user.pk, is_active=True).first()
+        member = Member.objects.select_for_update().filter(user_id=request.user.pk).exclude(
+            status=Member.Status.ARCHIVED,
+        ).first() if user is not None else None
+        if member is None:
+            raise PermissionDenied()
+        member.user = user
+        profile = SelfProfileSerializer(member, data=request.data, partial=True)
         profile.is_valid(raise_exception=True)
         profile.save()
         return Response(profile.data)

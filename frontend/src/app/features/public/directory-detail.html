@@ -7,7 +7,7 @@
 
   @if (record(); as entry) {
     <header class="directory-header" [attr.data-kind]="entry.kind">
-      @if (isPreview) { <p class="kicker">Catalogue preview</p> }
+      @if (isPreview) { <p class="kicker">Demo catalogue</p> }
       <h1 class="display-title">{{ entry.name }}</h1>
       @if (entry.kind === 'sports') { <span class="status-badge">{{ entry.card.type }}</span> }
       @if (entry.kind === 'facilities') { <span class="status-badge">{{ facilityKinds[entry.facilityKind] }}</span> }

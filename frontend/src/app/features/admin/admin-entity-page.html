@@ -29,6 +29,10 @@
             <div><dt>Facility type</dt><dd>{{ record.facilityType }}</dd></div>
             <div><dt>Capacity</dt><dd>{{ record.capacity }}</dd></div>
           }
+          @case ('coaches') {
+            <div><dt>Publication</dt><dd>{{ record.published === true ? 'Published' : 'Draft' }}</dd></div>
+            @if (record.specialization) { <div><dt>Specialization</dt><dd>{{ record.specialization }}</dd></div> }
+          }
           @case ('staff') {
             <div><dt>Department</dt><dd>{{ record.department }}</dd></div>
             <div><dt>Job role</dt><dd>{{ record.jobRole }}</dd></div>
@@ -56,6 +60,7 @@
         <button class="button button--outline" type="button" (click)="openStatus(record, detail, confirmation)">
           {{ record.status === 'Active' ? 'Deactivate' : 'Reactivate' }}
         </button>
+        @if (record.kind === 'coaches') { <button class="button button--outline" type="button" (click)="deleteCoach(record, detail, confirmation)">Delete coach</button> }
       </div>
     </div>
   }
@@ -80,6 +85,12 @@
             @for (status of membershipStatuses; track status) { <option [value]="status">{{ status }}</option> }
           </select>
         </scx-field>
+      }
+      @case ('coaches') {
+        <scx-field label="Specialization" controlId="admin-coach-specialization"><input class="control" id="admin-coach-specialization" formControlName="specialization" maxlength="120"></scx-field>
+        <scx-field label="Public biography" controlId="admin-coach-biography"><textarea class="control" id="admin-coach-biography" formControlName="biography" maxlength="2000"></textarea></scx-field>
+        <scx-field label="Sample qualifications (one per line)" controlId="admin-coach-qualifications"><textarea class="control" id="admin-coach-qualifications" formControlName="qualifications"></textarea></scx-field>
+        <label><input type="checkbox" formControlName="published"> Publish public profile when active</label>
       }
       @case ('sports') {
         <scx-field label="Category" controlId="admin-record-category">

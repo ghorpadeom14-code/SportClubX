@@ -31,11 +31,46 @@ export interface Member {
   readonly status: MemberStatus;
 }
 
+export interface MemberProfileChanges {
+  readonly displayName?: string;
+  readonly firstName?: string;
+  readonly lastName?: string;
+  readonly phone?: string;
+  readonly dateOfBirth?: string | null;
+  readonly gender?: string;
+  readonly address?: string;
+}
+
 /** Owner-only profile projection. Staff member lists use Member. */
-export interface MemberProfile extends Member {
-  readonly emergencyName?: string | null;
-  readonly emergencyPhone?: string | null;
-  readonly onboardingAt?: Timestamp | null;
+export interface AccountProfile {
+  readonly displayName: string;
+  readonly userId: EntityId;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly email: string;
+  readonly phone: string;
+  readonly dateOfBirth: string | null;
+  readonly gender: string;
+  readonly address: string;
+  readonly dateJoined: Timestamp;
+  readonly lastLogin: Timestamp | null;
+  readonly isActive: boolean;
+  readonly roles: readonly ('member' | 'admin')[];
+  readonly googleLinked: boolean;
+  readonly pictureUrl: string | null;
+}
+
+export interface MemberProfile extends Pick<Member, 'id' | 'memberNo' | 'status'>, AccountProfile {
+  readonly currentMembership: {
+    readonly id: EntityId;
+    readonly planVersionId: EntityId;
+    readonly planCode: string;
+    readonly planName: string;
+    readonly effectiveStatus: 'ACTIVE';
+    readonly startsAt: Timestamp;
+    readonly endsAt: Timestamp;
+    readonly includedBenefits: readonly string[];
+  } | null;
 }
 
 export interface Staff {

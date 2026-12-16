@@ -1,8 +1,8 @@
 module.exports = async ({assert, evaluate, send, viewport, goto, media, waitFor, errors, apiRequests}) => {
   const routes = [
     ['/sports', 'SPORTS'], ['/sports/tennis', 'TENNIS'],
-    ['/facilities', 'FACILITIES'], ['/facilities/club-courts', 'CLUB COURTS'],
-    ['/coaches', 'COACHES'], ['/coaches/club-coaching', 'CLUB COACHING PROFILE PREVIEW'],
+    ['/facilities', 'FACILITIES'], ['/facilities/tennis-court', 'TENNIS COURT'],
+    ['/coaches', 'COACHES'], ['/coaches/coach-tennis', 'MEERA RAO'],
   ];
   await media('light', 'reduce');
   for (const [width, height] of [[320, 800], [768, 950], [1440, 950]]) {
@@ -60,7 +60,7 @@ module.exports = async ({assert, evaluate, send, viewport, goto, media, waitFor,
   await waitFor(async () => assert.ok(await evaluate('!!document.querySelector("scx-theme-control [popover]:popover-open")')));
   await evaluate('document.querySelector("scx-theme-control [popover] button[value=dark]").click()');
   await waitFor(async () => assert.equal(await evaluate('document.documentElement.dataset.theme'), 'dark'));
-  await goto('/facilities/club-courts', 'CLUB COURTS');
+  await goto('/facilities/tennis-court', 'TENNIS COURT');
   assert.equal(await evaluate('document.documentElement.dataset.theme'), 'dark');
 
   assert.deepEqual(apiRequests, []);

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { adminDashboard } from './admin-demo-dashboard';
-import type { AdminDraft } from './admin-demo-data';
-import { AdminDemoStore } from './admin-demo-store';
+import type { AdminDraft } from '../../data-access/demo/demo-club-data';
+import { AdminDemoStore } from '../../data-access/demo/demo-club-store';
 
 const storageKey = 'sportclubx-admin-workspace';
 const member = {
@@ -111,6 +111,17 @@ describe('Admin demo store', () => {
     expect(find(member.id)).toMatchObject(member);
     expect(store.unread()).toBe(0);
     expect(store.nextId('members')).toBe('MEM-012');
+  });
+
+  it('restores legacy custom coaches as drafts and keeps the seeded profiles published', () => {
+    expect(store.save(sport)).toBeNull();
+    expect(store.save(coach)).toBeNull();
+    const entities = store.data().entities.map(row => row.kind === 'coaches' ? { ...row, published: undefined } : row);
+    sessionStorage.setItem(storageKey, JSON.stringify({ version: 1, data: { ...store.data(), entities } }));
+    TestBed.resetTestingModule();
+    store = TestBed.inject(AdminDemoStore);
+    expect(find('coach-tennis')).toMatchObject({ published: true });
+    expect(find(coach.id)).toMatchObject({ published: false });
   });
 
   it('preserves a stored snapshot from an unknown schema version', () => {

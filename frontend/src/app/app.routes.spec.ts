@@ -5,6 +5,8 @@ import { of, throwError } from 'rxjs';
 import { AuthSession } from './core/auth/auth-session';
 import { AccountsApi } from './data-access/api/accounts-api';
 import { ApiError } from './data-access/api/api-error';
+import { ApiClient } from './data-access/api/api-client';
+import { MembersApi } from './data-access/api/members-api';
 import type { AccountSession } from './data-access/models/identity';
 import { routes } from './app.routes';
 
@@ -13,6 +15,15 @@ const identity: AccountSession = {
   portals: ['member', 'admin'], capabilities: [], expiresAt: '2099-01-01T00:00:00Z',
 };
 const register = vi.fn(() => of(undefined));
+const login = vi.fn();
+const dashboard = vi.fn((_path: readonly string[]) =>
+  of({ activeMembers: 37, todayBookings: 5, openFacilities: 2, outstandingInvoices: 4 }));
+const adminProfile = {
+  userId: identity.userId, firstName: 'Club', lastName: 'Operator', displayName: 'Club Operator',
+  email: identity.email, phone: '', dateOfBirth: null, gender: '', address: '',
+  dateJoined: '2024-01-01T12:00:00Z', lastLogin: null, isActive: true, roles: ['admin'],
+  pictureUrl: null, googleLinked: false,
+};
 
 describe('SportClubX routes', () => {
   let authenticated: boolean;
@@ -24,11 +35,18 @@ describe('SportClubX routes', () => {
   beforeEach(() => {
     authenticated = false;
     register.mockClear();
+    login.mockReset();
+    dashboard.mockClear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
+        { provide: ApiClient, useValue: {
+          get: (path: readonly string[]) => path[1] === 'profile' ? of(adminProfile) : dashboard(path),
+          patch: () => of({ ...adminProfile, firstName: 'Priya' }),
+        } },
+        { provide: MembersApi, useValue: { getOwnProfile: () => throwError(() => new ApiError('server')) } },
         { provide: AccountsApi, useValue: {
-          register,
+          register, login,
           refresh: () => throwError(() => new ApiError('unauthorized')),
           getSession: () => authenticated ? of(identity) : throwError(() => new ApiError('unauthorized')),
         } },
@@ -64,7 +82,53 @@ describe('SportClubX routes', () => {
     const harness = await RouterTestingHarness.create('/admin?portalKind=super-admin');
 
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Admin portal');
-    expect(harness.routeNativeElement?.querySelector('.kicker')?.textContent).toBe('Dashboard preview');
+    expect(harness.routeNativeElement?.querySelector('.kicker')?.textContent).toBe('Club administration');
+  });
+
+  it.each(['admin', 'member'] as const)('lands on the %s dashboard using the backend login role', async role => {
+    login.mockReturnValue(of({ ...identity, portals: [role], access: 'test-access' }));
+    const harness = await RouterTestingHarness.create('/auth/sign-in');
+    const form = harness.routeNativeElement!.querySelector('form')!;
+    const credentials = { email: identity.email, password: 'fixture-password' };
+    for (const [field, value] of Object.entries(credentials)) {
+      const input = form.querySelector<HTMLInputElement>('#auth-' + field)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/' + role));
+    expect(login).toHaveBeenCalledWith(credentials);
+    if (role === 'admin') {
+      await vi.waitFor(() => expect(harness.routeNativeElement?.querySelector('scx-live-admin-dashboard')?.textContent).toContain('37'));
+      expect(dashboard).toHaveBeenCalledWith(['admin', 'dashboard']);
+    } else {
+      await harness.navigateByUrl('/admin');
+      expect(TestBed.inject(Router).url).toBe('/member');
+      expect(dashboard).not.toHaveBeenCalled();
+    }
+  });
+
+  it('shares the Admin profile and settings with the header and updates initials after saving', async () => {
+    await authenticate();
+    const harness = await RouterTestingHarness.create('/admin?section=account');
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(() => expect(page.textContent).toContain('Club Operator'));
+    expect(page.textContent).not.toContain('Membership overview');
+    const dialog = page.querySelector<HTMLDialogElement>('scx-member-profile-page dialog')!;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; dialog.dispatchEvent(new Event('close')); };
+    const edit = [...page.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Edit profile')!;
+    edit.click();
+    harness.detectChanges();
+    const first = dialog.querySelector<HTMLInputElement>('#profile-firstName')!;
+    first.value = 'Priya';
+    first.dispatchEvent(new Event('input', { bubbles: true }));
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness.detectChanges();
+    expect(page.querySelector('summary')?.textContent).toContain('PO');
+    await harness.navigateByUrl('/admin?section=settings');
+    expect(page.querySelector('#member-profile-heading')?.textContent).toContain('Account settings');
+    expect(page.querySelector('#signout-heading')?.textContent).toContain('Sign-in session');
   });
 
   it('validates signup confirmation, supports password visibility, and routes to sign-in', async () => {

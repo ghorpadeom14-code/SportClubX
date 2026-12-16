@@ -53,6 +53,15 @@ class Stamped(models.Model):
         abstract = True
 
 
+class AdminProfile(Stamped):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="admin_profile")
+    display_name = models.CharField(max_length=120, blank=True)
+    phone = models.CharField(max_length=32, blank=True)
+    date_of_birth = models.DateField(null=True, blank=True)
+    gender = models.CharField(max_length=40, blank=True)
+    address = models.CharField(max_length=300, blank=True)
+
+
 class Member(Stamped):
     class Status(models.TextChoices):
         PENDING = "PENDING"
@@ -63,6 +72,10 @@ class Member(Stamped):
     user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="member")
     display_name = models.CharField(max_length=120)
     phone = models.CharField(max_length=32, blank=True)
+    date_of_birth = models.DateField(null=True, blank=True)
+    gender = models.CharField(max_length=40, blank=True)
+    address = models.CharField(max_length=300, blank=True)
+    google_picture_url = models.URLField(max_length=500, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
 
     @property

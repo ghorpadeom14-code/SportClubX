@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { dateAfter, demoCatalogue, demoFacilities, demoPlans, localDay, seedMemberDemo, timeWindow } from './member-demo-data';
+import { DemoClubCatalogue } from '../../data-access/demo/demo-club-catalogue';
+import { AdminDemoStore } from '../../data-access/demo/demo-club-store';
+import { dateAfter, demoPlans, localDay, seedMemberDemo, timeWindow } from './member-demo-data';
 import type { DemoProfile, DemoSnapshot, DemoWindow } from './member-demo-data';
 
 const key = 'sportclubx-member-workspace';
@@ -17,6 +19,10 @@ const textFields = (...values: unknown[]) => values.every(isText);
 @Injectable({ providedIn: 'root' })
 export class MemberDemoStore {
   private readonly doc = inject(DOCUMENT);
+  private readonly catalogue = inject(DemoClubCatalogue);
+  private readonly club = inject(AdminDemoStore);
+  readonly sports = this.catalogue.sports;
+  readonly facilities = this.catalogue.facilities;
   private canWrite = true;
   private readonly now = signal(Date.now());
   private readonly snapshot = signal(this.restore());
@@ -40,6 +46,19 @@ export class MemberDemoStore {
     inject(DestroyRef).onDestroy(() => view.clearInterval(timer));
   }
 
+  coachNames(sport: string): string {
+    return this.catalogue.coaches().filter(coach => coach.sportIds.includes(sport)).map(coach => coach.displayName).join(', ');
+  }
+
+  trainingCoach(session: DemoSnapshot['training'][number]): string {
+    const record = this.club.records('coaches').find(coach => coach.id === 'coach-' + session.sport);
+    return record?.name ?? 'Coach unavailable';
+  }
+
+  facilityName(id: string): string {
+    return this.club.records('facilities').find(item => item.id === id)?.name ?? 'Club facility';
+  }
+
   saveProfile(profile: DemoProfile): string | null {
     const normalized = { name: profile.name.trim(), email: profile.email.trim(), phone: profile.phone.trim(), city: profile.city.trim() };
     if (!normalized.name || normalized.name.length > 70 || normalized.city.length > 60 ||
@@ -50,10 +69,10 @@ export class MemberDemoStore {
   }
 
   toggleSport(id: string): string | null {
-    const sport = demoCatalogue.find(item => item.id === id);
-    if (!sport) return 'That sport is unavailable.';
     const data = this.data();
     const enrolled = data.enrolled.includes(id);
+    const sport = this.club.sports().find(item => item.id === id);
+    if (!sport || !enrolled && sport.status !== 'Active') return 'That sport is unavailable.';
     if (enrolled && this.joinedTraining().some(session => session.sport === id)) return 'Cancel upcoming sessions for this sport before leaving it.';
     this.record({ ...data, enrolled: enrolled ? data.enrolled.filter(item => item !== id) : [...data.enrolled, id] },
       enrolled ? 'Left ' + sport.name : 'Enrolled in ' + sport.name);
@@ -66,6 +85,7 @@ export class MemberDemoStore {
     const data = this.data();
     const joined = data.joined.includes(id);
     if (!joined) {
+      if (!this.sports().some(sport => sport.id === session.sport)) return 'That sport is unavailable.';
       if (!data.enrolled.includes(session.sport)) return 'Enroll in this sport before joining a training session.';
       if (!session.seats) return 'This sample session is full.';
       if (this.hasConflict(session)) return 'This session overlaps another booking or training session.';
@@ -76,7 +96,7 @@ export class MemberDemoStore {
   }
 
   availableSlots(facility: string, day: string): readonly DemoWindow[] {
-    if (!demoFacilities.some(item => item.id === facility) || day < localDay(new Date()) ||
+    if (!this.facilities().some(item => item.id === facility) || day < localDay(new Date()) ||
         day > localDay(dateAfter(13)) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return [];
     return slots.flatMap(hour => {
       const start = new Date(day + 'T' + String(hour).padStart(2, '0') + ':00:00');
@@ -88,7 +108,7 @@ export class MemberDemoStore {
 
   book(facilityId: string, day: string, startsAt: string): string | null {
     if (Date.parse(this.membership().expiresAt) <= Date.now()) return 'Renew your sample membership before booking.';
-    const facility = demoFacilities.find(item => item.id === facilityId);
+    const facility = this.facilities().find(item => item.id === facilityId);
     const slot = this.availableSlots(facilityId, day).find(item => item.startsAt === startsAt);
     if (!facility || !slot) return 'Choose another slot. This one is unavailable or conflicts with your schedule.';
     const data = this.data();
@@ -101,7 +121,7 @@ export class MemberDemoStore {
     const booking = this.upcomingBookings().find(item => item.id === id);
     if (!booking || !isUpcoming(booking)) return 'Only upcoming bookings can be cancelled.';
     const data = this.data();
-    const facility = demoFacilities.find(item => item.id === booking.facility);
+    const facility = this.facilities().find(item => item.id === booking.facility);
     this.record({ ...data, bookings: data.bookings.map(item => item.id === id ? { ...item, cancelled: true } : item) },
       'Cancelled booking at ' + (facility?.name ?? 'club facility'));
     return null;

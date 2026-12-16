@@ -10,14 +10,15 @@ import { Icon } from '../../shared/ui/icon';
 import { ThemeControl } from '../../shared/ui/theme-control';
 import { PortalDashboard } from '../../layouts/portal-dashboard';
 import { PortalProfile } from '../../layouts/portal-profile';
+import { DemoConfirm } from '../member/demo-confirm';
 import { AdminEntityPage } from './admin-entity-page';
 import { adminDashboard } from './admin-demo-dashboard';
-import { adminSections, demoAdmin } from './admin-demo-data';
-import { AdminDemoStore } from './admin-demo-store';
+import { adminSections, demoAdmin } from '../../data-access/demo/demo-club-data';
+import { AdminDemoStore } from '../../data-access/demo/demo-club-store';
 
 @Component({
   selector: 'scx-admin-demo-page',
-  imports: [RouterLink, BrandLogo, Dialog, Icon, ThemeControl, PortalProfile, PortalDashboard, DashboardChart, DashboardFeed, AdminEntityPage],
+  imports: [RouterLink, BrandLogo, Dialog, Icon, ThemeControl, PortalProfile, PortalDashboard, DashboardChart, DashboardFeed, AdminEntityPage, DemoConfirm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-demo-page.html',
   styleUrls: ['../../layouts/portal-shell.scss', './admin-demo.scss'],
@@ -42,6 +43,8 @@ export class AdminDemoPage {
   protected navigate(section: string): void {
     void this.router.navigate(['/admin'], { queryParams: section === 'overview' ? {} : { section } });
   }
+
+  protected readonly resetWorkspace = () => { this.store.reset(); return null; };
 
   protected exit(): void {
     this.session.exit('admin');

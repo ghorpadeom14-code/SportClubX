@@ -41,11 +41,15 @@ export interface FacilityAdmin extends Facility {
   readonly updatedAt: Timestamp;
 }
 
+export interface ManagedCoach extends Coach { readonly published: boolean }
+export type CoachWrite = Pick<ManagedCoach, 'slug' | 'displayName' | 'biography' | 'sportIds' | 'qualificationLabels' | 'published'>;
+
 export interface Coach {
   readonly id: EntityId;
   readonly slug: string;
   readonly displayName: string;
   readonly biography?: string | null;
+  readonly specialization?: string | null;
   readonly sportIds: readonly EntityId[];
   readonly qualificationLabels: readonly string[];
 }

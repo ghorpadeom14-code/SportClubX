@@ -1,49 +1,9 @@
-import { SportMedia, sportMedia } from '../../data-access/media/club-media';
+import { sportMedia } from '../../data-access/media/club-media';
 import type { CoachPreview } from './coach-card';
 import type { FacilityPreview } from './facility-card';
 
-export interface SportCardModel {
-  readonly id: string;
-  readonly name: string;
-  readonly type: string;
-  readonly tagline: string;
-  readonly surface?: string;
-  readonly detail?: string;
-  readonly media?: SportMedia;
-}
-
-export interface SportPreview extends SportCardModel {
-  readonly media: SportMedia;
-  readonly type: 'Court sports' | 'Field sports';
-  readonly surface: string;
-  readonly detail: string;
-}
-
-export const sports: readonly SportPreview[] = ([
-  {
-    media: sportMedia.tennis,
-    type: 'Court sports',
-    surface: 'Outdoor & indoor courts',
-    tagline: 'Fast feet, clean contact and a game for life.',
-    detail: 'Explore practice sessions, friendly rallies and opportunities to sharpen your game.',
-  },
-  {
-    media: sportMedia.basketball,
-    type: 'Court sports',
-    surface: 'Indoor hardwood court',
-    tagline: 'Find your rhythm, from the first drill to the final shot.',
-    detail: 'Explore shooting practice, skills development and small-sided play.',
-  },
-  {
-    media: sportMedia.football,
-    type: 'Field sports',
-    surface: 'Grass & 5-a-side pitch',
-    tagline: 'Get on the pitch, build your touch and play together.',
-    detail: 'Explore technical practice and small-sided games for players at different levels.',
-  },
-] satisfies readonly Omit<SportPreview, 'id' | 'name'>[]).map(sport => ({
-  ...sport, id: sport.media.id, name: sport.media.name,
-}));
+import type { SportMedia } from '../../data-access/media/club-media';
+export { sports, type SportCardModel, type SportPreview } from '../../data-access/demo/demo-catalogue-fixtures';
 
 export type MembershipTier = 'silver' | 'gold' | 'platinum';
 
@@ -170,7 +130,5 @@ export const coachPreview: CoachPreview = {
   description: 'From first sessions to focused drills, explore how structured time on court can help you practise with purpose.',
   image: 'images/coaches/training.jpg',
   alt: 'A coach working with players on an outdoor training court',
-  profileName: 'Club coaching profile preview',
-  specialization: 'Court sports · Footwork, technique and match play',
   reverse: true,
 };

@@ -15,6 +15,8 @@ const demoOnly = localDemo || process.argv.includes('--demo-only');
 const localAdmin = process.argv.includes('--local-admin-demo');
 const adminOnly = localAdmin || process.argv.includes('--admin-demo-only');
 const localMotion = process.argv.includes('--local-motion');
+const syncOnly = process.argv.includes('--shared-catalogue');
+const frontendPreview = process.argv.includes('--frontend-preview');
 const directoryOnly = process.argv.includes('--directory-only');
 let liveFixtureMode = false;
 let visualPortalFixture = false;
@@ -24,6 +26,8 @@ const folder = resolve('docs/screenshots');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webm': 'video/webm', '.mp4': 'video/mp4' };
 const server = createServer(async (req,res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/v1/auth/csrf/') return res.writeHead(204).end();
+  if (url.pathname === '/api/v1/auth/refresh/') return res.writeHead(401).end('{}');
   if ((demoOnly || adminOnly) && url.pathname.startsWith('/api/v1/')) return res.writeHead(503).end();
   if (url.pathname === '/api/v1/auth/session/') {
     res.setHeader('Content-Type', 'application/json');
@@ -84,7 +88,7 @@ async function main() {
   if (localMotion || localDemo || localAdmin) {
     origin = 'http://localhost:4200';
   } else if (authOnly) {
-    assert.match(origin ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
+    assert.match(origin ?? '', /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/);
   } else {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
     origin = 'http://127.0.0.1:' + server.address().port;
@@ -126,13 +130,16 @@ async function main() {
         const url = new URL(msg.params.request.url);
         if (url.origin === origin && url.pathname.startsWith('/videos/')) mediaRequests.push(url.pathname);
         if (url.origin === origin && url.pathname.startsWith('/api/v1/') &&
-          (authOnly || demoOnly || adminOnly || url.pathname !== '/api/v1/auth/session/')) apiRequests.push(url.pathname + url.search);
+          (frontendPreview || authOnly || demoOnly || adminOnly || !/^\/api\/v1\/auth\/(csrf|refresh|session)\/$/.test(url.pathname))) apiRequests.push(url.pathname + url.search);
       }
       if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails);
       if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
         const { text, url } = msg.params.entry;
         const expectedSessionStatus = localMotion || localDemo || localAdmin ? /\b(401|502)\b/ : (demoOnly || adminOnly) ? /\b503\b/ : /\b401\b/;
-        if (authOnly || url !== origin + '/api/v1/auth/session/' || !expectedSessionStatus.test(text)) errors.push(text);
+        const expectedRestore = url === origin + '/api/v1/auth/refresh/' && /\b401\b/.test(text) ||
+          url === origin + '/api/v1/auth/session/' && expectedSessionStatus.test(text) ||
+          (localDemo || localAdmin || localMotion) && url === origin + '/api/v1/auth/csrf/' && /\b502\b/.test(text);
+        if (authOnly || !expectedRestore) errors.push(text);
       }
       if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') errors.push(msg.params.args.map(arg => arg.description || arg.value));
     });
@@ -203,6 +210,48 @@ async function main() {
       await require('./motion-scenarios.cjs')(context, { local: localMotion, liveOnly: process.argv.includes('--live-only') });
     } else if (process.argv.includes('--club-pages-only')) {
       await require('./club-pages-scenarios.cjs')(context);
+    } else if (frontendPreview) {
+      const googleFixture = process.argv.includes('--preview-google-fixture');
+      if (googleFixture) {
+        await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+          let callback;
+          window.google = { accounts: { id: {
+            initialize(options) { callback = options.callback; },
+            renderButton(host, options) {
+              const button = document.createElement('button');
+              button.textContent = 'Google callback fixture';
+              button.onclick = () => callback({ state: options.state, credential: 'mock-google-credential' });
+              host.append(button);
+            }
+          } } };
+        ` });
+      }
+      await viewport(390, 860);
+      await goto('/sports', 'SPORTS');
+      await goto('/member', 'EXPLORE THE CLUB');
+      assert.equal(await evaluate('!!document.querySelector("main form")'), false);
+      if (googleFixture) {
+        await waitFor(async () => assert.ok(await evaluate('!!document.querySelector("scx-google-sign-in button")')));
+        await evaluate('document.querySelector("scx-google-sign-in button").click()');
+        await waitFor(async () => assert.match(await evaluate('document.querySelector("main").innerText'), /Google returned a credential/));
+        assert.match(await evaluate('location.pathname'), /^\/auth\/sign-in$/);
+        console.log('Mock Google callback passed without a backend exchange.');
+      }
+      await evaluate('document.querySelector(".demo-entry").click()');
+      await waitFor(async () => assert.equal(await evaluate('location.pathname'), '/member'));
+      await goto('/admin', 'MEMBER PORTAL');
+      await evaluate('document.querySelector(".demo-notice button").click()');
+      await waitFor(async () => assert.equal(await evaluate('location.pathname'), '/'));
+      await viewport(1440, 900);
+      await goto('/admin', 'EXPLORE THE CLUB');
+      await evaluate('document.querySelector(".admin-demo-entry").click()');
+      await waitFor(async () => assert.equal(await evaluate('location.pathname'), '/admin'));
+      await goto('/member', 'ADMIN PORTAL');
+      assert.deepEqual(apiRequests, []);
+      assert.deepEqual(errors, []);
+      console.log('Frontend preview passed: public pages, both demo portals, role isolation and zero API requests.');
+    } else if (syncOnly) {
+      await require('./shared-catalogue-scenarios.cjs')(context);
     } else if (directoryOnly) {
       await require('./directory-scenarios.cjs')(context);
     } else {

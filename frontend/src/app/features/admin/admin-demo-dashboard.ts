@@ -1,9 +1,9 @@
 import type { PortalPreview } from '../../layouts/portal-previews';
 import type { DashboardChartModel } from '../../shared/ui/dashboard-chart';
 import type { DashboardMetric } from '../../shared/ui/stat-card';
-import { adminSections, demoAdmin } from './admin-demo-data';
-import type { AdminKind } from './admin-demo-data';
-import type { AdminDemoStore } from './admin-demo-store';
+import { adminSections, demoAdmin } from '../../data-access/demo/demo-club-data';
+import type { AdminKind } from '../../data-access/demo/demo-club-data';
+import type { AdminDemoStore } from '../../data-access/demo/demo-club-store';
 
 export function adminDashboard(store: AdminDemoStore) {
   const members = store.members();

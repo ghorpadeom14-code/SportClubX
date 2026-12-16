@@ -3,15 +3,23 @@ import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AuthSession } from '../core/auth/auth-session';
+import { ProfileAvatar } from '../shared/ui/profile-avatar';
 
 @Component({
   selector: 'scx-portal-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ProfileAvatar],
   template: `
     <details #profile class="profile" (keydown.escape)="close(true)">
-      <summary #trigger class="icon-button" aria-label="Account menu">{{ demoInitials() || 'SC' }}</summary>
+      <summary #trigger class="icon-button" aria-label="Account menu">
+        @if (memberIdentity(); as member) {
+          <scx-profile-avatar [initials]="member.initials" [pictureUrl]="member.pictureUrl" />
+        } @else { {{ demoInitials() || 'SC' }} }
+      </summary>
       <div class="profile-menu panel" role="menu">
-        <p>{{ title() }}</p>
+        @if (memberIdentity(); as member) {
+          <p class="member-identity"><strong>{{ member.name }}</strong><span>{{ member.email }}</span><span>{{ member.roles }}</span></p>
+        } @else { <p>{{ title() }}</p> }
         @if (demoInitials()) {
           <button type="button" role="menuitem" (click)="account.emit(); close()">{{ demoProfileLabel() }}</button>
           @if (showDemoSettings()) {
@@ -19,7 +27,10 @@ import { AuthSession } from '../core/auth/auth-session';
           }
           <button type="button" role="menuitem" (click)="exitDemo.emit(); close()">Exit Demo</button>
         } @else {
-          <button type="button" role="menuitem" (click)="account.emit(); close()">Account preview</button>
+          <button type="button" role="menuitem" (click)="account.emit(); close()">{{ memberIdentity() ? 'My profile' : 'Account preview' }}</button>
+          @if (memberIdentity()) {
+            <button type="button" role="menuitem" (click)="settings.emit(); close()">Account settings</button>
+          }
           <button type="button" role="menuitem" [disabled]="busy()" (click)="signOut()">{{ busy() ? 'Signing out…' : 'Sign out' }}</button>
         }
         @if (error()) { <p role="alert">{{ error() }}</p> }
@@ -35,6 +46,7 @@ export class PortalProfile {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   readonly title = input.required<string>();
+  readonly memberIdentity = input<{ name: string; initials: string; email: string; pictureUrl: string | null; roles: string }>();
   readonly demoInitials = input('');
   readonly demoProfileLabel = input('Member profile');
   readonly showDemoSettings = input(true);

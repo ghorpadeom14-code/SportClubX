@@ -1,5 +1,9 @@
+from io import StringIO
+from unittest.mock import patch
+
 from django.contrib.auth.models import Group
 from django.core.cache import cache
+from django.core.management import CommandError, call_command
 from django.test import Client, TestCase
 
 from .api_common import ADMIN_GROUP
@@ -51,7 +55,44 @@ class AuthenticationTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/member/profile/").status_code, 403)
         result = self.write("/api/v1/auth/login/", {"email": "member@example.com", "password": self.password})
         self.assertEqual(result.json()["portals"], ["member"])
+        self.assertEqual(Client().get("/api/v1/admin/dashboard/",
+                                     HTTP_AUTHORIZATION="Bearer " + result.json()["access"]).status_code, 403)
         self.assertEqual(self.client.get("/api/v1/member/profile/?memberId=2").json()["displayName"], "member@example.com")
+
+    def test_interactive_club_admin_can_sign_in_and_access_dashboard(self):
+        group = Group.objects.create(name=ADMIN_GROUP)
+        with patch("builtins.input", return_value=" Operator@Example.com "), patch(
+            "apps.club.management.commands.create_club_admin.getpass", side_effect=[self.password, self.password],
+        ):
+            call_command("create_club_admin", stdout=StringIO())
+
+        user = User.objects.get(email="operator@example.com")
+        self.assertNotEqual(user.password, self.password)
+        self.assertTrue(user.check_password(self.password))
+        self.assertFalse(user.is_staff or user.is_superuser)
+        self.assertEqual(list(user.groups.all()), [group])
+        login_url = "/api/v1/auth/login/"
+        self.assertEqual(self.write(login_url, {"email": user.email, "password": "wrong"}).status_code, 401)
+        response = self.write(login_url, {"email": user.email, "password": self.password})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["portals"], ["admin"])
+        self.assertEqual(Client().get("/api/v1/admin/dashboard/",
+                                     HTTP_AUTHORIZATION="Bearer " + response.json()["access"]).status_code, 200)
+
+    def test_admin_command_preserves_existing_account_and_rejects_mismatched_passwords(self):
+        user = User.objects.create_user(email="member@example.com", password=self.password)
+        with patch("builtins.input", return_value="MEMBER@example.com"):
+            with self.assertRaisesMessage(CommandError, "An account already exists"):
+                call_command("create_club_admin")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(self.password))
+        self.assertFalse(user.groups.exists())
+        with patch("builtins.input", return_value="new@example.com"), patch(
+            "apps.club.management.commands.create_club_admin.getpass", side_effect=[self.password, "different"],
+        ):
+            with self.assertRaisesMessage(CommandError, "matching"):
+                call_command("create_club_admin")
+        self.assertFalse(User.objects.filter(email="new@example.com").exists())
 
     def test_technical_superuser_keeps_django_admin_access(self):
         user = User.objects.create_superuser(email="technical@example.com", password=self.password)

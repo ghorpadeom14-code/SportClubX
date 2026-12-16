@@ -96,7 +96,7 @@ export class DirectoryPage {
     initialOrder: 'name' as NameSort,
     matches: (entry, query, filter) => {
       const type = entry.kind === 'sports' ? entry.card.type : entry.kind === 'facilities' ? entry.facilityKind : '';
-      const details = entry.kind === 'coaches' ? entry.specialization : entry.kind === 'facilities' ? entry.amenities?.join(' ') : entry.card.surface;
+      const details = entry.kind === 'coaches' ? [entry.specialization, ...entry.qualifications].join(' ') : entry.kind === 'facilities' ? entry.amenities?.join(' ') : entry.card.surface;
       return (!filter.type || filter.type === type) &&
         (!filter.sportId || (entry.kind !== 'sports' && entry.sportIds.includes(filter.sportId))) &&
         [entry.name, type, entry.description, details].some(value => value?.toLocaleLowerCase().includes(query));
@@ -105,7 +105,7 @@ export class DirectoryPage {
   }) : null;
 
   protected readonly choices = rxResource({
-    params: () => this.kind === 'sports' ? undefined : true,
+    params: () => this.kind === 'sports' ? undefined : this.data.catalogueRevision(),
     stream: () => this.data.sportsIndex(),
   });
   protected readonly sportsChoices = computed(() => this.choices.hasValue() ? this.choices.value() : []);
@@ -119,7 +119,7 @@ export class DirectoryPage {
     return !!(value.q.trim() || value.type || value.sportId || value.sort !== defaults.sort);
   });
 
-  private readonly previewSports = this.data.previewRows('sports').filter(entry => entry.kind === 'sports');
+  private readonly previewSports = computed(() => this.data.previewRows('sports').filter(entry => entry.kind === 'sports'));
   protected readonly featured = linkedSignal({
     source: () => ({
       sports: this.kind === 'sports' ? this.rows().filter(entry => entry.kind === 'sports') : [],
@@ -128,7 +128,7 @@ export class DirectoryPage {
     }),
     computation: ({ sports, status, unfilteredFirstPage }, previous): readonly SportEntry[] => {
       if (this.kind !== 'sports') return [];
-      if (this.isPreview) return this.previewSports.slice(0, 3);
+      if (this.isPreview) return this.previewSports().slice(0, 3);
       if (unfilteredFirstPage && (status === 'success' || status === 'empty')) return sports.slice(0, 3);
       if (status === 'success' && !previous?.value.length) return sports.slice(0, 3);
       return previous?.value ?? [];
@@ -144,7 +144,7 @@ export class DirectoryPage {
   protected readonly categories = linkedSignal<string[], readonly string[]>({
     source: () => this.rows().flatMap(entry => entry.kind === 'sports' && entry.card.type ? [entry.card.type] : []),
     computation: (categories, previous) => [...new Set(this.isPreview
-      ? this.previewSports.map(entry => entry.card.type)
+      ? this.previewSports().map(entry => entry.card.type)
       : [...(previous?.value ?? []), ...categories])].sort((a, b) => compareValues(a, b)),
   });
 

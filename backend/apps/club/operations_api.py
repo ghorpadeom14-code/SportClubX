@@ -2,7 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import DecimalField, F, Q, Sum, Value
+from django.db.models import Case, DecimalField, F, OuterRef, Q, Subquery, Sum, Value, When
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -10,10 +10,10 @@ from rest_framework import generics, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .api_common import ClubAdmin, OwnMember
-from .auth_api import ProfileSerializer
+from .api_common import ADMIN_GROUP, ClubAdmin, OwnMember, is_club_admin
+from .auth_api import SelfProfileSerializer
 from .catalogue_api import date_filters, paginate, query_id
-from .models import Booking, Enrollment, Facility, Invoice, Member, Membership, Payment, Slot, Sport
+from .models import Booking, Enrollment, Facility, Invoice, Member, Membership, Payment, Slot, Sport, User
 from .services import add_slot, change_booking, change_membership, create_booking, issue_membership, record_payment, set_slot_open
 
 
@@ -228,39 +228,86 @@ class StaffBookingAction(APIView):
         return Response(booking_data(change_booking(pk, actions[values["action"]], request.user, values["reason"])))
 
 
+class StaffMemberSerializer(SelfProfileSerializer):
+    isActive = serializers.BooleanField(source="user.is_active", required=False)
+    registeredAt = serializers.DateTimeField(source="created_at", read_only=True)
+    latestMembership = serializers.SerializerMethodField()
+
+    class Meta(SelfProfileSerializer.Meta):
+        fields = (*SelfProfileSerializer.Meta.fields, "registeredAt", "latestMembership")
+        read_only_fields = ()
+
+    def get_latestMembership(self, member):
+        current = self.get_currentMembership(member)
+        if current:
+            return current
+        term = member.membership_set.select_related("plan").order_by("-starts_at", "-pk").first()
+        return membership_data(term) | {"planName": term.plan.plan_name} if term else None
+
+    def validate(self, values):
+        user = self.instance.user
+        if ("status" in values or "is_active" in values.get("user", {})) and (
+            user.is_staff or user.is_superuser or user.pk == self.context["request"].user.pk
+            or user.groups.filter(name=ADMIN_GROUP).exists()
+        ):
+            raise serializers.ValidationError({"isActive": "Privileged account status cannot be changed here."})
+        return values
+
+
 class StaffMembers(generics.ListAPIView):
     permission_classes = [ClubAdmin]
-    serializer_class = ProfileSerializer
+    serializer_class = StaffMemberSerializer
 
     def list(self, request, *args, **kwargs):
-        qs = Member.objects.all()
+        qs = Member.objects.select_related("user")
         if "status" in request.query_params:
-            qs = qs.filter(status=request.query_params["status"])
+            state = serializers.ChoiceField(choices=Member.Status.choices).run_validation(request.query_params["status"])
+            qs = qs.filter(status=state)
+        if "membership" in request.query_params:
+            state = serializers.ChoiceField(choices=[*Membership.Status.values, "NONE"]).run_validation(
+                request.query_params["membership"],
+            )
+            now = timezone.now()
+            scheduled_or_active = Q(status__in=(Membership.Status.SCHEDULED, Membership.Status.ACTIVE))
+            current = scheduled_or_active & Q(starts_at__lte=now, ends_at__gt=now)
+            terms = Membership.objects.filter(member_id=OuterRef("pk")).annotate(
+                priority=Case(When(current, then=Value(0)), default=Value(1)),
+                effective=Case(
+                    When(current, then=Value(Membership.Status.ACTIVE)),
+                    When(scheduled_or_active & Q(ends_at__lte=now), then=Value(Membership.Status.EXPIRED)),
+                    default=F("status"),
+                ),
+            ).order_by("priority", "-starts_at", "-pk")
+            qs = qs.alias(membership_state=Subquery(terms.values("effective")[:1]))
+            qs = qs.filter(membership_state__isnull=True) if state == "NONE" else qs.filter(membership_state=state)
         q = serializers.CharField(max_length=100, allow_blank=True).run_validation(request.query_params.get("q", ""))
         if q:
-            search = Q(display_name__istartswith=q)
+            search = (Q(display_name__icontains=q) | Q(user__email__icontains=q)
+                      | Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q))
             number = q.upper().removeprefix("M")
             if number.isascii() and number.isdigit():
                 search |= Q(pk=query_id(number))
             qs = qs.filter(search)
-        return paginate(request, qs, ProfileSerializer, {"name": "display_name", "-name": "-display_name", "-createdAt": "-created_at"}, "name")
+        return paginate(request, qs, StaffMemberSerializer, {"name": "display_name", "-name": "-display_name", "-createdAt": "-created_at"}, "name")
 
 
 class StaffMemberDetail(generics.RetrieveUpdateAPIView):
     permission_classes = [ClubAdmin]
-    queryset = Member.objects.all()
-
-    class serializer_class(ProfileSerializer):
-        class Meta(ProfileSerializer.Meta):
-            read_only_fields = ()
+    queryset = Member.objects.select_related("user")
+    serializer_class = StaffMemberSerializer
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
-        return super().update(request, *args, **kwargs)
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        return queryset.select_for_update() if self.request.method in {"PUT", "PATCH"} else queryset
+        target = self.get_object()
+        user = get_object_or_404(User.objects.select_for_update(), pk=target.user_id)
+        member = get_object_or_404(Member.objects.select_for_update(), pk=target.pk, user=user)
+        member.user = user
+        if not is_club_admin(request.user):
+            self.permission_denied(request)
+        serializer = self.get_serializer(member, data=request.data, partial=kwargs.get("partial", False))
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
 
 
 def slot_data(slot):

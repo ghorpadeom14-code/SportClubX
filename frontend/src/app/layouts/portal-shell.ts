@@ -3,7 +3,15 @@ import { CATALOGUE_MODE } from '../data-access/catalogue-mode';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DemoSession } from '../core/auth/demo-session';
+import { AuthSession } from '../core/auth/auth-session';
+import { FRONTEND_ONLY } from '../data-access/api/api-config';
+import { MemberProfilePage } from '../features/member/member-profile-page';
+import { MemberProfileStore } from '../features/member/member-profile-store';
 import { createDemoDashboard } from '../features/member/demo-dashboard';
+import { LiveCoaches } from '../features/admin/live-coaches';
+import { LiveAdminDashboard } from '../features/admin/live-admin-dashboard';
+import { LiveCatalogueAdmin } from '../features/admin/live-catalogue-admin';
+import { LiveMembers } from '../features/admin/live-members';
 import { DemoActivities } from '../features/member/demo-activities';
 import { DemoAccount, DemoInbox } from '../features/member/demo-account';
 import { DemoFinance } from '../features/member/demo-finance';
@@ -27,20 +35,30 @@ import { PortalKind, portalPreviews } from './portal-previews';
   imports: [
     RouterLink, BrandLogo, Dialog, Icon, PreviewState, ThemeControl, PortalProfile,
     DashboardFeed, PortalDashboard, FacilitiesTablePreview, AnalyticsPreview, StaffAccessPreview,
-    DemoActivities, DemoAccount, DemoInbox, DemoFinance,
+    DemoActivities, DemoAccount, DemoInbox, DemoFinance, MemberProfilePage, LiveCoaches, LiveAdminDashboard, LiveCatalogueAdmin, LiveMembers,
   ],
+  providers: [MemberProfileStore],
   templateUrl: './portal-shell.html',
   styleUrl: './portal-shell.scss',
 })
 export class PortalShell {
   readonly portalKind = input.required<PortalKind>();
   private readonly demo = inject(DemoSession);
+  private readonly auth = inject(AuthSession);
+  private readonly frontendOnly = inject(FRONTEND_ONLY);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly query = toSignal(this.route.queryParamMap);
   private readonly preview = inject(CATALOGUE_MODE) === 'preview';
   private readonly localSection = signal('overview');
   protected readonly demoActive = computed(() => this.portalKind() === 'member' && this.demo.role() === 'member');
+  protected readonly liveMember = computed(() => this.portalKind() === 'member' && !this.frontendOnly &&
+    !this.demo.active() && this.auth.user()?.portals.includes('member'));
+  protected readonly profileStore = computed(() => this.liveMember() || this.authenticatedAdmin()
+    ? this.injector.get(MemberProfileStore) : null);
+  protected readonly liveAdmin = computed(() => this.portalKind() === 'admin' && !this.preview);
+  protected readonly authenticatedAdmin = computed(() => this.portalKind() === 'admin' && !this.frontendOnly &&
+    !this.demo.active() && this.auth.user()?.portals.includes('admin'));
   protected readonly showExamples = computed(() => this.preview || this.demoActive());
   private readonly injector = inject(Injector);
   protected readonly collapsed = signal(false);
@@ -52,7 +70,7 @@ export class PortalShell {
     return demo ? createDemoDashboard(demo) : portalPreviews[this.portalKind()];
   });
   protected readonly sectionId = computed(() => {
-    if (!this.demoActive()) return this.localSection();
+    if (!this.demoActive() && !this.liveAdmin() && !this.profileStore()) return this.localSection();
     const section = this.query()?.get('section');
     return this.config().items.find(item => item.id === section)?.id ?? 'overview';
   });
@@ -64,7 +82,7 @@ export class PortalShell {
   private readonly workspace = viewChild.required<ElementRef<HTMLElement>>('workspace');
 
   protected choose(sectionId: string, moveFocus = false): void {
-    if (this.demoActive()) {
+    if (this.demoActive() || this.liveAdmin() || this.profileStore()) {
       void this.router.navigate([], {
         relativeTo: this.route,
         queryParams: { section: sectionId === 'overview' ? null : sectionId },

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
+import { AdminDemoStore } from '../../data-access/demo/demo-club-store';
 import { CATALOGUE_MODE, type CatalogueMode } from '../../data-access/catalogue-mode';
 
 const api = '/api/v1/public/';
@@ -95,9 +96,9 @@ describe('public directory routes', () => {
   });
 
   it.each([
-    ['/sports/tennis', 'Tennis', 'Tennis practice format', '/facilities/club-courts'],
-    ['/facilities/club-courts', 'Club courts', 'Booking times and availability are unavailable', '/sports/tennis'],
-    ['/coaches/club-coaching', 'Club coaching profile preview', 'No verified qualifications are published', '/sports/tennis#programs'],
+    ['/sports/tennis', 'Tennis', 'Tennis practice format', '/facilities/tennis-court'],
+    ['/facilities/tennis-court', 'Tennis court', 'Booking times and availability are unavailable', '/sports/tennis'],
+    ['/coaches/coach-tennis', 'Meera Rao', 'No verified qualifications are published', '/sports/tennis#programs'],
   ])('renders a preview detail at %s with related navigation', async (url, heading, expected, link) => {
     const http = setup('preview');
     const harness = await open(url);
@@ -123,6 +124,51 @@ describe('public directory routes', () => {
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Sport not found');
     http.expectNone(() => true);
+  });
+
+  it('propagates Admin coach changes into an open public route, using only public fields', async () => {
+    const http = setup('preview');
+    const club = TestBed.inject(AdminDemoStore);
+    club.reset();
+    try {
+      const harness = await open('/coaches');
+      expect(text(harness)).toContain('Meera Rao');
+      expect(text(harness)).toContain('Dev Patel');
+      expect(text(harness)).not.toContain('Neel Joshi');
+      const coach = {
+        kind: 'coaches', id: 'COA-001', name: 'Demo Coach', email: 'private@example.invalid',
+        sportIds: ['tennis'], specialization: 'Rally practice', published: false,
+      } as const;
+      const current = () => club.records('coaches').find(item => item.id === coach.id)!;
+      expect(club.save(coach)).toBeNull();
+      harness.detectChanges();
+      expect(text(harness)).not.toContain(coach.name);
+      expect(club.save({ ...coach, published: true }, current())).toBeNull();
+      harness.detectChanges();
+      expect(text(harness)).toContain(coach.name);
+      expect(text(harness)).not.toContain(coach.email);
+      await harness.navigateByUrl('/coaches/coa-001');
+      expect(text(harness)).toContain('Rally practice');
+      expect(club.save({ ...coach, name: 'Updated coach', published: true }, current())).toBeNull();
+      harness.detectChanges();
+      expect(text(harness)).toContain('Updated coach');
+      expect(club.toggleStatus(current())).toBeNull();
+      harness.detectChanges();
+      expect(text(harness)).toContain('This entry is unavailable');
+      expect(club.toggleStatus(current())).toBeNull();
+      harness.detectChanges();
+      expect(text(harness)).toContain('Updated coach');
+      expect(club.save(coach, current())).toBeNull();
+      harness.detectChanges();
+      expect(text(harness)).toContain('This entry is unavailable');
+      expect(club.deleteCoach(coach.id)).toBeNull();
+      expect(club.nextId('coaches')).toBe('COA-002');
+      expect(club.save(coach)).toMatch(/identifier/i);
+      http.expectNone(() => true);
+    } finally {
+      club.reset();
+      sessionStorage.removeItem('sportclubx-admin-workspace');
+    }
   });
 
   it('shows live list failures and retries without a preview fallback', async () => {

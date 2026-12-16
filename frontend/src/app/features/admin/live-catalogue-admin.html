@@ -1,0 +1,100 @@
+<section class="admin-section" aria-labelledby="catalogue-admin-heading">
+  <div class="admin-toolbar">
+    <h2 id="catalogue-admin-heading">{{ kind() }}</h2>
+    <button type="button" class="button button--primary" (click)="open(editor)">Add {{ label() }}</button>
+  </div>
+  <div class="admin-toolbar">
+    <label>Search {{ kind() }}
+      <input #query type="search" class="control" maxlength="100" (input)="filter(query.value, visibility.value)">
+    </label>
+    <label>Publication
+      <select #visibility class="control" (change)="filter(query.value, visibility.value)">
+        <option value="">All records</option><option value="PUBLIC">Published</option><option value="DRAFT">Draft</option>
+      </select>
+    </label>
+  </div>
+  <scx-live-catalogue-panel [catalogue]="listing" [itemsLabel]="kind()" emptyDescription="Try another search or add a record.">
+    @if (list.rows().length) {
+      <scx-data-table [label]="kind()" [records]="list.rows()" [columns]="columns" [rowId]="rowId"
+        [searchable]="false" actionLabel="View and edit" (rowAction)="open(editor, $event)" />
+    }
+  </scx-live-catalogue-panel>
+</section>
+
+<scx-dialog #editor [title]="(selected() ? 'Edit ' : 'Add ') + label()" [allowClose]="canClose" (closed)="editing.set(false)">
+  @if (editing()) {
+    <form #form class="admin-form" (submit)="$event.preventDefault(); save(form, editor)">
+      @for (field of fields(); track field.key) {
+        @let id = 'catalogue-admin-' + field.key;
+        @switch (field.type) {
+          @case ('checkbox') {
+            <label><input type="checkbox" [name]="field.key" [checked]="value(field) === true"> {{ field.label }}</label>
+          }
+          @case ('sports') {
+            <fieldset>
+              <legend>{{ field.label }}</legend>
+              @if (sports.hasValue()) {
+                @for (sport of sports.value(); track sport.id) {
+                  <label><input type="checkbox" [name]="field.key" [value]="sport.id" [checked]="sportSelected(field, sport.id)">
+                    {{ sport.name }}{{ sport.published ? '' : ' (draft)' }}</label>
+                } @empty { <p>No sports are available.</p> }
+              }
+            </fieldset>
+          }
+          @case ('sport') {
+            <scx-field [controlId]="id" [label]="field.label">
+              <select class="control" [id]="id" [name]="field.key" required>
+                <option value="" [selected]="!value(field)">Choose a sport</option>
+                @if (sports.hasValue()) {
+                  @for (sport of sports.value(); track sport.id) {
+                    <option [value]="sport.id" [selected]="sportSelected(field, sport.id)">{{ sport.name }}{{ sport.published ? '' : ' (draft)' }}</option>
+                  }
+                }
+              </select>
+            </scx-field>
+          }
+          @case ('select') {
+            <scx-field [controlId]="id" [label]="field.label">
+              <select class="control" [id]="id" [name]="field.key">
+                @for (option of field.choices; track option) { <option [value]="option" [selected]="option === value(field)">{{ option }}</option> }
+              </select>
+            </scx-field>
+          }
+          @case ('textarea') {
+            <scx-field [controlId]="id" [label]="field.label"><textarea class="control" [id]="id" [name]="field.key" [value]="value(field)"></textarea></scx-field>
+          }
+          @default {
+            <scx-field [controlId]="id" [label]="field.label">
+              <input class="control" [id]="id" [name]="field.key" [value]="value(field)" [type]="field.type ?? 'text'"
+                [required]="field.required ?? false" [attr.maxlength]="field.max ?? null"
+                [attr.min]="field.type === 'number' ? 1 : null" [attr.step]="field.type === 'number' ? 1 : null">
+            </scx-field>
+          }
+        }
+      }
+      @if (sports.isLoading()) { <p role="status">Loading sport choices…</p> }
+      @if (sports.error()) {
+        <p role="alert">Sport choices could not be loaded.</p>
+        <button type="button" class="button button--outline" (click)="sports.reload()">Retry sport choices</button>
+      }
+      @if (error()) { <p class="admin-error" role="alert">{{ error() }}</p> }
+      <div class="admin-actions">
+        <button type="submit" class="button button--primary" [disabled]="busy() || (kind() !== 'sports' && !sports.hasValue())">
+          {{ busy() ? 'Saving…' : 'Save changes' }}
+        </button>
+        @if (selected()?.published) {
+          <button type="button" class="button button--outline" [disabled]="busy()"
+            (click)="editor.close(); error.set(''); confirmation.open()">Deactivate</button>
+        }
+      </div>
+    </form>
+  }
+</scx-dialog>
+<scx-dialog #confirmation [title]="'Deactivate ' + label() + '?'" [allowClose]="canClose">
+  <p>This removes the record from the live catalogue and preserves its history. You can publish it again from this table.</p>
+  @if (error()) { <p class="admin-error" role="alert">{{ error() }}</p> }
+  <div class="admin-actions">
+    <button type="button" class="button button--outline" [disabled]="busy()" (click)="confirmation.close()">Cancel</button>
+    <button type="button" class="button button--primary" [disabled]="busy()" (click)="deactivate(confirmation)">Confirm deactivation</button>
+  </div>
+</scx-dialog>

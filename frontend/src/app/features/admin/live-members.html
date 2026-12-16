@@ -1,0 +1,88 @@
+<section class="admin-section" aria-labelledby="admin-member-heading">
+  <div class="admin-toolbar">
+    <h2 id="admin-member-heading">Members directory</h2>
+    <div>
+      <button type="button" class="button button--outline" disabled aria-describedby="onboarding-note">Add Member</button>
+      <p id="onboarding-note" class="muted">Members can register from the Sign-In page. Admin invitations are unavailable.</p>
+    </div>
+  </div>
+  <div class="admin-toolbar">
+    <label>Search name, email or member ID
+      <input #query class="control" type="search" maxlength="100" (input)="filter(query.value, status.value, membership.value)">
+    </label>
+    <label>Member status
+      <select #status class="control" (change)="filter(query.value, status.value, membership.value)">
+        <option value="">All statuses</option><option value="PENDING">Pending</option><option value="ACTIVE">Active</option>
+        <option value="SUSPENDED">Suspended</option><option value="ARCHIVED">Archived</option>
+      </select>
+    </label>
+    <label>Membership
+      <select #membership class="control" (change)="filter(query.value, status.value, membership.value)">
+        <option value="">All memberships</option><option value="NONE">None</option><option value="ACTIVE">Active</option>
+        <option value="EXPIRED">Expired</option>
+        <option value="SCHEDULED">Scheduled</option><option value="PENDING">Pending</option>
+        <option value="CANCELED">Canceled</option>
+      </select>
+    </label>
+  </div>
+  <scx-live-catalogue-panel [catalogue]="listing" itemsLabel="members" emptyDescription="Try a different search or filter.">
+    @if (list.rows().length) {
+      <scx-data-table label="Members directory" [records]="list.rows()" [columns]="columns" [rowId]="rowId"
+        [searchable]="false" actionLabel="View details" (rowAction)="open($event, modal)" />
+    }
+  </scx-live-catalogue-panel>
+</section>
+<scx-dialog #modal [title]="detail.hasValue() ? detail.value().displayName : 'Member details'" [allowClose]="canClose" (closed)="close()">
+  @if (detail.isLoading()) {
+    <p role="status">Loading member details…</p>
+  } @else if (detail.error()) {
+    <p role="alert">Member details could not be loaded.</p>
+    <button class="button button--outline" type="button" (click)="detail.reload()">Retry</button>
+  } @else if (detail.hasValue()) {
+    @let row = detail.value();
+    @if (editing()) {
+      <form class="admin-form" #editor (submit)="$event.preventDefault(); save(editor, row)" [attr.aria-busy]="busy()">
+        @for (field of fields; track field.key) {
+          <scx-field [label]="field.label" [controlId]="field.key">
+            <input class="control" [id]="field.key" [name]="field.key" [type]="field.type" [value]="row[field.key] ?? ''"
+              [required]="field.key === 'displayName'" [attr.maxlength]="field.max">
+          </scx-field>
+        }
+        <label>Account access
+          <select class="control" name="accountActive"><option value="true" [selected]="row.isActive">Active</option>
+            <option value="false" [selected]="!row.isActive">Disabled</option></select>
+        </label>
+        @if (row.isActive) { <label><input type="checkbox" name="confirmDisable"> Confirm disabling sign-in if selected</label> }
+        @if (error()) { <p class="admin-error" role="alert">{{ error() }}</p> }
+        <div class="admin-actions">
+          <button type="button" class="button button--outline" [disabled]="busy()" (click)="editing.set(false); error.set('')">Cancel</button>
+          <button type="submit" class="button button--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+        </div>
+      </form>
+    } @else {
+      <div class="admin-details">
+        <dl>
+          <div><dt>Member ID</dt><dd>{{ row.memberNo }}</dd></div>
+          <div><dt>Email</dt><dd>{{ row.email }}</dd></div>
+          <div><dt>First name</dt><dd>{{ row.firstName || 'Unavailable' }}</dd></div>
+          <div><dt>Last name</dt><dd>{{ row.lastName || 'Unavailable' }}</dd></div>
+          <div><dt>Phone</dt><dd>{{ row.phone || 'Unavailable' }}</dd></div>
+          <div><dt>Date of birth</dt><dd>{{ row.dateOfBirth || 'Unavailable' }}</dd></div>
+          <div><dt>Gender</dt><dd>{{ row.gender || 'Unavailable' }}</dd></div>
+          <div><dt>Address</dt><dd>{{ row.address || 'Unavailable' }}</dd></div>
+          <div><dt>Member status</dt><dd>{{ row.status | titlecase }}</dd></div>
+          <div><dt>Account access</dt><dd>{{ row.isActive ? 'Active' : 'Disabled' }}</dd></div>
+          <div><dt>Registered</dt><dd>{{ (row.registeredAt | date:'mediumDate') || 'Unavailable' }}</dd></div>
+          <div><dt>Last sign-in</dt><dd>{{ (row.lastLogin | date:'medium') || 'Unavailable' }}</dd></div>
+          <div><dt>Membership plan</dt><dd>{{ row.latestMembership?.planName || 'No membership' }}</dd></div>
+          @if (row.latestMembership; as term) {
+            <div><dt>Membership status</dt><dd>{{ term.effectiveStatus | titlecase }}</dd></div>
+            <div><dt>Starts</dt><dd>{{ term.startsAt | date:'mediumDate' }}</dd></div>
+            <div><dt>Ends</dt><dd>{{ term.endsAt | date:'mediumDate' }}</dd></div>
+          }
+        </dl>
+        <div class="admin-actions"><button type="button" class="button button--primary" (click)="editing.set(true)">Edit member</button></div>
+      </div>
+    }
+  }
+</scx-dialog>

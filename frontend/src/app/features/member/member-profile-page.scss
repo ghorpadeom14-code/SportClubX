@@ -1,0 +1,16 @@
+.member-profile { display: grid; gap: 1rem; }
+.identity-card, .detail-card { min-width: 0; padding: clamp(1rem, 2.5vw, 1.5rem); overflow-wrap: anywhere; }
+.identity-card { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; background: var(--surface-muted); }
+.identity-card div { flex: 1 1 12rem; min-width: 0; }
+.identity-card scx-profile-avatar { --avatar-size: 4rem; --avatar-font-size: 1.4rem; }
+.details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+.detail-card h3 { margin-bottom: .75rem; }
+.detail-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .85rem; margin: 0; }
+.detail-card dt { color: var(--ink-muted); font-size: .78rem; }
+.detail-card dd { margin: .2rem 0 0; }
+.detail-card h4 { margin-top: 1rem; }
+.detail-card ul { padding-inline-start: 1.2rem; }
+.edit-form { display: grid; gap: .9rem; }
+.edit-fields { display: grid; gap: .8rem; border: 0; margin: 0; padding: 0; min-width: 0; }
+.form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }
+.control { width: 100%; }
