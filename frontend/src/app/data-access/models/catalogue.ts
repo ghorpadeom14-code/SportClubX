@@ -1,6 +1,7 @@
 import type { EntityId, Timestamp, Visibility } from './primitives';
 
 export interface Sport {
+  readonly photoUrl?: string | null;
   readonly id: EntityId;
   readonly slug: string;
   readonly name: string;
@@ -10,6 +11,7 @@ export interface Sport {
 }
 
 export interface Program {
+  readonly photoUrl?: string | null;
   readonly id: EntityId;
   readonly sportId: EntityId;
   readonly slug: string;
@@ -21,6 +23,7 @@ export interface Program {
 }
 
 export interface Facility {
+  readonly photoUrl?: string | null;
   readonly id: EntityId;
   readonly slug: string;
   readonly name: string;
@@ -42,7 +45,8 @@ export interface FacilityAdmin extends Facility {
 }
 
 export interface ManagedCoach extends Coach { readonly published: boolean }
-export type CoachWrite = Pick<ManagedCoach, 'slug' | 'displayName' | 'biography' | 'sportIds' | 'qualificationLabels' | 'published'>;
+export type CoachWrite = Pick<ManagedCoach, 'slug' | 'displayName' | 'biography' | 'sportIds' |
+  'qualificationLabels' | 'published' | 'specialization' | 'experience'> & { readonly photo?: File | null };
 
 export interface Coach {
   readonly id: EntityId;
@@ -50,6 +54,8 @@ export interface Coach {
   readonly displayName: string;
   readonly biography?: string | null;
   readonly specialization?: string | null;
+  readonly experience?: string | null;
+  readonly photoUrl?: string | null;
   readonly sportIds: readonly EntityId[];
   readonly qualificationLabels: readonly string[];
 }

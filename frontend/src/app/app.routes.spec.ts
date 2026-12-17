@@ -104,7 +104,8 @@ describe('SportClubX routes', () => {
     } else {
       await harness.navigateByUrl('/admin');
       expect(TestBed.inject(Router).url).toBe('/member');
-      expect(dashboard).not.toHaveBeenCalled();
+      expect(dashboard).not.toHaveBeenCalledWith(['admin', 'dashboard']);
+      expect(dashboard).toHaveBeenCalledWith(['member', 'dashboard']);
     }
   });
 

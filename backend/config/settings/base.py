@@ -19,6 +19,11 @@ AUTH_USER_MODEL = "club.User"
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_AUTH_ENABLED = os.environ.get("SPORTCLUBX_GOOGLE_AUTH_ENABLED", "0") == "1"
 STATIC_URL = "/static/"
+MEDIA_ROOT = Path(os.environ.get("SPORTCLUBX_MEDIA_ROOT") or BASE_DIR / "media")
+STORAGES = {
+    "default": {"BACKEND": os.environ.get("SPORTCLUBX_MEDIA_STORAGE") or "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"

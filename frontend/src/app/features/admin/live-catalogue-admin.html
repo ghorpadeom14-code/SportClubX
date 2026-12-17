@@ -3,13 +3,26 @@
     <h2 id="catalogue-admin-heading">{{ kind() }}</h2>
     <button type="button" class="button button--primary" (click)="open(editor)">Add {{ label() }}</button>
   </div>
-  <div class="admin-toolbar">
+  <div class="admin-toolbar" (change)="filter(query.value, visibility.value, sort.value, status.value)">
     <label>Search {{ kind() }}
-      <input #query type="search" class="control" maxlength="100" (input)="filter(query.value, visibility.value)">
+      <input #query type="search" class="control" maxlength="100" (input)="filter(query.value, visibility.value, sort.value, status.value)">
     </label>
     <label>Publication
-      <select #visibility class="control" (change)="filter(query.value, visibility.value)">
+      <select #visibility class="control">
         <option value="">All records</option><option value="PUBLIC">Published</option><option value="DRAFT">Draft</option>
+      </select>
+    </label>
+    <label>Sort
+      <select #sort class="control">
+        <option value="">Name (A–Z)</option>
+        <option [value]="kind() === 'programs' ? '-title' : '-name'">Name (Z–A)</option>
+        @if (kind() === 'facilities') { <option value="capacity">Capacity</option> }
+      </select>
+    </label>
+    <label [hidden]="kind() !== 'facilities'">Facility status
+      <select #status class="control">
+        <option value="">All statuses</option><option value="OPEN">Open</option>
+        <option value="OUT_OF_SERVICE">Out of service</option><option value="ARCHIVED">Archived</option>
       </select>
     </label>
   </div>
@@ -66,12 +79,15 @@
           @default {
             <scx-field [controlId]="id" [label]="field.label">
               <input class="control" [id]="id" [name]="field.key" [value]="value(field)" [type]="field.type ?? 'text'"
+                [readOnly]="field.key === 'slug' && !!selected()"
                 [required]="field.required ?? false" [attr.maxlength]="field.max ?? null"
                 [attr.min]="field.type === 'number' ? 1 : null" [attr.step]="field.type === 'number' ? 1 : null">
             </scx-field>
           }
         }
       }
+      <scx-catalogue-photo-editor [kind]="kind()" [name]="selected() ? name(selected()!) : ''" [busy]="busy()"
+        [existingId]="selected()?.photoUrl ? selected()?.id : undefined" [(photo)]="photo" />
       @if (sports.isLoading()) { <p role="status">Loading sport choices…</p> }
       @if (sports.error()) {
         <p role="alert">Sport choices could not be loaded.</p>

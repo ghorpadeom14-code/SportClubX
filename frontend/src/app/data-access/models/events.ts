@@ -13,6 +13,8 @@ export interface PublicEvent extends TimeRange {
   readonly registrationClosesAt: Timestamp;
   readonly capacity: number;
   readonly requiresMembership: boolean;
+  readonly registrationAvailable?: boolean;
+  readonly remainingCapacity?: number;
 }
 
 export type RegistrationStatus = 'CONFIRMED' | 'WITHDRAWN' | 'CANCELED';
@@ -23,6 +25,8 @@ export interface EventRegistration {
   readonly status: RegistrationStatus;
   readonly joinedAt: Timestamp;
   readonly changedAt: Timestamp;
+  readonly eventTitle?: string;
+  readonly eventStartsAt?: Timestamp;
   readonly result?: EventResult | null;
 }
 

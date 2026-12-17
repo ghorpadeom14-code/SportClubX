@@ -1,0 +1,96 @@
+<div class="member-live">
+  @if (membership()) {
+    <section class="panel member-card">
+      <h2>Membership pass</h2>
+      @if (pass.isLoading()) { <p role="status">Loading membership…</p> }
+      @if (pass.error()) {
+        <p role="alert">Your membership pass could not be loaded.</p>
+        <button type="button" class="button button--outline" (click)="pass.reload()">Retry pass</button>
+      }
+      @if (pass.hasValue()) {
+        @let item = pass.value();
+        <p>{{ item.displayName }} · {{ item.memberNo }}</p>
+        <p>{{ item.planCode || 'No membership plan' }} · {{ item.effectiveStatus | titlecase }}</p>
+        @if (item.validThrough) { <p>Valid through {{ item.validThrough | date:'medium' }}</p> }
+      }
+      <p class="muted">Club staff manage new subscriptions and renewals.</p>
+    </section>
+    <section><h2>Subscription history</h2>
+      <scx-live-catalogue-panel [catalogue]="terms" itemsLabel="subscriptions" emptyDescription="No subscription history is available.">
+        @for (term of terms.rows(); track term.id) {
+          <article class="panel member-card">
+            <h3>{{ term.planCode | titlecase }}</h3><p>{{ term.effectiveStatus | titlecase }}</p>
+            @if (term.startsAt && term.endsAt) { <p>{{ term.startsAt | date:'mediumDate' }} – {{ term.endsAt | date:'mediumDate' }}</p> }
+          </article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
+    <section><h2>Published membership plans</h2>
+      @if (plans.isLoading()) { <p role="status">Loading plans…</p> }
+      @if (plans.error()) {
+        <p role="alert">Membership plans could not be loaded.</p>
+        <button type="button" class="button button--outline" (click)="plans.reload()">Retry plans</button>
+      }
+      @if (plans.hasValue()) {
+        <div class="three-grid">
+          @for (plan of plans.value().items; track plan.id) {
+            <article class="panel member-card">
+              <h3>{{ plan.planName }}</h3><p>{{ plan.currency }} {{ plan.price }} · {{ plan.termMonths }} month(s)</p>
+              @if (plan.benefits.includedBenefits?.length) {
+                <ul>@for (benefit of plan.benefits.includedBenefits; track $index) { <li>{{ benefit }}</li> }</ul>
+              }
+            </article>
+          } @empty { <p>No plans are currently published.</p> }
+        </div>
+      }
+    </section>
+  } @else {
+    <section><h2>Invoices</h2>
+      <scx-live-catalogue-panel [catalogue]="invoices" itemsLabel="invoices" emptyDescription="No invoices are on your account.">
+        @for (row of invoices.rows(); track row.id) {
+          <article class="panel member-card">
+            <h3>Invoice #{{ row.invoiceNo || row.id }}</h3>
+            <p>{{ row.collectionState || row.lifecycle }} · {{ row.currency }} {{ row.chargeTotal }}</p>
+            @if (row.outstanding !== null) { <p>Outstanding {{ row.currency }} {{ row.outstanding }}</p> }
+            <div class="actions"><button type="button" class="button button--outline" (click)="invoiceId.set(row.id); detail.open()">View invoice</button></div>
+          </article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
+    <section><h2>Payment history</h2>
+      <label>Verification status <select #verification class="control" (change)="filterPayments(verification.value)">
+        <option value="">Verified</option><option value="PENDING">Pending</option><option value="REJECTED">Rejected</option>
+      </select></label>
+      <scx-live-catalogue-panel [catalogue]="receipts" itemsLabel="payments" emptyDescription="No payments match this status.">
+        @for (row of receipts.rows(); track row.id) {
+          <article class="panel member-card">
+            <h3>{{ row.receiptNo ? 'Receipt #' + row.receiptNo : 'Payment #' + row.id }}</h3>
+            <p>{{ row.currency }} {{ row.amount }} · {{ row.reversalState === 'FULL' ? 'Reversed' : (row.verificationStatus || 'Verified') | titlecase }}</p>
+            <p>{{ row.method | titlecase }} · {{ row.receivedAt | date:'medium' }}</p>
+          </article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
+  }
+</div>
+<scx-dialog #detail title="Invoice details" (closed)="invoiceId.set(undefined)">
+  @if (invoice.isLoading()) { <p role="status">Loading invoice…</p> }
+  @if (invoice.error()) {
+    <p role="alert">Invoice details could not be loaded.</p>
+    <button type="button" class="button button--outline" (click)="invoice.reload()">Retry invoice</button>
+  }
+  @if (invoice.hasValue()) {
+    @let row = invoice.value();
+    <div class="history">
+      <h3>Invoice #{{ row.invoiceNo || row.id }}</h3>
+      <p>{{ row.issuedAt | date:'mediumDate' }} · {{ row.collectionState || row.lifecycle }}</p>
+      @for (line of row.lines; track line.position) { <p>{{ line.label }} · {{ row.currency }} {{ line.amount }}</p> }
+      <p>Total {{ row.currency }} {{ row.chargeTotal }}</p>
+      @if (row.outstanding !== null) { <p>Outstanding {{ row.currency }} {{ row.outstanding }}</p> }
+      <h3>Receipts</h3>
+      @for (payment of row.receipts; track payment.id) {
+        <p>#{{ payment.receiptNo }} · {{ payment.currency }} {{ payment.amount }}{{ payment.reversalState === 'FULL' ? ' · Reversed' : '' }}</p>
+      } @empty { <p>No verified receipts.</p> }
+    </div>
+  }
+</scx-dialog>

@@ -7,6 +7,10 @@ import type {
 } from '../models/participation';
 import type { EntityId, Timestamp } from '../models/primitives';
 import { ApiClient } from './api-client';
+import { AccountsApi } from './accounts-api';
+import { switchMap } from 'rxjs';
+
+export type ReservationWrite = Pick<Reservation, 'facilityId' | 'sportId' | 'startsAt' | 'endsAt' | 'partySize'>;
 
 export type ReservationsQuery = CursorQuery & TimeFilters & {
   readonly facilityId?: EntityId;
@@ -37,6 +41,24 @@ export type AttendanceQuery = CursorQuery & TimeFilters & { readonly status?: At
 @Injectable({ providedIn: 'root' })
 export class BookingsApi {
   private readonly api = inject(ApiClient);
+  private readonly accounts = inject(AccountsApi);
+
+  reserve(data: ReservationWrite, key: string, replaceId?: EntityId) {
+    const path = ['member', 'reservations', ...(replaceId ? [replaceId, 'reschedule'] : [])];
+    return this.accounts.bootstrapCsrf().pipe(switchMap(() =>
+      this.api.post<Reservation, ReservationWrite>(path, data, { 'Idempotency-Key': key })));
+  }
+
+  cancelOwnReservation(id: EntityId) {
+    return this.accounts.bootstrapCsrf().pipe(switchMap(() =>
+      this.api.post<Reservation, object>(['member', 'reservations', id, 'cancellation'], {})));
+  }
+
+  listOwnEnrollments(query?: CursorQuery) {
+    return this.api.getPage<{ id: EntityId; programId: EntityId; status: string; joinedAt: Timestamp }>(
+      ['member', 'program-enrollments'], query,
+    );
+  }
 
   listOwnReservations(query?: ReservationsQuery) {
     return this.api.getPage<Reservation>(['member', 'reservations'], query);

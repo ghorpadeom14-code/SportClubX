@@ -136,7 +136,7 @@ export class DirectoryPage {
   });
   protected readonly featuredPanels = computed(() => this.featured().map(sport => ({
     id: sport.id, label: sport.name, route: ['/sports', sport.slug],
-    image: sport.card.media?.poster, category: sport.card.type,
+    image: sport.card.photoUrl ?? sport.card.media?.poster, category: sport.card.type,
     description: sport.card.tagline || sport.description,
   })));
   protected readonly featuredLoading = computed(() => this.kind === 'sports' && !this.active() &&

@@ -22,6 +22,13 @@ const climbing = {
 const emptyPage = { items: [], nextCursor: null };
 
 describe('catalogue mode configuration', () => {
+  it('keeps a standalone preview offline even if its catalogue meta requests live mode', () => {
+    const document = globalThis.document.implementation.createHTMLDocument();
+    document.head.innerHTML = '<meta name="sportclubx-data-mode" content="live"><meta name="sportclubx-frontend-only" content="true">';
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: document }] });
+    expect(TestBed.inject(CATALOGUE_MODE)).toBe('preview');
+  });
+
   it.each([[null, 'preview'], ['invalid', 'preview'], ['preview', 'preview'], ['live', 'live']])(
     'reads the configured mode %s with a preview default',
     (content, expected) => {
@@ -211,6 +218,7 @@ describe('public catalogue data integration', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Add facility');
     expect(harness.routeNativeElement?.querySelector('scx-facilities-table-preview')).toBeNull();
     await harness.navigateByUrl('/admin?section=schedule');
+    http.expectOne(req => req.url === '/api/v1/admin/facilities/').flush(emptyPage);
     expect(harness.routeNativeElement?.textContent).not.toContain('Example event formats');
 
     await harness.navigateByUrl('/super-admin');

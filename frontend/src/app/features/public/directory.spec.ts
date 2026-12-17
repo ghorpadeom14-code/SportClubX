@@ -11,9 +11,11 @@ const api = '/api/v1/public/';
 const publishedSport = {
   id: '82', slug: 'tennis', name: 'Published tennis', category: 'Court', description: 'Published sport description.',
   enrollmentRequired: false,
+  photoUrl: '/api/v1/public/sports/82/photo/?v=' + 'a'.repeat(32),
 };
 const publishedFacility = {
   id: '18', slug: 'main-court', name: 'Main Court', kind: 'COURT', capacity: 12, memberBookable: false, sportIds: ['82'],
+  photoUrl: '/api/v1/public/facilities/18/photo/?v=' + 'c'.repeat(32),
 };
 const publishedCoach = {
   id: '23', slug: 'coach-profile', displayName: 'Published Coach', biography: 'Published profile biography.',
@@ -110,6 +112,24 @@ describe('public directory routes', () => {
     http.expectNone(() => true);
   });
 
+  it('renders distinct demo coach images and falls back to initials on an image error', async () => {
+    const http = setup('preview');
+    const club = TestBed.inject(AdminDemoStore);
+    const football = club.records('coaches').find(coach => coach.id === 'coach-football')!;
+    expect(club.toggleStatus(football)).toBeNull();
+    onTestFinished(() => club.reset());
+    const harness = await open('/coaches');
+    const images = [...harness.routeNativeElement!.querySelectorAll('scx-coach-photo img')];
+    expect(images).toHaveLength(3);
+    expect(new Set(images.map(img => img.getAttribute('src'))).size).toBe(3);
+    const photo = images[0].parentElement!;
+    images[0].dispatchEvent(new Event('error'));
+    harness.detectChanges();
+    expect(photo.querySelector('img')).toBeNull();
+    expect(photo.textContent?.trim()).toMatch(/^[A-Z]{2}$/);
+    http.expectNone(() => true);
+  });
+
   it('filters facility and coach previews using the selected sport and handles unknown slugs', async () => {
     const http = setup('preview');
     const harness = await open('/facilities?sport=football');
@@ -171,6 +191,22 @@ describe('public directory routes', () => {
     }
   });
 
+  it('retries a failed live coaches request without displaying demo records', async () => {
+    const http = setup('live');
+    const harness = await open('/coaches');
+    http.expectOne(api + 'sports/?limit=100').flush({ items: [], nextCursor: null });
+    http.expectOne(api + 'coaches/').flush({}, { status: 503, statusText: 'Unavailable' });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('[role=alert]')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelectorAll('scx-coach-card')).toHaveLength(0);
+    expect(text(harness)).not.toMatch(/Demo catalogue|Dev Patel|Meera Rao/);
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions > button')!.click();
+    http.expectOne(api + 'coaches/').flush({ items: [publishedCoach], nextCursor: null });
+    harness.detectChanges();
+    expect(text(harness)).toContain(publishedCoach.displayName);
+    http.verify();
+  });
+
   it('shows live list failures and retries without a preview fallback', async () => {
     const http = setup('live');
     const harness = await open('/sports');
@@ -183,6 +219,7 @@ describe('public directory routes', () => {
     http.expectOne(api + 'sports/').flush({ items: [publishedSport], nextCursor: 'cursor+page' });
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('scx-sport-card h3')?.textContent).toContain('Published tennis');
+    expect(harness.routeNativeElement?.querySelector('scx-sport-card scx-coach-photo img')?.getAttribute('src')).toBe(publishedSport.photoUrl);
     expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3')?.textContent).toContain('Published tennis');
     expect(harness.routeNativeElement?.querySelector('.sport-filters')?.textContent).toContain('Court');
 
@@ -216,7 +253,8 @@ describe('public directory routes', () => {
     const http = setup('live');
     const harness = await open('/sports/tennis');
     http.expectOne(api + 'sports/tennis/').flush(publishedSport);
-    const program = { id: '43', sportId: '82', slug: 'practice', title: 'Published practice', description: 'Club program details.', requiresMembership: true };
+    const photoUrl = '/api/v1/public/programs/43/photo/?v=' + 'd'.repeat(32);
+    const program = { id: '43', sportId: '82', slug: 'practice', title: 'Published practice', description: 'Club program details.', requiresMembership: true, photoUrl };
     await vi.waitFor(() => {
       TestBed.tick();
       http.expectOne(api + 'programs/?sportId=82').flush({ items: [program], nextCursor: 'next' });
@@ -227,6 +265,7 @@ describe('public directory routes', () => {
     await harness.fixture.whenStable();
     expect(text(harness)).toContain('Published tennis');
     expect(text(harness)).toContain('Second program');
+    expect(harness.routeNativeElement?.querySelector('#programs img')?.getAttribute('src')).toBe(photoUrl);
     expect(harness.routeNativeElement?.querySelector('a[href="/facilities/main-court"]')).toBeTruthy();
     expect(harness.routeNativeElement?.querySelector('a[href="/coaches/coach-profile"]')).toBeTruthy();
     http.verify();
@@ -255,6 +294,7 @@ describe('public directory routes', () => {
     });
     await harness.fixture.whenStable();
     expect(text(harness)).toContain('Published capacity 12');
+    expect(harness.routeNativeElement?.querySelector('scx-coach-photo img')?.getAttribute('src')).toBe(publishedFacility.photoUrl);
     expect(text(harness)).toContain('Booking times and availability are unavailable');
     expect(harness.routeNativeElement?.querySelector('main a[href="/sports/tennis"]')).toBeTruthy();
     http.verify();
@@ -263,13 +303,16 @@ describe('public directory routes', () => {
   it('uses the published identity and sport association on a coach detail', async () => {
     const http = setup('live');
     const harness = await open('/coaches/coach-profile');
-    http.expectOne(api + 'coaches/coach-profile/').flush(publishedCoach);
+    const photoUrl = '/api/v1/public/coaches/23/photo/?v=' + 'b'.repeat(32);
+    http.expectOne(api + 'coaches/coach-profile/').flush({ ...publishedCoach, photoUrl, experience: 'Published coaching experience' });
     await vi.waitFor(() => {
       TestBed.tick();
       http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
     });
     await harness.fixture.whenStable();
     expect(text(harness)).toContain('Published qualification');
+    expect(text(harness)).toContain('Published coaching experience');
+    expect(harness.routeNativeElement?.querySelector('scx-coach-photo img')?.getAttribute('src')).toBe(photoUrl);
     expect(text(harness)).not.toContain('Club coaching profile preview');
     expect(harness.routeNativeElement?.querySelector('a[href="/sports/tennis#programs"]')).toBeTruthy();
     http.verify();

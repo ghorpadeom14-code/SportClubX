@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { EMPTY, expand, reduce, switchMap, tap } from 'rxjs';
 import { AccountsApi } from './accounts-api';
 import { ApiClient } from './api-client';
+import { cataloguePhotoPayload } from './catalogue-photo';
 import type { ApiQuery } from './api-url';
 import type { Facility, FacilityStatus, Program, Sport } from '../models/catalogue';
 
@@ -30,11 +31,12 @@ export class CatalogueAdminApi {
     );
   }
 
-  save(kind: ManagedCatalogue, values: CatalogueWrite, id?: string) {
+  save(kind: ManagedCatalogue, values: CatalogueWrite, id?: string, photo?: File | null) {
+    const body = cataloguePhotoPayload(values, photo);
     return this.accounts.bootstrapCsrf().pipe(
       switchMap(() => id
-        ? this.api.patch<ManagedCatalogueRow, CatalogueWrite>(['admin', kind, id], values)
-        : this.api.post<ManagedCatalogueRow, CatalogueWrite>(['admin', kind], values)),
+        ? this.api.patch<ManagedCatalogueRow, typeof body>(['admin', kind, id], body)
+        : this.api.post<ManagedCatalogueRow, typeof body>(['admin', kind], body)),
       tap(() => this.changes.update(value => value + 1)),
     );
   }

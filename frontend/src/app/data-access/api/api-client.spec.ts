@@ -50,6 +50,7 @@ describe('ApiClient', () => {
     const api = TestBed.inject(NotificationsApi);
     const http = TestBed.inject(HttpTestingController);
     const markRead = firstValueFrom(api.markOwnRead('9007199254740993'));
+    http.expectOne('/api/v1/auth/csrf/').flush(null);
     const put = http.expectOne('/api/v1/account/notifications/9007199254740993/read/');
     expect(put.request.method).toBe('PUT');
     expect(put.request.body).toBeNull();

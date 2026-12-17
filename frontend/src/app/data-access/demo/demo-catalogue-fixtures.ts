@@ -8,6 +8,7 @@ export interface SportCardModel {
   readonly surface?: string;
   readonly detail?: string;
   readonly media?: SportMedia;
+  readonly photoUrl?: string;
 }
 
 export interface SportPreview extends SportCardModel {

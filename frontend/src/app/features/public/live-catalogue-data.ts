@@ -8,6 +8,7 @@ import type { PublicEvent } from '../../data-access/models/events';
 import type { PlanCode, PlanVersion } from '../../data-access/models/finance';
 import type { ResultsState } from '../../shared/ui/catalogue-state';
 import { publishedSportCard } from './directory-data';
+import { cataloguePhotoUrl } from '../../data-access/api/catalogue-photo';
 import type { EventCardModel, MembershipCardModel, MembershipTier } from './public-preview';
 
 interface CatalogueControls {
@@ -68,7 +69,7 @@ export class LiveCatalogueData {
 
   readonly facilities = projectCatalogue(inject(FacilitiesCatalogue).catalogue, facility => ({
     id: facility.id, name: facility.name, kind: facilityKinds[facility.kind], capacity: facility.capacity,
-    memberBookable: facility.memberBookable,
+    memberBookable: facility.memberBookable, photoUrl: cataloguePhotoUrl(facility.photoUrl, 'facilities'),
   }));
 
   readonly coaching = projectCatalogue(inject(CoachesCatalogue).catalogue, coach => ({

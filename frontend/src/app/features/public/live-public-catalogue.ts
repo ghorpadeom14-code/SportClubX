@@ -1,5 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input, output, signal, type TemplateRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import {
   CoachesCatalogue, EventsCatalogue, FacilitiesCatalogue, MembershipPlansCatalogue, SportsCatalogue,
 } from '../../data-access/state/published-catalogues';
@@ -12,11 +11,12 @@ import { MembershipCard } from './membership-card';
 import { MembershipComparison } from './membership-comparison';
 import type { MembershipTier, SportCardModel } from './public-preview';
 import { SportCard } from './sport-card';
+import { CoachPhoto } from './coach-photo';
 
 @Component({
   selector: 'scx-live-public-catalogue',
   providers: [LiveCatalogueData, SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue, EventsCatalogue, MembershipPlansCatalogue],
-  imports: [NgTemplateOutlet, Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, FadeContentComponent],
+  imports: [Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, CoachPhoto, FadeContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-public-catalogue.html',
   styles: [`
@@ -30,7 +30,6 @@ import { SportCard } from './sport-card';
   `],
 })
 export class LivePublicCatalogue {
-  readonly purpose = input.required<TemplateRef<unknown>>();
   readonly inspect = output<SportCardModel>();
   readonly play = output<SportCardModel>();
 

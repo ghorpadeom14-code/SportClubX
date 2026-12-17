@@ -1,0 +1,112 @@
+@if (view() === 'hours') {
+  <section class="admin-section">
+    <h2>Operating hours</h2>
+    @if (hours.isLoading()) { <p role="status">Loading operating hours…</p> }
+    @if (hours.error()) {
+      <p role="alert">Operating hours could not be loaded.</p>
+      <button type="button" class="button button--outline" (click)="hours.reload()">Retry operating hours</button>
+    }
+    @if (hours.hasValue()) {
+      @let current = hours.value();
+      <p>Times in {{ current.timezone }}. {{ current.weeklyHours === null ? 'No operating-hours restrictions are set.' : '' }}</p>
+      <form class="admin-form" (submit)="$event.preventDefault(); saveHours(windows.value)">
+        <scx-field controlId="weekly-hours" label="Weekly windows">
+          <textarea id="weekly-hours" #windows class="control" rows="7" [value]="hoursText(current)" aria-describedby="weekly-hours-help"></textarea>
+        </scx-field>
+        <p id="weekly-hours-help">Enter one window per line, such as Mon 08:00–18:00. Blank hours close all days. Use “Clear restrictions” to leave hours unrestricted.</p>
+        <div class="admin-actions">
+          <button type="submit" class="button button--primary" [disabled]="action.busy()">Save operating hours</button>
+          <button type="button" class="button button--outline" [disabled]="action.busy()" (click)="saveHours(null)">Clear restrictions</button>
+        </div>
+      </form>
+    }
+    @if (action.error()) { <p class="admin-error" role="alert">{{ action.error() }}</p> }
+  </section>
+} @else {
+  <div class="admin-actions">
+    @for (add of additions(); track add.label) {
+      <button type="button" class="button button--primary" (click)="choose(add, dialog, true)">{{ add.label }}</button>
+    }
+  </div>
+  <scx-live-catalogue-panel [catalogue]="list" [itemsLabel]="view()" emptyDescription="There are no records for this view.">
+    @if (list.rows().length) {
+      <scx-data-table [label]="view()" [records]="list.rows()" [columns]="tableColumns()" [searchable]="false"
+        [rowId]="rowId" actionLabel="View details" (rowAction)="inspect($event, dialog)" />
+    }
+  </scx-live-catalogue-panel>
+}
+
+<scx-dialog #dialog [title]="command()?.label || 'Record details'" [allowClose]="canClose" (closed)="close()">
+  @if (command(); as current) {
+    <form #form class="admin-form" (submit)="$event.preventDefault(); submit(form, dialog)">
+      @if (current.fields?.length) {
+        @for (field of current.fields; track field.key) {
+          @let id = 'admin-ops-' + field.key;
+          @if (field.kind === 'checkbox') {
+            <label><input type="checkbox" [name]="field.key" [checked]="initial(field) === 'true'"> {{ field.label }}</label>
+          } @else {
+            <scx-field [controlId]="id" [label]="field.label">
+              @switch (field.kind) {
+                @case ('select') {
+                  <select class="control" [id]="id" [name]="field.key" required>
+                    @for (choice of field.choices; track choice) { <option [selected]="choice === initial(field)" [value]="choice">{{ choice }}</option> }
+                  </select>
+                }
+                @case ('lines') {
+                  <textarea rows="4" class="control" [id]="id" [name]="field.key" [value]="initial(field)"></textarea>
+                }
+                @default {
+                  <input class="control" [id]="id" [name]="field.key" [value]="initial(field)" [required]="!field.optional"
+                    [type]="field.kind === 'money' ? 'number' : field.kind"
+                    [attr.step]="field.kind === 'money' ? '.01' : field.kind === 'number' || field.kind === 'datetime-local' ? '1' : null"
+                    [attr.min]="field.kind === 'money' ? 0 : field.kind === 'number' ? 1 : null">
+                }
+              }
+            </scx-field>
+          }
+        }
+        @if (usesDates()) {
+          <p class="muted">Date and time fields use your device’s time zone.</p>
+        }
+      } @else {
+        <p>Confirm this change to record #{{ selected()?.id }}.</p>
+      }
+      @if (action.error()) { <p class="admin-error" role="alert">{{ action.error() }}</p> }
+      <div class="admin-actions">
+        <button type="button" class="button button--outline" [disabled]="action.busy()" (click)="dialog.close()">Cancel</button>
+        <button type="submit" class="button button--primary" [disabled]="action.busy()">{{ action.busy() ? 'Saving…' : current.label }}</button>
+      </div>
+    </form>
+  } @else if (selected(); as row) {
+    <div class="admin-details">
+      <dl>
+        <div><dt>ID</dt><dd>{{ row.id }}</dd></div>
+        @for (column of tableColumns(); track column.id) { <div><dt>{{ column.label }}</dt><dd>{{ column.value(row) }}</dd></div> }
+      </dl>
+      @if (view() === 'invoices') {
+        @if (invoice.isLoading()) { <p role="status">Loading invoice…</p> }
+        @if (invoice.error()) {
+          <p role="alert">Invoice details could not be loaded.</p>
+          <button class="button button--outline" type="button" (click)="invoice.reload()">Retry invoice</button>
+        }
+        @if (invoice.hasValue()) {
+          @let item = invoice.value();
+          <h3>Invoice lines</h3>
+          @for (line of item.lines; track line.position) { <p>{{ line.label }} · {{ item.currency }} {{ line.amount }}</p> }
+          <h3>Receipts</h3>
+          @for (receipt of item.receipts; track receipt.id) {
+            <p>#{{ receipt.receiptNo }} · {{ receipt.currency }} {{ receipt.amount }}{{ receipt.reversalState === 'FULL' ? ' · Reversed' : '' }}</p>
+          } @empty { <p>No verified receipts.</p> }
+        }
+      }
+      <div class="admin-actions">
+        @if (view() === 'events') {
+          <button type="button" class="button button--outline" (click)="dialog.close(); roster.emit(row)">View registrations</button>
+        }
+        @for (available of commands(); track available.label) {
+          <button type="button" class="button button--outline" (click)="choose(available, dialog)">{{ available.label }}</button>
+        }
+      </div>
+    </div>
+  }
+</scx-dialog>

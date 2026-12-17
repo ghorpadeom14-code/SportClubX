@@ -1,0 +1,55 @@
+<div class="member-live">
+  @if (training()) {
+    <section><h2>Program enrollments</h2>
+      <scx-live-catalogue-panel [catalogue]="enrollments" itemsLabel="enrollments" emptyDescription="No program enrollments are on your account.">
+        @for (row of enrollments.rows(); track row.id) {
+          <article class="panel member-card"><h3>Program #{{ row.programId }}</h3><p>{{ row.status | titlecase }} · {{ row.joinedAt | date:'mediumDate' }}</p></article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
+    <section><h2>Event attendance</h2>
+      <scx-live-catalogue-panel [catalogue]="attendance" itemsLabel="attendance records" emptyDescription="No event attendance has been recorded.">
+        @for (row of attendance.rows(); track row.id) {
+          <article class="panel member-card"><h3>{{ row.eventTitle }}</h3><p>{{ row.status | titlecase }} · {{ row.markedAt | date:'medium' }}</p></article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
+  } @else {
+    @if (action.error() && !withdrawal()) { <p role="alert" class="member-error">{{ action.error() }}</p> }
+    <section><h2>Your event registrations</h2>
+      <scx-live-catalogue-panel [catalogue]="registrations" itemsLabel="registrations" emptyDescription="You have no event registrations.">
+        @for (row of registrations.rows(); track row.id) {
+          <article class="panel member-card">
+            <h3>{{ row.eventTitle || 'Event #' + row.eventId }}</h3><p>{{ row.status | titlecase }} · {{ row.eventStartsAt | date:'medium' }}</p>
+            @if (canWithdraw(row)) {
+              <div class="actions"><button type="button" class="button button--outline" [disabled]="action.busy()"
+                (click)="withdrawal.set(row); action.error.set(''); confirm.open()">Withdraw registration</button></div>
+            }
+          </article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
+    <section><h2>Upcoming events</h2>
+      <scx-live-catalogue-panel [catalogue]="catalogue" itemsLabel="events" emptyDescription="No upcoming events have been published.">
+        @for (row of catalogue.rows(); track row.id) {
+          <article class="panel member-card">
+            <h3>{{ row.title }}</h3><p>{{ row.startsAt | date:'medium' }}</p>
+            <div class="actions">
+              @if (canRegister(row)) {
+                <button type="button" class="button button--primary" [disabled]="action.busy()" (click)="register(row)">Register</button>
+                @if (row.requiresMembership) { <span class="muted">Active membership required</span> }
+              } @else {
+                <p>{{ row.registrationAvailable ? 'Registration already on your account' : row.status === 'OPEN' && row.remainingCapacity === 0 ? 'Event full' : 'Registration unavailable' }}</p>
+              }
+            </div>
+          </article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
+  }
+</div>
+<scx-dialog #confirm title="Withdraw registration?" (closed)="withdrawal.set(null)">
+  <p>Your place will be released. The registration will remain in your history.</p>
+  @if (action.error()) { <p role="alert" class="member-error">{{ action.error() }}</p> }
+  <button type="button" class="button button--primary" [disabled]="action.busy()" (click)="withdraw(confirm)">Confirm withdrawal</button>
+</scx-dialog>

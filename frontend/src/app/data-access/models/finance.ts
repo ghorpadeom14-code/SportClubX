@@ -91,7 +91,8 @@ export type PaymentMethod = 'CASH' | 'TRANSFER' | 'TERMINAL';
 export interface PaymentReceipt {
   readonly id: EntityId;
   readonly invoiceId: EntityId;
-  readonly receiptNo: string;
+  readonly receiptNo: string | null;
+  readonly verificationStatus?: 'PENDING' | 'VERIFIED' | 'REJECTED';
   readonly amount: MoneyAmount;
   readonly currency: string;
   readonly source: PaymentSource;

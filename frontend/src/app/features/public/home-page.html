@@ -92,7 +92,6 @@
     <p class="preview-note">The sports, spaces, plans and events below illustrate the club experience.</p>
   </section>
 
-  <ng-container [ngTemplateOutlet]="purpose" />
 
   <section class="container section previews" aria-label="Club facilities and coaching">
     <scx-facility-card [facility]="data.facilities" scxScrollReveal />
@@ -128,7 +127,7 @@
   </section>
 
   } @else {
-    <scx-live-public-catalogue [purpose]="purpose"
+    <scx-live-public-catalogue
       (inspect)="showSport($event, sportDialog)" (play)="showSport($event, sportDialog, true)" />
   }
 
@@ -145,18 +144,6 @@
       <a href="#coaches" class="text-link" (click)="sportDialog.close()">Explore coaching <scx-icon name="arrow" /></a>
     }
   </scx-dialog>
-
-  <ng-template #purpose>
-    <section class="purpose forest-dark section" id="purpose" aria-labelledby="purpose-title">
-      <div class="container purpose-grid" scxFadeContent [distance]="12">
-        <div><p class="kicker">Our purpose</p><h2 class="display-title" id="purpose-title">Space for every kind of athlete.</h2></div>
-        <div>
-          <p>SportClubX brings courts, training and club life together. Start a new sport, get better at the one you love, or make time for a match with friends.</p>
-          <a class="text-link" href="#facilities">Explore club facilities <scx-icon name="arrow" /></a>
-        </div>
-      </div>
-    </section>
-  </ng-template>
 
   <section class="why section forest-dark" aria-labelledby="why-title">
     <div class="container">

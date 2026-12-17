@@ -19,6 +19,7 @@ export type StaffInvoicesQuery = InvoicesQuery & {
 export type PaymentsQuery = CursorQuery & TimeFilters & {
   readonly invoiceId?: EntityId;
   readonly sort?: 'receivedAt' | '-receivedAt' | '-amount';
+  readonly verificationStatus?: PaymentReceipt['verificationStatus'];
 };
 
 @Injectable({ providedIn: 'root' })
@@ -39,5 +40,9 @@ export class PaymentsApi {
 
   listInvoicesForAdmin(query?: StaffInvoicesQuery) {
     return this.api.getPage<InvoiceSummary>(['admin', 'invoices'], query);
+  }
+
+  getForAdmin(invoiceId: EntityId) {
+    return this.api.get<Invoice>(['admin', 'invoices', invoiceId]);
   }
 }

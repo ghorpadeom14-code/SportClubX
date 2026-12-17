@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { injectCatalogueMode } from '../../data-access/catalogue-mode';
 import { RouterLink } from '@angular/router';
 import { homeHero } from '../../data-access/media/club-media';
@@ -28,7 +27,7 @@ import { SportsPreviewState } from './sports-preview-state';
   selector: 'scx-home-page',
   providers: [SportsPreviewState, PublicPreviewData],
   imports: [
-    NgTemplateOutlet, LivePublicCatalogue, RouterLink, FadeContentComponent, ScrollReveal, Spotlight, TaglineMarquee, VideoBackground, Dialog, Icon,
+    LivePublicCatalogue, RouterLink, FadeContentComponent, ScrollReveal, Spotlight, TaglineMarquee, VideoBackground, Dialog, Icon,
     CatalogueState, Pagination, CoachCard, EventCard, FacilityCard, MembershipCard, MembershipComparison, SportCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

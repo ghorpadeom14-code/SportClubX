@@ -34,7 +34,6 @@
   </scx-live-catalogue-panel>
 </section>
 
-<ng-container [ngTemplateOutlet]="purpose()" />
 
 <section class="container section" id="facilities" aria-labelledby="live-facilities-title">
   <h2 class="display-title" id="live-facilities-title">Facilities</h2>
@@ -42,6 +41,7 @@
     <div class="three-grid">
       @for (facility of data.facilities.rows(); track facility.id) {
         <article class="panel live-card">
+          @if (facility.photoUrl; as photo) { <scx-coach-photo [src]="photo" [alt]="facility.name" [name]="facility.name" /> }
           <p class="kicker">{{ facility.kind }}</p>
           <h3>{{ facility.name }}</h3>
           <p class="muted">Capacity {{ facility.capacity }}</p>

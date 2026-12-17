@@ -6,12 +6,13 @@ import { ApiError, normalizeApiError } from '../../data-access/api/api-error';
 import { VideoBackground } from '../../shared/motion/video-background';
 import { Icon } from '../../shared/ui/icon';
 import { PreviewState } from '../../shared/ui/preview-state';
+import { CoachPhoto } from './coach-photo';
 import { PublicDirectoryData, directoryLabels, facilityKinds, type DirectoryKind } from './directory-data';
 
 @Component({
   selector: 'scx-directory-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, VideoBackground, Icon, PreviewState],
+  imports: [RouterLink, VideoBackground, Icon, PreviewState, CoachPhoto],
   providers: [PublicDirectoryData],
   templateUrl: './directory-detail.html',
   styleUrl: './directory.scss',

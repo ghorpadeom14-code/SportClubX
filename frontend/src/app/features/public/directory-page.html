@@ -26,7 +26,7 @@
     <scx-pill-nav [items]="categoryPills()" [selected]="filters.type" label="Sport categories" controls="directory-results"
       (selectionChange)="update({ type: $event })" />
   }
-  <div class="catalogue-controls directory-controls">
+  <div class="catalogue-controls directory-controls" [class.coach-controls]="kind === 'coaches'">
     <label class="filter search-filter">
       Search {{ labels.title.toLowerCase() }}
       <input class="control" type="search" #search maxlength="100" [value]="filters.q" (input)="update({ q: search.value })">
@@ -94,7 +94,7 @@
   </section>
 
   <ng-template #cards>
-    <div class="three-grid" scxFadeContent>
+    <div class="three-grid" [class.coach-grid]="kind === 'coaches'" scxFadeContent>
       @for (entry of rows(); track entry.id) {
         @switch (entry.kind) {
           @case ('sports') { <scx-sport-card [sport]="entry.card" [detailPath]="['/sports', entry.slug]" /> }

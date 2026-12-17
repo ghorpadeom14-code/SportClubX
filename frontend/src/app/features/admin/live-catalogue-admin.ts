@@ -11,6 +11,7 @@ import { FormField } from '../../shared/ui/form-field';
 import { ToastService } from '../../shared/ui/toast';
 import { projectCatalogue } from '../public/live-catalogue-data';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
+import { CataloguePhotoEditor } from './catalogue-photo-editor';
 
 interface Field {
   readonly key: string;
@@ -49,7 +50,7 @@ const labels: Record<ManagedCatalogue, string> = { sports: 'sport', facilities: 
 
 @Component({
   selector: 'scx-live-catalogue-admin',
-  imports: [DataTable, Dialog, FormField, LiveCataloguePanel],
+  imports: [CataloguePhotoEditor, DataTable, Dialog, FormField, LiveCataloguePanel],
   templateUrl: './live-catalogue-admin.html',
   styleUrl: './admin-demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +86,7 @@ export class LiveCatalogueAdmin {
   protected readonly busy = signal(false);
   protected readonly canClose = () => !this.busy();
   protected readonly error = signal('');
+  protected readonly photo = signal<File | null | undefined>(undefined);
 
   constructor() {
     effect(() => {
@@ -97,8 +99,9 @@ export class LiveCatalogueAdmin {
     return 'title' in row ? row.title : row.name;
   }
 
-  protected filter(search: string, visibility: string): void {
-    this.list.setCriteria({ q: search.trim() || undefined, visibility: visibility || undefined });
+  protected filter(search: string, visibility: string, sort: string, status?: string): void {
+    this.list.setCriteria({ q: search.trim() || undefined, visibility: visibility || undefined,
+      sort: sort || undefined, status: status || undefined });
   }
 
   protected value(field: Field): unknown {
@@ -113,6 +116,7 @@ export class LiveCatalogueAdmin {
 
   protected open(dialog: Dialog, row: ManagedCatalogueRow | null = null): void {
     this.selected.set(row);
+    this.photo.set(undefined);
     this.error.set('');
     this.editing.set(true);
     dialog.open();
@@ -123,6 +127,7 @@ export class LiveCatalogueAdmin {
     const data = new FormData(form);
     const values: CatalogueWrite = {};
     for (const field of this.fields()) {
+      if (field.key === 'slug' && this.selected()) continue;
       const value = String(data.get(field.key) ?? '').trim();
       if (field.required && !value) {
         this.error.set(field.label + ' is required.');
@@ -137,17 +142,30 @@ export class LiveCatalogueAdmin {
       this.error.set('Use Deactivate to remove this record from the live website.');
       return;
     }
-    this.mutate(values, dialog, 'Changes saved.');
+    if (this.selected()) {
+      for (const field of this.fields()) {
+        const current = this.value(field);
+        const candidate = values[field.key];
+        if (candidate === current || (candidate === null && current === '') ||
+            (Array.isArray(current) && Array.isArray(candidate) && current.length === candidate.length &&
+              current.every(id => candidate.includes(id)))) delete values[field.key];
+      }
+      if (!Object.keys(values).length && this.photo() === undefined) {
+        dialog.close();
+        return;
+      }
+    }
+    this.mutate(values, dialog, 'Changes saved.', this.photo());
   }
 
   protected deactivate(dialog: Dialog): void {
     if (!this.busy() && this.selected()?.published) this.mutate({ published: false }, dialog, 'Record deactivated.');
   }
 
-  private mutate(values: CatalogueWrite, dialog: Dialog, message: string): void {
+  private mutate(values: CatalogueWrite, dialog: Dialog, message: string, photo?: File | null): void {
     this.busy.set(true);
     this.error.set('');
-    this.api.save(this.kind(), values, this.selected()?.id)
+    this.api.save(this.kind(), values, this.selected()?.id, photo)
       .pipe(takeUntilDestroyed(this.destroy), finalize(() => this.busy.set(false)))
       .subscribe({
         next: () => {

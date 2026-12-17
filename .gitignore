@@ -3,6 +3,7 @@
 node_modules/
 /.tools/
 /.cache/
+/backend/media/
 
 # Python and Angular outputs
 __pycache__/

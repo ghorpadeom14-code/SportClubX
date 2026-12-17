@@ -3,6 +3,7 @@ import { EMPTY, expand, map, of, reduce, throwError, type Observable } from 'rxj
 import { ApiError } from '../../data-access/api/api-error';
 import { CoachesApi } from '../../data-access/api/coaches-api';
 import { CatalogueAdminApi } from '../../data-access/api/catalogue-admin-api';
+import { cataloguePhotoUrl } from '../../data-access/api/catalogue-photo';
 import { FacilitiesApi } from '../../data-access/api/facilities-api';
 import { SportsApi } from '../../data-access/api/sports-api';
 import type { Page } from '../../data-access/contracts/pagination';
@@ -56,6 +57,7 @@ export interface CoachEntry extends DirectoryBase {
   readonly kind: 'coaches';
   readonly image?: DirectoryImage;
   readonly specialization?: string;
+  readonly experience?: string;
   readonly qualifications: readonly string[];
   readonly sportIds: readonly string[];
 }
@@ -65,12 +67,14 @@ export interface ProgramEntry {
   readonly title: string;
   readonly description: string;
   readonly requiresMembership?: boolean;
+  readonly photoUrl?: string | null;
 }
 
 export type DirectoryEntry = SportEntry | FacilityEntry | CoachEntry;
 
 export const publishedSportCard = (sport: Sport): SportCardModel => ({
   id: sport.id, name: sport.name, type: sport.category, tagline: sport.description,
+  photoUrl: cataloguePhotoUrl(sport.photoUrl, 'sports'),
   media: Object.hasOwn(sportMedia, sport.slug) ? sportMedia[sport.slug as SportId] : undefined,
 });
 
@@ -79,9 +83,11 @@ export function publishedSport(sport: Sport): SportEntry {
 }
 
 export function publishedFacility(facility: Facility): FacilityEntry {
+  const photo = cataloguePhotoUrl(facility.photoUrl, 'facilities');
   return {
     kind: 'facilities', id: facility.id, slug: facility.slug, name: facility.name,
     facilityKind: facility.kind, capacity: facility.capacity, memberBookable: facility.memberBookable, sportIds: facility.sportIds,
+    image: photo ? { src: photo, alt: facility.name } : undefined,
   };
 }
 
@@ -89,10 +95,18 @@ export function publishedCoach(coach: Coach): CoachEntry {
   return {
     kind: 'coaches', id: coach.id, slug: coach.slug, name: coach.displayName, description: coach.biography ?? undefined,
     qualifications: coach.qualificationLabels, sportIds: coach.sportIds, specialization: coach.specialization ?? undefined,
+    experience: coach.experience ?? undefined,
+    image: coach.photoUrl ? { src: coach.photoUrl, alt: `Portrait of ${coach.displayName}` } : undefined,
   };
 }
 
-function collectPages<Row>(read: (cursor?: string) => Observable<Page<Row>>) {
+const demoCoachImages: Readonly<Record<string, DirectoryImage>> = {
+  'coach-tennis': { src: 'images/coaches/demo-meera-rao.jpg', alt: 'Illustration of demo coach Meera Rao holding a racket on a tennis court' },
+  'coach-basketball': { src: 'images/coaches/demo-dev-patel.jpg', alt: 'Illustration of demo coach Dev Patel holding a basketball on an indoor court' },
+  'coach-football': { src: 'images/sports/football.jpg', alt: 'Illustrative football pitch' },
+};
+
+export function collectPages<Row>(read: (cursor?: string) => Observable<Page<Row>>) {
   const seen = new Set<string>();
   return read().pipe(
     expand(page => {
@@ -122,7 +136,7 @@ export class PublicDirectoryData {
     })) ?? [],
     coaches: this.demo?.coaches().map(coach => ({
       ...publishedCoach(coach),
-      image: { src: 'images/coaches/training.jpg', alt: 'Illustrative sports training session' },
+      image: demoCoachImages[coach.id],
     })) ?? [],
   }));
   private readonly demoChanges = toObservable(this.demoDirectory);
@@ -162,7 +176,9 @@ export class PublicDirectoryData {
         id: sport.id, title: sport.name + ' practice format', description: sport.description ?? sport.card.tagline,
       }] : []);
     }
-    return collectPages(cursor => this.sportApi!.listPrograms({ sportId, cursor }));
+    return collectPages(cursor => this.sportApi!.listPrograms({ sportId, cursor })).pipe(
+      map(items => items.map(program => ({ ...program, photoUrl: cataloguePhotoUrl(program.photoUrl, 'programs') }))),
+    );
   }
 
   facilities(sportId: string) {

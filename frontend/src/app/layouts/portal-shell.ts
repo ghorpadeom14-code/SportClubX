@@ -16,6 +16,13 @@ import { DemoActivities } from '../features/member/demo-activities';
 import { DemoAccount, DemoInbox } from '../features/member/demo-account';
 import { DemoFinance } from '../features/member/demo-finance';
 import { MemberDemoStore } from '../features/member/member-demo-store';
+import { LiveMemberOverview } from '../features/member/live-member-overview';
+import { LiveMemberBookings } from '../features/member/live-member-bookings';
+import { LiveMemberEvents } from '../features/member/live-member-events';
+import { LiveMemberFinance } from '../features/member/live-member-finance';
+import { LiveMemberInbox } from '../features/member/live-member-inbox';
+import { LiveAdminOperations } from '../features/admin/live-admin-operations';
+import { adminOperationLinks, operationTabs, type OperationSection } from '../features/admin/operations-config';
 import { BrandLogo } from '../shared/ui/brand-logo';
 import { Dialog } from '../shared/ui/dialog';
 import { Icon } from '../shared/ui/icon';
@@ -27,7 +34,7 @@ import { PortalDashboard } from './portal-dashboard';
 import { StaffAccessPreview } from './staff-access-preview';
 import { FacilitiesTablePreview } from './facilities-table-preview';
 import { PortalProfile } from './portal-profile';
-import { PortalKind, portalPreviews } from './portal-previews';
+import { PortalKind, portalPreviews, type PortalPreview } from './portal-previews';
 
 @Component({
   selector: 'scx-portal-shell',
@@ -36,6 +43,8 @@ import { PortalKind, portalPreviews } from './portal-previews';
     RouterLink, BrandLogo, Dialog, Icon, PreviewState, ThemeControl, PortalProfile,
     DashboardFeed, PortalDashboard, FacilitiesTablePreview, AnalyticsPreview, StaffAccessPreview,
     DemoActivities, DemoAccount, DemoInbox, DemoFinance, MemberProfilePage, LiveCoaches, LiveAdminDashboard, LiveCatalogueAdmin, LiveMembers,
+    LiveMemberOverview, LiveMemberBookings, LiveMemberEvents, LiveMemberFinance, LiveMemberInbox,
+    LiveAdminOperations,
   ],
   providers: [MemberProfileStore],
   templateUrl: './portal-shell.html',
@@ -62,12 +71,19 @@ export class PortalShell {
   protected readonly showExamples = computed(() => this.preview || this.demoActive());
   private readonly injector = inject(Injector);
   protected readonly collapsed = signal(false);
+  protected readonly liveInboxOpen = signal(false);
   protected readonly demoStore = computed(() => this.demoActive() ? this.injector.get(MemberDemoStore) : null);
   protected readonly demoName = computed(() => this.demoStore()?.data().profile.name ?? '');
   protected readonly demoInitials = computed(() => this.demoName().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase());
-  protected readonly config = computed(() => {
+  protected readonly config = computed<PortalPreview>(() => {
     const demo = this.demoStore();
-    return demo ? createDemoDashboard(demo) : portalPreviews[this.portalKind()];
+    if (demo) return createDemoDashboard(demo);
+    const view = portalPreviews[this.portalKind()];
+    if (this.authenticatedAdmin()) return { ...view, items: [...view.items, ...adminOperationLinks] };
+    return this.liveMember() ? {
+      ...view, items: [...view.items, { id: 'notifications', label: 'Notifications', icon: 'bell' as const,
+        description: 'Read updates about your club activity.' }],
+    } : view;
   });
   protected readonly sectionId = computed(() => {
     if (!this.demoActive() && !this.liveAdmin() && !this.profileStore()) return this.localSection();
@@ -77,9 +93,14 @@ export class PortalShell {
   protected readonly selected = computed(() =>
     this.config().items.find(item => item.id === this.sectionId()) ?? this.config().items[0],
   );
+  protected readonly operationsSection = computed(() => {
+    const section = this.sectionId();
+    return this.authenticatedAdmin() && Object.hasOwn(operationTabs, section) ? section as OperationSection : null;
+  });
   protected readonly focusTab = signal('activity');
 
   private readonly workspace = viewChild.required<ElementRef<HTMLElement>>('workspace');
+  protected readonly liveOverview = viewChild(LiveMemberOverview);
 
   protected choose(sectionId: string, moveFocus = false): void {
     if (this.demoActive() || this.liveAdmin() || this.profileStore()) {

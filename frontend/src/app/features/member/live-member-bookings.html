@@ -1,0 +1,76 @@
+<div class="member-live">
+  <section class="panel member-card" aria-labelledby="availability-heading">
+    <h2 id="availability-heading">Find availability</h2>
+    @if (move()) {
+      <p role="status">Choose a new slot to reschedule your reservation. Your current reservation remains held until the change succeeds.</p>
+      <button type="button" class="button button--outline button--small" (click)="move.set(null); query.set(undefined)">Stop rescheduling</button>
+    }
+    @if (facilities.isLoading() || sports.isLoading()) { <p role="status">Loading facilities and sports…</p> }
+    @if (facilities.error() || sports.error()) {
+      <p role="alert">Facility and sport choices could not be loaded.</p>
+      <button type="button" class="button button--outline" (click)="facilities.reload(); sports.reload()">Retry choices</button>
+    }
+    @if (facilities.hasValue() && sports.hasValue()) {
+      @if (!facilities.value().length) { <p>No published facilities are available for member booking.</p> }
+      @else {
+        <form class="member-form" (input)="query.set(undefined)"
+          (submit)="$event.preventDefault(); search(facility.value, sport.value, day.value, minutes.valueAsNumber, party.valueAsNumber)">
+          <label>Facility<select #facility class="control" required (change)="chosenFacility.set(facility.value); query.set(undefined)">
+            <option value="">Choose a facility</option>
+            @for (row of facilities.value(); track row.id) { <option [value]="row.id">{{ row.name }} (capacity {{ row.capacity }})</option> }
+          </select></label>
+          <label>Sport<select #sport class="control" required [disabled]="!eligibleSports().length">
+            <option value="">Choose a sport</option>
+            @for (row of eligibleSports(); track row.id) { <option [value]="row.id">{{ row.name }}</option> }
+          </select></label>
+          <label>Date<input #day class="control" type="date" required></label>
+          <label>Duration (minutes)<input #minutes class="control" type="number" required min="1" max="1440" value="60"></label>
+          <label>Party size<input #party class="control" type="number" required min="1" value="1"></label>
+          <button type="submit" class="button button--primary" [disabled]="action.busy()">Check availability</button>
+        </form>
+        <p class="muted">Dates and times are shown in your device’s time zone.</p>
+      }
+    }
+    @if (availability.isLoading()) { <p role="status">Checking available slots…</p> }
+    @if (availability.error(); as failure) {
+      <p role="alert">{{ availabilityError(failure) }}</p>
+      <button type="button" class="button button--outline" (click)="availability.reload()">Retry availability</button>
+    }
+    @if (availability.hasValue()) {
+      <div class="actions">
+        @for (slot of availability.value().slots; track slot.startsAt) {
+          <button type="button" class="button button--outline" [disabled]="action.busy()" (click)="reserve(slot)">
+            {{ move() ? 'Move to' : 'Book' }} {{ slot.startsAt | date:'shortTime' }} – {{ slot.endsAt | date:'shortTime' }}
+          </button>
+        } @empty { <p>No matching slots. Try another date or duration.</p> }
+      </div>
+    }
+    @if (action.error() && !cancel()) { <p class="member-error" role="alert">{{ action.error() }}</p> }
+  </section>
+  <section aria-labelledby="reservations-heading">
+    <h2 id="reservations-heading">Your reservations</h2>
+    <scx-live-catalogue-panel [catalogue]="history" itemsLabel="reservations" emptyDescription="Confirmed and past reservations will appear here.">
+      <div class="history">
+        @for (row of history.rows(); track row.id) {
+          <article class="panel member-card">
+            <h3>{{ facilityName(row.facilityId) }}</h3>
+            <p>{{ row.startsAt | date:'medium' }} – {{ row.endsAt | date:'shortTime' }}</p>
+            <p>{{ row.status | titlecase }} · Party of {{ row.partySize }}</p>
+            @if (canChange(row)) {
+              <div class="actions">
+                <button type="button" class="button button--outline button--small" [disabled]="action.busy()" (click)="beginMove(row)">Reschedule</button>
+                <button type="button" class="button button--outline button--small" [disabled]="action.busy()"
+                  (click)="cancel.set(row); action.error.set(''); confirm.open()">Cancel reservation</button>
+              </div>
+            } @else if (row.status === 'CONFIRMED') { <p class="muted">Changes close 12 hours before the booking.</p> }
+          </article>
+        }
+      </div>
+    </scx-live-catalogue-panel>
+  </section>
+</div>
+<scx-dialog #confirm title="Cancel reservation?" (closed)="cancel.set(null)">
+  <p>Your slot will become available to other members.</p>
+  @if (action.error()) { <p class="member-error" role="alert">{{ action.error() }}</p> }
+  <button type="button" class="button button--primary" [disabled]="action.busy()" (click)="confirmCancel(confirm)">Confirm cancellation</button>
+</scx-dialog>

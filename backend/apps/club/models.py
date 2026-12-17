@@ -92,6 +92,7 @@ class Published(Stamped):
 
 
 class Sport(Published):
+    photo = models.FileField(upload_to="sports/", null=True, blank=True)
     name = models.CharField(max_length=120)
     category = models.CharField(max_length=40)
     description = models.TextField(blank=True)
@@ -102,6 +103,7 @@ class Sport(Published):
 
 
 class Program(Published):
+    photo = models.FileField(upload_to="programs/", null=True, blank=True)
     sport = models.ForeignKey(Sport, on_delete=models.PROTECT)
     title = models.CharField(max_length=120)
     description = models.TextField(blank=True)
@@ -122,6 +124,7 @@ class Enrollment(Stamped):
 
 
 class Facility(Published):
+    photo = models.FileField(upload_to="facilities/", null=True, blank=True)
     class Status(models.TextChoices):
         OPEN = "OPEN"
         OUT_OF_SERVICE = "OUT_OF_SERVICE"
@@ -150,6 +153,9 @@ class Facility(Published):
 class Coach(Published):
     display_name = models.CharField(max_length=120)
     biography = models.TextField(blank=True)
+    specialization = models.CharField(max_length=160, blank=True)
+    experience = models.CharField(max_length=240, blank=True)
+    photo = models.FileField(upload_to="coaches/", blank=True)
     sports = models.ManyToManyField(Sport, blank=True)
     qualification_labels = models.JSONField(default=list, blank=True)
 
@@ -211,6 +217,11 @@ class Invoice(Stamped):
 
 
 class Payment(Stamped):
+    class Verification(models.TextChoices):
+        PENDING = "PENDING"
+        VERIFIED = "VERIFIED"
+        REJECTED = "REJECTED"
+
     class Method(models.TextChoices):
         CASH = "CASH"
         TRANSFER = "TRANSFER"
@@ -222,10 +233,47 @@ class Payment(Stamped):
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     method = models.CharField(max_length=10, choices=Method.choices)
     received_at = models.DateTimeField()
+    verification_status = models.CharField(max_length=8, choices=Verification.choices, default=Verification.PENDING)
+    decided_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="payment_decisions")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_reason = models.CharField(max_length=240, blank=True)
 
     class Meta:
-        constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="club_payment_positive")]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="club_payment_positive"),
+            models.CheckConstraint(
+                condition=(Q(verification_status="PENDING", decided_by__isnull=True, decided_at__isnull=True) |
+                           Q(verification_status="VERIFIED", decided_by__isnull=True, decided_at__isnull=True) |
+                           Q(verification_status__in=["VERIFIED", "REJECTED"], decided_by__isnull=False, decided_at__isnull=False)),
+                name="club_payment_verification_state",
+            ),
+        ]
         indexes = [models.Index(fields=["invoice", "received_at"])]
+
+
+class PaymentReversal(Stamped):
+    payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name="reversal")
+    recorded_by = models.ForeignKey(User, on_delete=models.PROTECT)
+    reason = models.CharField(max_length=240)
+
+
+class FacilitySchedule(Stamped):
+    facility = models.OneToOneField(Facility, on_delete=models.PROTECT, related_name="operating_schedule")
+    weekly_hours = models.JSONField(null=True, blank=True)
+
+
+class FacilityBlackout(Stamped):
+    facility = models.ForeignKey(Facility, on_delete=models.PROTECT)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    reason = models.CharField(max_length=240)
+    released_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(ends_at__gt=F("starts_at")), name="club_blackout_valid_dates"),
+        ]
+        indexes = [models.Index(fields=["facility", "released_at", "starts_at"])]
 
 
 class Slot(Stamped):
@@ -260,6 +308,8 @@ class Booking(Stamped):
     outcome_at = models.DateTimeField(null=True, blank=True)
     outcome_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT)
     outcome_reason = models.CharField(max_length=240, blank=True)
+    rescheduled_from = models.OneToOneField("self", null=True, blank=True, on_delete=models.PROTECT,
+                                          related_name="replacement")
 
     class Meta:
         constraints = [
@@ -302,3 +352,61 @@ class Event(Published):
             name="club_event_valid_schedule",
         )]
         indexes = [models.Index(fields=["published", "starts_at"])]
+
+
+class EventRegistration(Stamped):
+    class Status(models.TextChoices):
+        CONFIRMED = "CONFIRMED"
+        WITHDRAWN = "WITHDRAWN"
+        CANCELED = "CANCELED"
+
+    event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name="registrations")
+    member = models.ForeignKey(Member, on_delete=models.PROTECT, related_name="event_registrations")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.CONFIRMED)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["event", "member"], name="club_unique_event_member"),
+            models.CheckConstraint(condition=Q(status__in=["CONFIRMED", "WITHDRAWN", "CANCELED"]),
+                                   name="club_event_registration_status"),
+        ]
+        indexes = [models.Index(fields=["event", "status"])]
+
+
+class EventAttendance(Stamped):
+    class Status(models.TextChoices):
+        PRESENT = "PRESENT"
+        ABSENT = "ABSENT"
+        EXCUSED = "EXCUSED"
+
+    registration = models.OneToOneField(EventRegistration, on_delete=models.PROTECT, related_name="attendance")
+    status = models.CharField(max_length=8, choices=Status.choices)
+    marked_by = models.ForeignKey(User, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(status__in=["PRESENT", "ABSENT", "EXCUSED"]),
+                                   name="club_event_attendance_status"),
+        ]
+
+
+class Notification(Stamped):
+    class Kind(models.TextChoices):
+        BOOKING = "BOOKING"
+        MEMBERSHIP = "MEMBERSHIP"
+        EVENT = "EVENT"
+        PAYMENT = "PAYMENT"
+
+    member = models.ForeignKey(Member, on_delete=models.PROTECT, related_name="notifications")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    action = models.CharField(max_length=16)
+    object_id = models.PositiveBigIntegerField()
+    revision = models.CharField(max_length=40, blank=True)
+    title = models.CharField(max_length=120)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["member", "kind", "action", "object_id", "revision"], name="club_notification_unique_event",
+        )]
+        indexes = [models.Index(fields=["member", "read_at", "created_at"])]

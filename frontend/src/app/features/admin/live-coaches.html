@@ -21,12 +21,18 @@
   </scx-live-catalogue-panel>
 </section>
 
-<scx-dialog #editor [title]="selected() ? 'Coach profile' : 'Add coach'" [allowClose]="canClose">
+<scx-dialog #editor [title]="selected() ? 'View and edit coach' : 'Add coach'" [allowClose]="canClose" (closed)="managing.set(false)">
   <form class="admin-form" [formGroup]="form" (ngSubmit)="save(editor)" novalidate>
     <scx-field controlId="live-coach-name" label="Display name"><input class="control" id="live-coach-name" formControlName="displayName" required></scx-field>
     <scx-field controlId="live-coach-slug" label="Public URL slug"><input class="control" id="live-coach-slug" formControlName="slug" [readOnly]="!!selected()" required></scx-field>
     <scx-field controlId="live-coach-bio" label="Public biography"><textarea class="control" id="live-coach-bio" formControlName="biography"></textarea></scx-field>
+    <scx-field controlId="live-coach-specialization" label="Specialization"><input class="control" id="live-coach-specialization" formControlName="specialization" maxlength="160"></scx-field>
+    <scx-field controlId="live-coach-experience" label="Experience"><input class="control" id="live-coach-experience" formControlName="experience" maxlength="240"></scx-field>
     <scx-field controlId="live-coach-qualifications" label="Qualifications (one per line)"><textarea class="control" id="live-coach-qualifications" formControlName="qualifications"></textarea></scx-field>
+    @if (managing()) {
+      <scx-catalogue-photo-editor kind="coaches" [name]="form.controls.displayName.value" [busy]="busy()"
+        [existingId]="selected()?.photoUrl ? selected()?.id : undefined" [(photo)]="pickedPhoto" />
+    }
     <fieldset>
       <legend>Associated sports</legend>
       @if (sports.hasValue()) {

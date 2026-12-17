@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { routes } from '../../app.routes';
 import { AuthSession } from '../../core/auth/auth-session';
 import { DemoSession } from '../../core/auth/demo-session';
+import { ReportsApi } from '../../data-access/api/reports-api';
 import type { AccountSession, MemberProfile } from '../../data-access/models/identity';
 
 const url = '/api/v1/member/profile/';
@@ -34,6 +35,7 @@ describe('Authenticated member profile', () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter(routes, withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting(),
       { provide: AuthSession, useValue: { user, restore: () => of(user()), signOut } },
+      { provide: ReportsApi, useValue: { memberDashboard: () => of({}) } },
     ] });
     http = TestBed.inject(HttpTestingController);
   });

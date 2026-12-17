@@ -1,0 +1,10 @@
+:host { display: block; min-width: 0; }
+.member-live, .history { display: grid; gap: .75rem; }
+.member-live > section, .member-card { display: grid; gap: .55rem; min-width: 0; }
+.member-card { padding: .85rem 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.member-form { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.member-form label { display: grid; gap: .3rem; }
+.member-form .control { width: 100%; min-width: 0; }
+.member-form button { align-self: end; justify-self: start; }
+.member-error { color: var(--danger); }

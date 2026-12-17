@@ -19,9 +19,11 @@
 
     @if (entry.kind === 'sports') {
       @if (entry.card.media; as media) {
-        <scx-video-background class="detail-media forest-dark" [poster]="media.poster" [sources]="media.desktop"
+        <scx-video-background class="detail-media forest-dark" [poster]="entry.card.photoUrl ?? media.poster" [sources]="media.desktop"
           [mobileSources]="media.mobile" [description]="media.description" [desktopPosition]="media.desktopPosition"
           [mobilePosition]="media.mobilePosition" [autoplay]="false" [defer]="true" />
+      } @else if (entry.card.photoUrl; as photo) {
+        <figure class="detail-image"><scx-coach-photo [src]="photo" [alt]="entry.name" [name]="entry.name" [eager]="true" /></figure>
       }
       <section id="programs" class="detail-section" tabindex="-1" aria-labelledby="programs-title">
         <h2 id="programs-title">Programs</h2>
@@ -36,6 +38,7 @@
             <div class="detail-grid">
               @for (program of programs.value(); track program.id) {
                 <article class="panel fact">
+                  @if (!isPreview) { <scx-coach-photo [src]="program.photoUrl ?? undefined" [alt]="program.title" [name]="program.title" /> }
                   <h3>{{ program.title }}</h3>
                   <p>{{ program.description }}</p>
                   @if (program.requiresMembership) { <span class="status-badge">Membership required</span> }
@@ -80,7 +83,16 @@
       </div>
     } @else {
       <div class="detail-grid detail-section">
-        @if (entry.image; as image) {
+        @if (entry.kind === 'coaches') {
+          <figure class="detail-image">
+            <scx-coach-photo [src]="entry.image?.src" [alt]="entry.image?.alt ?? ''" [name]="entry.name" [eager]="true" />
+            @if (isPreview && entry.image) { <figcaption>Illustrative sport image</figcaption> }
+          </figure>
+        } @else if (!isPreview) {
+          <figure class="detail-image">
+            <scx-coach-photo [src]="entry.image?.src" [alt]="entry.image?.alt ?? ''" [name]="entry.name" [eager]="true" />
+          </figure>
+        } @else if (entry.image; as image) {
           <figure class="detail-image media-skeleton">
             <img [src]="image.src" [alt]="image.alt" width="760" height="500" decoding="async">
             <figcaption>Illustrative {{ entry.kind === 'facilities' ? 'facility' : 'training' }} image</figcaption>
@@ -105,7 +117,8 @@
           <section class="panel fact" aria-labelledby="qualifications-title">
             <h2 id="qualifications-title">Experience and qualifications</h2>
             @if (entry.specialization) { <p>{{ entry.specialization }}</p> }
-            <p class="muted">Experience details haven’t been published.</p>
+            @if (entry.experience) { <p>{{ entry.experience }}</p> }
+            @else { <p class="muted">Experience details haven’t been published.</p> }
             @if (entry.qualifications.length) {
               <ul class="fact-list">@for (label of entry.qualifications; track $index) { <li>{{ label }}</li> }</ul>
             } @else { <p class="muted">No verified qualifications are published.</p> }

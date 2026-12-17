@@ -1,13 +1,18 @@
 from django.core import signing
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .api_common import ClubAdmin, Conflict
-from .models import Booking, Coach, Event, Facility, Plan, Program, Sport
+from .catalogue_photos import CataloguePhotoField, CataloguePhotoWrites, photo_response, photo_url
+from .event_services import effective_event_status, published_events
+from .models import Booking, Coach, Event, EventRegistration, Facility, Plan, Program, Sport
+from .notifications import notify_event_canceled
 
 
 def camel_case(name):
@@ -32,10 +37,17 @@ def related(queryset, **kwargs):
     return serializers.PrimaryKeyRelatedField(queryset=queryset, pk_field=serializers.CharField(), **kwargs)
 
 
-class SportSerializer(ModelProjection):
+class PhotoProjection(ModelProjection):
+    photo_url = serializers.SerializerMethodField()
+
+    def get_photoUrl(self, record):
+        return photo_url(record)
+
+
+class SportSerializer(PhotoProjection):
     class Meta:
         model = Sport
-        fields = ("id", "slug", "name", "category", "description", "enrollment_required")
+        fields = ("id", "slug", "name", "category", "description", "enrollment_required", "photo_url")
 
 
 class PublicSportReferences:
@@ -46,25 +58,43 @@ class PublicSportReferences:
         return data
 
 
-class FacilitySerializer(PublicSportReferences, ModelProjection):
+class FacilitySerializer(PublicSportReferences, PhotoProjection):
     sport_ids = related(Sport.objects.all(), source="sports", many=True, required=False)
     capacity = serializers.IntegerField(min_value=1, max_value=2147483647)
 
     class Meta:
         model = Facility
-        fields = ("id", "slug", "name", "kind", "capacity", "member_bookable", "sport_ids")
+        fields = ("id", "slug", "name", "kind", "capacity", "member_bookable", "sport_ids", "photo_url")
 
 
-class CoachSerializer(PublicSportReferences, ModelProjection):
+class CoachSerializer(PublicSportReferences, PhotoProjection):
     sport_ids = related(Sport.objects.all(), source="sports", many=True, required=False)
     qualification_labels = serializers.ListField(child=serializers.CharField(max_length=160), max_length=30, required=False)
 
     class Meta:
         model = Coach
-        fields = ("id", "slug", "display_name", "biography", "sport_ids", "qualification_labels")
+        fields = ("id", "slug", "display_name", "biography", "sport_ids", "qualification_labels",
+                  "specialization", "experience", "photo_url")
 
 
-class ProgramSerializer(ModelProjection):
+class CataloguePhotoView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    queryset = None
+
+    def get(self, request, pk):
+        return photo_response(get_object_or_404(public_catalogue(self.queryset), pk=pk))
+
+
+class AdminCataloguePhotoView(APIView):
+    permission_classes = [ClubAdmin]
+    queryset = None
+
+    def get(self, request, pk):
+        return photo_response(get_object_or_404(self.queryset.all(), pk=pk))
+
+
+class ProgramSerializer(PhotoProjection):
     sport_id = related(Sport.objects.all(), source="sport")
     visibility = serializers.SerializerMethodField()
     enrollment_limit = serializers.IntegerField(min_value=1, max_value=2147483647, allow_null=True, required=False)
@@ -74,11 +104,11 @@ class ProgramSerializer(ModelProjection):
 
     class Meta:
         model = Program
-        fields = ("id", "sport_id", "slug", "title", "description", "enrollment_limit", "requires_membership", "visibility")
+        fields = ("id", "sport_id", "slug", "title", "description", "enrollment_limit", "requires_membership", "visibility", "photo_url")
 
 
 class PlanSerializer(ModelProjection):
-    def validate_plan_code(self, value):
+    def validate_planCode(self, value):
         if self.instance and value != self.instance.plan_code:
             raise serializers.ValidationError("The plan code is immutable.")
         return value
@@ -106,7 +136,20 @@ class PlanSerializer(ModelProjection):
 
 class EventSerializer(ModelProjection):
     sport_id = related(Sport.objects.all(), source="sport", required=False, allow_null=True)
-    capacity = serializers.IntegerField(min_value=1)
+    capacity = serializers.IntegerField(min_value=1, max_value=2147483647)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not getattr(self, "include_unpublished", False):
+            now = timezone.now()
+            data["status"] = effective_event_status(instance, now)
+            confirmed = getattr(instance, "confirmed_count", None)
+            if confirmed is None:
+                confirmed = instance.registrations.filter(status=EventRegistration.Status.CONFIRMED).count()
+            data["remainingCapacity"] = max(0, instance.capacity - confirmed)
+            data["registrationAvailable"] = (data["status"] == Event.Status.OPEN and instance.starts_at > now
+                                             and data["remainingCapacity"] > 0)
+        return data
 
     def validate(self, values):
         def read(field):
@@ -179,7 +222,9 @@ class CatalogueMixin:
     def list(self, request, *args, **kwargs):
         qs = self.get_queryset()
         search = serializers.CharField(max_length=100, allow_blank=True).run_validation(request.query_params.get("q", ""))
-        if search and self.search_field:
+        if search and qs.model is Coach:
+            qs = qs.filter(Q(display_name__icontains=search) | Q(specialization__icontains=search))
+        elif search and self.search_field:
             qs = qs.filter(**{self.search_field + "__istartswith": search})
         for parameter, field in self.filters.items():
             if parameter in request.query_params:
@@ -200,19 +245,25 @@ class CatalogueMixin:
         return paginate(request, qs.distinct(), self.get_serializer_class(), self.sorts, self.default_sort)
 
 
+def public_catalogue(queryset):
+    qs = queryset.filter(published=True)
+    if qs.model is Program:
+        qs = qs.filter(sport__published=True)
+    if qs.model is Event:
+        return published_events(qs).annotate(
+            confirmed_count=Count("registrations", filter=Q(registrations__status=EventRegistration.Status.CONFIRMED)),
+        )
+    if qs.model is Facility:
+        qs = qs.exclude(status=Facility.Status.ARCHIVED)
+    return qs
+
+
 class PublicList(CatalogueMixin, generics.ListAPIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def get_queryset(self):
-        qs = self.queryset.filter(published=True)
-        if qs.model is Program:
-            qs = qs.filter(sport__published=True)
-        if qs.model is Event:
-            qs = qs.exclude(status=Event.Status.DRAFT).filter(Q(sport__isnull=True) | Q(sport__published=True))
-        if qs.model is Facility:
-            qs = qs.exclude(status=Facility.Status.ARCHIVED)
-        return qs
+        return public_catalogue(self.queryset)
 
 
 class PublicDetail(PublicList, generics.RetrieveAPIView):
@@ -253,7 +304,7 @@ class StaffDetail(generics.RetrieveUpdateDestroyAPIView):
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
-        if isinstance(instance, (Sport, Facility, Coach, Program)):
+        if isinstance(instance, (Sport, Facility, Coach, Program, Plan, Event)):
             serializer = self.get_serializer(instance, data={"published": False}, partial=True)
             serializer.is_valid(raise_exception=True)
             serializer.save()
@@ -274,6 +325,20 @@ def staff_serializer(public, model):
 
         class Meta(public.Meta):
             fields = (*public.Meta.fields, "published")
+
+    if issubclass(public, PhotoProjection):
+        class StaffPhotoSerializer(CataloguePhotoWrites, StaffSerializer):
+            photo = CataloguePhotoField(write_only=True, required=False, allow_null=True)
+
+            class Meta(StaffSerializer.Meta):
+                fields = (*StaffSerializer.Meta.fields, "photo")
+
+            def validate_slug(self, value):
+                if model is not Coach and self.instance and value != self.instance.slug:
+                    raise serializers.ValidationError("Existing public URL slugs cannot be changed.")
+                return value
+
+        StaffSerializer = StaffPhotoSerializer
 
     if model is Facility:
         class StaffFacilitySerializer(StaffSerializer):
@@ -316,6 +381,62 @@ def staff_serializer(public, model):
                 return values
 
         return StaffProgramSerializer
+    if model is Event:
+        class StaffEventSerializer(StaffSerializer):
+            def validate(self, values):
+                values = super().validate(values)
+                event = self.instance
+                status = Event.Status
+                now = timezone.now()
+                if event is None:
+                    if values.get("status", status.DRAFT) not in (status.DRAFT, status.OPEN):
+                        raise serializers.ValidationError({"status": "Create an event as draft or open."})
+                    if values["starts_at"] <= now:
+                        raise serializers.ValidationError({"startsAt": "Choose a future start time."})
+                else:
+                    previous = event.status
+                    desired = values.get("status", previous)
+                    transitions = {
+                        status.DRAFT: (status.OPEN, status.CANCELED),
+                        status.OPEN: (status.CLOSED, status.CANCELED, status.COMPLETED),
+                        status.CLOSED: (status.OPEN, status.CANCELED, status.COMPLETED),
+                    }
+                    if desired != previous and desired not in transitions.get(previous, ()):
+                        raise serializers.ValidationError({"status": "This event status transition is unavailable."})
+                    if desired != previous and desired == status.CANCELED and event.starts_at <= now:
+                        raise serializers.ValidationError({"status": "Only events that have not started can be canceled."})
+                    if desired != previous and desired == status.COMPLETED and event.ends_at > now:
+                        raise serializers.ValidationError({"status": "Complete the event after it ends."})
+                    confirmed = event.registrations.filter(status=EventRegistration.Status.CONFIRMED)
+                    changes_schedule = any(key in values and values[key] != getattr(event, key) for key in
+                                           ("starts_at", "ends_at", "sport", "kind", "requires_membership", "slug"))
+                    if changes_schedule and (previous in (status.COMPLETED, status.CANCELED) or event.registrations.exists()):
+                        raise serializers.ValidationError({"startsAt": "Events with registration history cannot change schedule, sport, eligibility or URL."})
+                    if changes_schedule and "starts_at" in values and values["starts_at"] <= now:
+                        raise serializers.ValidationError({"startsAt": "Choose a future start time."})
+                    if desired != status.CANCELED and event.published and values.get("published") is False and confirmed.exists():
+                        raise serializers.ValidationError({"published": "Cancel the event before unpublishing it with confirmed registrations."})
+                    if "capacity" in values and values["capacity"] < confirmed.count():
+                        raise serializers.ValidationError({"capacity": "Capacity cannot be lower than confirmed registrations."})
+                current = getattr(event, "status", status.DRAFT)
+                if values.get("status") == status.OPEN and (event is None or current != status.OPEN or
+                        "registration_closes_at" in values and values["registration_closes_at"] != event.registration_closes_at):
+                    closes_at = values.get("registration_closes_at", getattr(event, "registration_closes_at", None))
+                    if closes_at <= now:
+                        raise serializers.ValidationError({"registrationClosesAt": "Choose a future registration deadline to open registration."})
+                return values
+
+            def update(self, instance, validated_data):
+                canceling = instance.status != Event.Status.CANCELED and validated_data.get("status") == Event.Status.CANCELED
+                event = super().update(instance, validated_data)
+                if canceling:
+                    confirmed = event.registrations.filter(status=EventRegistration.Status.CONFIRMED)
+                    recipients = list(confirmed.values_list("pk", "member_id"))
+                    confirmed.update(status=EventRegistration.Status.CANCELED, updated_at=timezone.now())
+                    notify_event_canceled(recipients)
+                return event
+
+        return StaffEventSerializer
     return StaffSerializer
 
 

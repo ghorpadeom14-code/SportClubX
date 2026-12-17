@@ -15,6 +15,12 @@ export class ApiClient {
     return this.request<T>('GET', path, query, undefined, headers);
   }
 
+  getBlob(path: readonly string[]): Observable<Blob> {
+    return this.http.get(apiUrl(this.config.baseUrl, path), {
+      responseType: 'blob', mode: 'same-origin', credentials: 'same-origin', timeout: this.config.timeoutMs,
+    }).pipe(catchError((error: unknown) => throwError(() => normalizeApiError(error))));
+  }
+
   getPage<T>(path: readonly string[], query?: ApiQuery): Observable<Page<T>> {
     return this.get<Partial<Page<T>> | null>(path, query).pipe(map(page => {
       if (!Array.isArray(page?.items) || (page.nextCursor !== null && typeof page.nextCursor !== 'string')) {
@@ -24,8 +30,8 @@ export class ApiClient {
     }));
   }
 
-  post<T, Body>(path: readonly string[], body: Body): Observable<T> {
-    return this.request<T>('POST', path, undefined, body);
+  post<T, Body>(path: readonly string[], body: Body, headers?: Record<string, string>): Observable<T> {
+    return this.request<T>('POST', path, undefined, body, headers);
   }
 
   put<T, Body>(path: readonly string[], body: Body): Observable<T> {

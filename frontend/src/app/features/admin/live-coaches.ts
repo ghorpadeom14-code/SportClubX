@@ -13,12 +13,13 @@ import { FormField } from '../../shared/ui/form-field';
 import { ToastService } from '../../shared/ui/toast';
 import { projectCatalogue } from '../public/live-catalogue-data';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
+import { CataloguePhotoEditor } from './catalogue-photo-editor';
 
 type Criteria = Omit<CoachesQuery, 'cursor'> & { visibility?: 'PUBLIC' | 'DRAFT' };
 
 @Component({
   selector: 'scx-live-coaches',
-  imports: [DataTable, Dialog, FormField, LiveCataloguePanel, ReactiveFormsModule],
+  imports: [CataloguePhotoEditor, DataTable, Dialog, FormField, LiveCataloguePanel, ReactiveFormsModule],
   templateUrl: './live-coaches.html',
   styleUrl: './admin-demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,10 +42,13 @@ export class LiveCoaches {
   protected readonly busy = signal(false);
   protected readonly canClose = () => !this.busy();
   protected readonly error = signal('');
+  protected readonly pickedPhoto = signal<File | null | undefined>(undefined);
+  protected readonly managing = signal(false);
   protected readonly form = inject(NonNullableFormBuilder).group({
     displayName: ['', [Validators.required, Validators.maxLength(120)]],
     slug: ['', [Validators.required, Validators.pattern(/^[-_a-z0-9]{1,80}$/)]],
-    biography: [''], qualifications: [''], sportIds: [[] as string[]], published: [false],
+    biography: [''], specialization: ['', Validators.maxLength(160)], experience: ['', Validators.maxLength(240)],
+    qualifications: [''], sportIds: [[] as string[]], published: [false],
   });
 
   constructor() { this.list.load(); }
@@ -59,8 +63,11 @@ export class LiveCoaches {
   protected edit(dialog: Dialog, row: ManagedCoach | null = null): void {
     this.selected.set(row);
     this.error.set('');
+    this.pickedPhoto.set(undefined);
+    this.managing.set(true);
     this.form.reset({
       displayName: row?.displayName ?? '', slug: row?.slug ?? '', biography: row?.biography ?? '',
+      specialization: row?.specialization ?? '', experience: row?.experience ?? '',
       qualifications: row?.qualificationLabels.join('\n') ?? '', sportIds: [...(row?.sportIds ?? [])],
       published: row?.published ?? false,
     });
@@ -89,7 +96,8 @@ export class LiveCoaches {
     }
     const draft: CoachWrite = {
       slug: form.slug, displayName: form.displayName.trim(), biography: form.biography.trim(),
-      sportIds, qualificationLabels, published: form.published,
+      specialization: form.specialization.trim(), experience: form.experience.trim(),
+      sportIds, qualificationLabels, published: form.published, photo: this.pickedPhoto(),
     };
     this.mutate(this.api.save(draft, this.selected()?.id), dialog, 'Coach saved.');
   }

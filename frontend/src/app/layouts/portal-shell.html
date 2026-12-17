@@ -40,7 +40,8 @@
           <scx-portal-profile [title]="demoName()" [demoInitials]="demoInitials()"
             (account)="choose('account', true)" (settings)="choose('settings', true)" (exitDemo)="exitDemo()" />
         } @else {
-          <button class="icon-button" type="button" aria-label="Open notifications" (click)="inbox.open()"><scx-icon name="bell" /></button>
+          <button class="icon-button" type="button" aria-label="Open notifications"
+            (click)="liveInboxOpen.set(!!liveMember()); inbox.open()"><scx-icon name="bell" /></button>
           <scx-portal-profile [title]="config().title" [memberIdentity]="profileStore()?.identity()"
             (account)="choose('account', true)" (settings)="choose('settings', true)" />
         }
@@ -59,12 +60,14 @@
         <p class="storage-warning" role="status">{{ warning }}</p>
       }
       <div class="workspace-title">
-        <div><p class="kicker">{{ demoActive() ? 'Member demo' : authenticatedAdmin() ? 'Club administration' : 'Dashboard preview' }}</p><h1>{{ config().title }}</h1></div>
+        <div><p class="kicker">{{ demoActive() ? 'Member demo' : authenticatedAdmin() ? 'Club administration' : liveMember() ? 'My club' : 'Dashboard preview' }}</p><h1>{{ config().title }}</h1></div>
         @if (sectionId() !== 'overview') { <span class="section-name">{{ selected().label }}</span> }
       </div>
 
       @if (sectionId() === 'overview' && authenticatedAdmin()) {
         <scx-live-admin-dashboard />
+      } @else if (sectionId() === 'overview' && liveMember()) {
+        <scx-live-member-overview [(tab)]="focusTab" (navigate)="choose($event, true)" />
       } @else if (sectionId() === 'overview') {
         <scx-portal-dashboard [config]="config()" [showExamples]="showExamples()" [(selectedTab)]="focusTab" (navigate)="choose($event, true)" />
       } @else if (demoActive()) {
@@ -85,6 +88,15 @@
         }
       } @else if (profileStore() && (sectionId() === 'account' || sectionId() === 'settings')) {
         <scx-member-profile-page [settings]="sectionId() === 'settings'" />
+      } @else if (liveMember()) {
+        @switch (sectionId()) {
+          @case ('reservations') { <scx-live-member-bookings /> }
+          @case ('events') { <scx-live-member-events /> }
+          @case ('training') { <scx-live-member-events [training]="true" /> }
+          @case ('membership') { <scx-live-member-finance [membership]="true" /> }
+          @case ('payments') { <scx-live-member-finance /> }
+          @case ('notifications') { <scx-live-member-inbox /> }
+        }
       } @else if (authenticatedAdmin() && sectionId() === 'members') {
         <scx-live-members />
       } @else if (authenticatedAdmin() && sectionId() === 'sports') {
@@ -96,6 +108,8 @@
         @placeholder { <p role="status">Loading coach management…</p> }
       } @else if (authenticatedAdmin() && sectionId() === 'programs') {
         <scx-live-catalogue-admin kind="programs" />
+      } @else if (operationsSection(); as section) {
+        @for (item of [section]; track item) { <scx-live-admin-operations [section]="item" /> }
       } @else if (showExamples() && portalKind() === 'admin' && sectionId() === 'facilities') {
         <scx-facilities-table-preview />
       } @else if (portalKind() === 'super-admin' && sectionId() === 'analytics') {
@@ -130,9 +144,12 @@
   </nav>
 </scx-dialog>
 
-<scx-dialog #inbox [title]="demoActive() ? 'Demo notifications' : 'Notifications preview'">
+<scx-dialog #inbox [title]="demoActive() ? 'Demo notifications' : liveMember() ? 'Notifications' : 'Notifications preview'"
+  (closed)="liveInboxOpen.set(false)">
   @if (demoActive()) {
     <scx-demo-inbox />
+  } @else if (liveInboxOpen() && liveMember()) {
+    <scx-live-member-inbox (marked)="liveOverview()?.reload()" />
   } @else {
     <scx-preview-state title="No notifications yet" description="Your inbox will appear when club notifications are connected." icon="bell" />
   }

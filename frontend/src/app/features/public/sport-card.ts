@@ -4,15 +4,18 @@ import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
 import { ImageFallback } from '../../shared/ui/image-fallback';
 import { Icon } from '../../shared/ui/icon';
 import type { SportCardModel } from './public-preview';
+import { CoachPhoto } from './coach-photo';
 
 @Component({
   selector: 'scx-sport-card',
-  imports: [Icon, RouterLink, SpotlightCardComponent, ImageFallback],
+  imports: [Icon, RouterLink, SpotlightCardComponent, ImageFallback, CoachPhoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="panel catalogue-card" scxSpotlightCard>
       <div class="picture">
-        @if (sport().media; as media) {
+        @if (sport().photoUrl; as photo) {
+          <scx-coach-photo [src]="photo" [alt]="sport().name" [name]="sport().name" />
+        } @else if (sport().media; as media) {
           <img [src]="media.poster" [scxImageFallback]="media.poster" [alt]="media.posterAlt"
             width="760" height="500" loading="lazy" decoding="async">
         }
@@ -57,6 +60,7 @@ import type { SportCardModel } from './public-preview';
       background: linear-gradient(157deg, rgb(9 25 24 / 32%), transparent 60%);
     }
     img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    scx-coach-photo { block-size: 100%; }
     .type-badge {
       position: absolute; inset: .75rem auto auto .75rem; z-index: 1;
       padding: .24rem .6rem;

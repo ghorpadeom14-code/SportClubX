@@ -5,6 +5,7 @@ import { AccountsApi } from './accounts-api';
 import type { Coach, CoachWrite, ManagedCoach } from '../models/catalogue';
 import type { EntityId } from '../models/primitives';
 import { ApiClient } from './api-client';
+import { cataloguePhotoPayload, cataloguePhotoUrl } from './catalogue-photo';
 
 type CoachResponse = Omit<Coach, 'id' | 'sportIds'> & {
   readonly id: string | number;
@@ -16,6 +17,8 @@ export function mapCoach(response: CoachResponse): Coach {
     id: String(response.id), slug: response.slug, displayName: response.displayName,
     biography: response.biography ?? null, specialization: response.specialization ?? null,
     sportIds: response.sportIds.map(String), qualificationLabels: response.qualificationLabels,
+    ...(response.experience ? { experience: response.experience } : {}),
+    ...(cataloguePhotoUrl(response.photoUrl, 'coaches') ? { photoUrl: response.photoUrl } : {}),
   };
 }
 
@@ -43,10 +46,12 @@ export class CoachesApi {
   }
 
   save(values: CoachWrite, id?: EntityId) {
+    const { photo, ...fields } = values;
+    const body = cataloguePhotoPayload(fields, photo);
     return this.accounts.bootstrapCsrf().pipe(
       switchMap(() => id
-        ? this.api.patch<ManagedCoach, CoachWrite>(['admin', 'coaches', id], values)
-        : this.api.post<ManagedCoach, CoachWrite>(['admin', 'coaches'], values)),
+        ? this.api.patch<ManagedCoach, typeof body>(['admin', 'coaches', id], body)
+        : this.api.post<ManagedCoach, typeof body>(['admin', 'coaches'], body)),
       map(result => ({ ...mapCoach(result), published: result.published })),
       tap(() => this.changes.update(value => value + 1)),
     );

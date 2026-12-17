@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { facilityKinds, type FacilityEntry } from './directory-data';
 import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
-import { ImageFallback } from '../../shared/ui/image-fallback';
 import { Icon } from '../../shared/ui/icon';
 import { EditorialCard, EditorialPreview } from './editorial-card';
 
@@ -15,15 +14,17 @@ export interface FacilityPreview extends EditorialPreview {
 
 @Component({
   selector: 'scx-facility-card',
-  imports: [RouterLink, Icon, EditorialCard, ImageFallback, SpotlightCardComponent],
+  imports: [RouterLink, Icon, EditorialCard, SpotlightCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entry(); as item) {
       <article class="panel catalogue-card directory-card" scxSpotlightCard>
-        @if (item.image; as image) {
+        @if (!failed() && item.image; as image) {
           <div class="card-media media-skeleton">
-            <img [src]="image.src" [scxImageFallback]="image.src" [alt]="image.alt" width="760" height="500" loading="lazy" decoding="async">
+            <img [src]="image.src" [alt]="image.alt" width="760" height="500" loading="lazy" decoding="async" (error)="failed.set(true)">
           </div>
+        } @else {
+          <div class="card-media facility-placeholder" aria-hidden="true"><scx-icon name="court" /></div>
         }
         <div class="card-content">
           <p class="kicker">{{ kinds[item.facilityKind] }}</p>
@@ -56,6 +57,8 @@ export interface FacilityPreview extends EditorialPreview {
     :host { display: block; min-inline-size: 0; }
     .directory-card { height: 100%; overflow: hidden; display: flex; flex-direction: column; }
     .card-media { overflow: hidden; aspect-ratio: 1.8; }
+    .facility-placeholder { display: grid; place-items: center; background: var(--surface-muted); color: var(--accent-ink); }
+    .facility-placeholder scx-icon { inline-size: 2.5rem; block-size: 2.5rem; }
     .directory-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .card-content { flex: 1; display: flex; flex-direction: column; align-items: start; gap: .5rem; padding: clamp(1rem, 2vw, 1.35rem); }
     .card-content .button { margin-top: auto; }
@@ -71,6 +74,7 @@ export interface FacilityPreview extends EditorialPreview {
   `],
 })
 export class FacilityCard {
+  protected readonly failed = linkedSignal({ source: () => this.entry()?.image?.src, computation: () => false });
   readonly entry = input<FacilityEntry>();
   readonly facility = input<FacilityPreview>();
   protected readonly kinds = facilityKinds;

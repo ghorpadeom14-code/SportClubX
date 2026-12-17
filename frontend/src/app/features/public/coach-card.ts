@@ -5,6 +5,7 @@ import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
 import { Dialog } from '../../shared/ui/dialog';
 import { Icon } from '../../shared/ui/icon';
 import { EditorialCard, EditorialPreview } from './editorial-card';
+import { CoachPhoto } from './coach-photo';
 
 export interface CoachPreview extends EditorialPreview {
   readonly profileName?: string;
@@ -16,17 +17,20 @@ export interface CoachPreview extends EditorialPreview {
 
 @Component({
   selector: 'scx-coach-card',
-  imports: [RouterLink, Dialog, Icon, EditorialCard, SpotlightCardComponent],
+  imports: [RouterLink, Dialog, Icon, EditorialCard, SpotlightCardComponent, CoachPhoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entry(); as item) {
       <article class="panel catalogue-card directory-card" scxSpotlightCard>
-        @if (item.image; as image) { <img class="sport-photo" [src]="image.src" [alt]="image.alt" width="384" height="162" loading="lazy"> }
+        <scx-coach-photo [src]="item.image?.src" [alt]="item.image?.alt ?? ''" [name]="item.name" />
         <div>
+          @if (sportNames()) { <p class="sports">{{ sportNames() }}</p> }
           <h3>{{ item.name }}</h3>
-          @if (sportNames()) { <p>{{ sportNames() }}</p> }
           @if (item.specialization || item.description) { <p class="muted">{{ item.specialization ?? item.description }}</p> }
-          @if (item.qualifications.length) { <p class="muted">{{ item.qualifications.join(' · ') }}</p> }
+          @if (item.experience) { <p class="muted">{{ item.experience }}</p> }
+          @if (item.qualifications.length) {
+            <ul class="credentials">@for (label of item.qualifications.slice(0, 2); track $index) { <li>{{ label }}</li> }</ul>
+          }
           <a class="button button--outline button--small" [routerLink]="['/coaches', item.slug]">View profile <scx-icon name="arrow" /></a>
         </div>
       </article>
@@ -57,12 +61,17 @@ export interface CoachPreview extends EditorialPreview {
   `,
   styles: [`
     :host { display: block; min-inline-size: 0; }
-    .directory-card { height: 100%; display: grid; gap: .8rem; align-content: start; padding: clamp(1rem, 2vw, 1.35rem); }
-    .sport-photo { width: 100%; height: auto; aspect-ratio: 2.4; object-fit: cover; border-radius: var(--radius-sm); }
-    .directory-card > div { min-inline-size: 0; }
-    .directory-card h3 { font-size: 1.07rem; line-height: 1.3; }
-    .directory-card p { margin-block: .4rem; font-size: .85rem; }
-    .directory-card a { margin-top: .45rem; }
+    .directory-card { height: 100%; display: flex; flex-direction: column; overflow: hidden; transition: border-color .2s, transform .2s; }
+    .directory-card:is(:hover, :focus-within) { border-color: var(--accent-ink); transform: translateY(-3px); }
+    .directory-card > div { min-inline-size: 0; flex: 1; display: flex; flex-direction: column; gap: .55rem; padding: clamp(1rem, 2vw, 1.5rem); overflow-wrap: anywhere; }
+    .directory-card h3 { font: 800 clamp(1.35rem, 3vw, 1.9rem) / 1.12 var(--font-display); }
+    .directory-card p { font-size: .9rem; }
+    .directory-card .sports { color: var(--accent-ink); font-weight: 750; font-size: .78rem; }
+    .directory-card .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    .credentials { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin: 0; list-style: none; }
+    .credentials li { padding: .3rem .55rem; border-radius: var(--radius-sm); background: var(--surface-muted); font-size: .73rem; }
+    .directory-card a { align-self: flex-start; margin-top: auto; }
+    @media (prefers-reduced-motion: reduce) { .directory-card { transition: none; } .directory-card:is(:hover, :focus-within) { transform: none; } }
     .profile { display: flex; align-items: center; gap: .8rem; padding: .95rem; margin-top: 1.1rem; }
     .profile-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-muted); color: var(--accent-ink); }
     h3 { font-size: .98rem; }
