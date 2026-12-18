@@ -3,12 +3,12 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *
-from .database import mysql_database
+from .database import cloud_mysql_database
 
 if GOOGLE_AUTH_ENABLED and not GOOGLE_CLIENT_ID:
     raise ImproperlyConfigured("Set GOOGLE_CLIENT_ID before enabling Google authentication.")
 
-DATABASES = {"default": mysql_database()}
+DATABASES = {"default": cloud_mysql_database()}
 
 
 SECRET_KEY = os.environ.get("SPORTCLUBX_SECRET_KEY", "").strip()
