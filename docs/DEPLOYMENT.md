@@ -1,4 +1,4 @@
-# Deployment architecture
+q# Deployment architecture
 
 Phase 01 runs on loopback. Vercel is a candidate static Angular host. The proposed deployment serves Angular and an explicitly forwarded `/api/v1/` under one browser origin. Route API paths before SPA fallbacks. Configure the forwarding path to preserve cookie, status and origin integrity and bypass shared caching for private responses. Use a separate Django service and a new managed or privately hosted MySQL 8.4 database. Confirm CI runners, host network and backend operational ownership before selection.
 
@@ -16,3 +16,9 @@ Keep `.env.example` as a reference. Existing production settings read variables 
 ## Vercel frontend preview
 
 Use `frontend` as the Vercel Root Directory. The checked-in build command runs `npm run build:preview`. The public catalogue and both demo portals use sample data without a Django origin. To test the Google popup, set the public `GOOGLE_CLIENT_ID` in Vercel and authorize the exact deployed site origin in Google Cloud. Visit `/auth/sign-in` and choose **Sign in with Google**. The page confirms when the browser receives a credential, then discards it. Account verification and session creation require Django. Local `npm start` still uses the existing Django proxy and real authentication when the backend is running.
+
+## One-time Enzonic MySQL check on Render
+
+1. Use the Render Python web service with **Root Directory** set to `backend` and **Start Command** set to `python start_render.py`. The build must install `requirements-mysql.txt`. If the service uses the repository root instead, set **Start Command** to `cd backend && python start_render.py`. [Render web service settings](https://render.com/docs/web-services)
+2. Keep the existing production environment and set `SPORTCLUBX_VERIFY_DB_ON_STARTUP=1` in Render. On startup the script runs the read-only `verify_database_connection` command once, before Gunicorn binds to Render's `PORT`. It logs a single verification result and exits if the check fails or exceeds 30 seconds.
+3. After the verification attempt, remove `SPORTCLUBX_VERIFY_DB_ON_STARTUP` to return to normal startup. While the flag is set, each service start runs the check again.
