@@ -15,10 +15,10 @@ This is the Phase 02 control design. See [Authentication](AUTHENTICATION.md) and
 
 Review object-level authorization on query lists, detail, related IDs, nested actions, filters, bulk commands and export paths. Selected retention windows, staff step-up and recovery procedures, consent policy, privacy ownership and jurisdiction must be approved before accepting real data. Respond to incidents through a documented session-revocation, credential-rotation, access-review and evidence-preservation process. [OWASP Authentication guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · [Django CSRF protection](https://docs.djangoproject.com/en/5.2/ref/csrf/) · [Angular browser protections](https://angular.dev/best-practices/security)
 
-## Primary Admin password recovery
+## Primary Admin and Admin Manager password recovery
 
-The project owner must explicitly authorize a named recovery operator for each incident. Only that operator may use a trusted Linux terminal with approved, temporary production database access. Django Admin permissions, including superuser status, do not grant this terminal access or unlock the Primary Admin’s native edit routes.
+The project owner must explicitly authorize a named recovery operator for each incident. Only that operator may use a trusted Linux terminal with approved, temporary production database access. Django Admin permissions, including superuser status, do not grant this terminal access or unlock native edits for a Primary Admin or Admin Manager.
 
-1. Record the owner’s approval and incident reference in the restricted operations log. Confirm the exact production MySQL host, verified TLS, and the existing Primary Admin email from the authority record using approved read-only access.
-2. From the deployed revision’s `backend` directory, run `python manage.py changepassword '<primary-email>' --settings=config.settings.production` in a private interactive terminal. Enter a strong password only at the hidden prompts and use the approved secure handoff to the verified account owner.
-3. Verify that the same account can sign in and still holds Primary authority. Record the outcome without credentials and remove the operator’s temporary database access. If account compromise is suspected, also complete the session and linked-identity security review.
+1. Record the owner’s approval and incident reference in the restricted operations log. Confirm the exact production MySQL host, verified TLS, and the affected administrator’s email and authority using approved read-only access.
+2. From the deployed revision’s `backend` directory, run `python manage.py changepassword '<admin-email>' --settings=config.settings.production` in a private interactive terminal. Enter a strong password only at the hidden prompts and use the approved secure handoff to the verified account owner.
+3. Verify that the same account can sign in and still holds its assigned authority. Record the outcome without credentials and remove the operator’s temporary database access. If account compromise is suspected, also complete the session and linked-identity security review.

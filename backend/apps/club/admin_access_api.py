@@ -62,6 +62,9 @@ def eligible_admin_members(members):
 def validate_change(authority, actor, target, current, desired):
     if not may_manage(authority, actor, target, current, desired):
         raise PermissionDenied("This Admin access change is not allowed.")
+    if desired == AdminLevel.MANAGER and not target.has_usable_password():
+        raise Conflict("The target account needs a usable password before it can become an Admin Manager.",
+                       code="manager_password_required")
     granting = (current == AdminLevel.NONE and desired != AdminLevel.NONE) or (
         current != AdminLevel.MANAGER and desired == AdminLevel.MANAGER
     )
@@ -109,7 +112,7 @@ class AdminAccessList(AdminAccessView):
                 "id": str(target.pk), "name": target.get_full_name(), "email": target.email,
                 "level": level, "isActive": target.is_active,
                 "canChange": may_manage(authority, request.user, target, level, AdminLevel.ADMIN),
-                "canPromote": level == AdminLevel.ADMIN and target.is_eligible
+                "canPromote": level == AdminLevel.ADMIN and target.is_eligible and target.has_usable_password()
                 and may_manage(authority, request.user, target, level, AdminLevel.MANAGER),
             })
         return Response(rows)

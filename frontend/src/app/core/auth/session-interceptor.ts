@@ -27,6 +27,10 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
       return throwError(() => new ApiError('forbidden', {}, 'This action requires a real club account.'));
     }
   }
+  // Admin Access uses the Django session cookie. Rotating a JWT cannot restore it.
+  if (path === 'admin/access' || path.startsWith('admin/access/')) {
+    return next(request.clone({ redirect: 'error' }));
+  }
   if (!['member/', 'admin/', 'account/'].some(prefix => path.startsWith(prefix))) return next(request);
 
   const session = inject(AuthSession);

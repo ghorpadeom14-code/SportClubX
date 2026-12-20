@@ -16,6 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .api_common import ADMIN_GROUP
+from .google_auth import exchange_identity
 from .models import AdminAuthority, ExternalIdentity, Member, User
 
 
@@ -251,6 +252,36 @@ class AdminAccessTests(AccessRequests, TestCase):
             self.assertContains(response, "This account has no usable password.", status_code=403)
         self.assertFalse(self.target.groups.exists())
 
+    def test_google_created_passwordless_account_can_become_club_admin_only(self):
+        target = exchange_identity(
+            {"provider": "google", "subject_digest": sha256(b"google-only-fixture").hexdigest()},
+            "google-only@example.invalid", "Google Member",
+        )
+        self.assertFalse(target.has_usable_password())
+        owner = self.browser(self.owner)
+        direct = self.challenge(owner, target, "manager")
+        self.assertEqual(direct.status_code, 409)
+        self.assertEqual(direct.json()["code"], "manager_password_required")
+        self.assertEqual(self.change(owner, target, "admin").status_code, 200)
+        row = next(row for row in owner.get(ACCESS_URL).json() if row["id"] == str(target.pk))
+        self.assertTrue(row["canChange"])
+        self.assertFalse(row["canPromote"])
+        promotion = self.challenge(owner, target, "manager")
+        self.assertEqual(promotion.status_code, 409)
+        self.assertEqual(promotion.json()["code"], "manager_password_required")
+        self.assertFalse(self.authority.managers.filter(pk=target.pk).exists())
+
+    def test_manager_grant_rechecks_target_password_after_challenge_creation(self):
+        owner = self.browser(self.owner)
+        challenge = self.challenge(owner, self.target, "manager").json()["challengeId"]
+        self.target.set_unusable_password()
+        self.target.save(update_fields=["password"])
+        result = self.apply(owner, self.target, "manager", challenge, password=PASSWORD)
+        self.assertEqual(result.status_code, 409)
+        self.assertEqual(result.json()["code"], "manager_password_required")
+        self.assertFalse(self.target.groups.exists())
+        self.assertFalse(self.authority.managers.filter(pk=self.target.pk).exists())
+
     def test_revoked_manager_and_stale_challenge_are_rechecked_at_execution(self):
         manager = self.browser(self.manager)
         owner = self.browser(self.owner)
@@ -262,7 +293,7 @@ class AdminAccessTests(AccessRequests, TestCase):
         self.assertEqual(self.apply(owner, self.target, "manager", challenge, password=PASSWORD).status_code, 409)
 
 
-class NativeAdminPrimaryProtectionTests(AccessRequests, TestCase):
+class NativeAdminProtectionTests(AccessRequests, TestCase):
     def setUp(self):
         self.initialize_access()
         self.staff = User.objects.create_user(email="staff@example.invalid", password=PASSWORD, is_staff=True)
@@ -335,6 +366,33 @@ class NativeAdminPrimaryProtectionTests(AccessRequests, TestCase):
         self.client.force_login(technical_admin)
         password_change = reverse("admin:auth_user_password_change", args=[self.owner.pk])
         self.assertEqual(self.client.get(password_change).status_code, 403)
+
+    def test_staff_cannot_reset_or_edit_manager_with_direct_admin_urls(self):
+        password_change = reverse("admin:auth_user_password_change", args=[self.manager.pk])
+        self.assertEqual(self.client.get(password_change).status_code, 403)
+        self.assertEqual(self.client.post(password_change, {
+            "password1": "Unused-fixture-password-92!", "password2": "Unused-fixture-password-92!",
+            "usable_password": "true",
+        }).status_code, 403)
+        user_change = reverse("admin:club_user_change", args=[self.manager.pk])
+        self.assertEqual(self.client.post(user_change, {"email": "replacement@example.invalid"}).status_code, 403)
+        user_delete = reverse("admin:club_user_delete", args=[self.manager.pk])
+        self.assertEqual(self.client.post(user_delete, {"post": "yes"}).status_code, 403)
+        member_change = reverse("admin:club_member_change", args=[self.manager.member.pk])
+        self.assertEqual(self.client.post(member_change, {"user": self.target.pk}).status_code, 403)
+        self.manager.refresh_from_db()
+        self.assertEqual(self.manager.email, "manager@example.invalid")
+        self.assertTrue(self.manager.is_active and self.manager.check_password(PASSWORD))
+        self.assertTrue(self.authority.managers.filter(pk=self.manager.pk).exists())
+
+    def test_staff_cannot_delete_manager_in_bulk(self):
+        # Exercise the admin permission check without Member's PROTECT constraint.
+        self.manager.member.delete()
+        result = self.client.post(reverse("admin:club_user_changelist"), {
+            "action": "delete_selected", "post": "yes", "_selected_action": [self.manager.pk],
+        })
+        self.assertEqual(result.status_code, 403)
+        self.assertTrue(self.authority.managers.filter(pk=self.manager.pk).exists())
 
 
 class AdminAccessConcurrencyTests(AccessRequests, TransactionTestCase):

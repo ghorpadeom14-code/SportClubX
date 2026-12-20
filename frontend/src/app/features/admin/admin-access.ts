@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthSession } from '../../core/auth/auth-session';
 import { AdminAccessApi, type AdminAccessChallenge, type AdminAccessRow,
@@ -19,7 +21,7 @@ const levels = { primary: 'Primary Admin', manager: 'Admin Manager', admin: 'Clu
 
 @Component({
   selector: 'scx-admin-access',
-  imports: [Dialog, DataTable, StatCard, LiveCataloguePanel],
+  imports: [Dialog, DataTable, StatCard, LiveCataloguePanel, NgTemplateOutlet, RouterLink],
   templateUrl: './admin-access.html',
   styleUrls: ['./admin-demo.scss', './admin-access.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +37,9 @@ export class AdminAccess {
   protected readonly canDelegate = computed(() => this.auth.user()?.capabilities.includes('admin.delegate_access') === true);
   protected readonly admins = rxResource({ params: () => this.allowed() ? true : undefined,
     stream: () => this.api.list() });
+  private readonly writeSessionExpired = signal(false);
+  protected readonly signInRequired = computed(() => this.writeSessionExpired() ||
+    normalizeApiError(this.admins.error()).kind === 'unauthorized');
   protected readonly directory = computed(() => this.admins.hasValue() ? this.admins.value() : []);
   protected readonly metrics = computed<readonly DashboardMetric[]>(() => [
     { label: 'Total administrators', icon: 'team', detail: 'Accounts with administrative access',
@@ -110,7 +115,7 @@ export class AdminAccess {
   protected requestVerification(): void {
     const target = this.selected();
     const level = this.desired();
-    if (!this.allowed() || !target || !level || this.busy()) return;
+    if (!this.allowed() || this.signInRequired() || !target || !level || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     this.api.challenge(target.id, level).pipe(
@@ -122,7 +127,7 @@ export class AdminAccess {
     const target = this.selected();
     const step = this.step();
     const level = this.desired();
-    if (!this.allowed() || !target || !step || !level || this.busy() || !input.reportValidity()) return;
+    if (!this.allowed() || this.signInRequired() || !target || !step || !level || this.busy() || !input.reportValidity()) return;
     const password = input.value;
     input.value = '';
     this.busy.set(true);
@@ -144,7 +149,9 @@ export class AdminAccess {
   }
 
   private showError(cause: unknown): void {
-    this.error.set(this.errorMessage(cause));
+    const error = normalizeApiError(cause);
+    if (error.kind === 'unauthorized') this.writeSessionExpired.set(true);
+    else this.error.set(error.message);
   }
 
   protected errorMessage(cause: unknown): string { return normalizeApiError(cause).message; }

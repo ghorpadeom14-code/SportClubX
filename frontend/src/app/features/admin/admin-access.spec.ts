@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AuthSession } from '../../core/auth/auth-session';
 import { AdminAccess } from './admin-access';
 import type { AdminAccessRow } from '../../data-access/api/admin-access-api';
@@ -15,7 +16,7 @@ const member = { id: '8', userId: '9', displayName: 'Eligible Member', email: 'm
 
 describe('Admin Management', () => {
   async function mount(capabilities: string[], rows: AdminAccessRow[] = [], userId = '1') {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), {
       provide: AuthSession, useValue: { user: () => ({ userId, capabilities }) },
     }] });
     const fixture = TestBed.createComponent(AdminAccess);
@@ -126,6 +127,39 @@ describe('Admin Management', () => {
     ui.fixture.detectChanges();
     expect(ui.page.querySelector('[role=alert]')?.textContent).toContain(message);
     expect(ui.page.querySelector('input[type=password]')).toBeNull();
+    ui.http.verify();
+  });
+
+  it('offers sign-in instead of submitting again when the browser session expires during verification', async () => {
+    const ui = await mount(['admin.manage_access'], [ordinary], '2');
+    ui.click('Manage access Operator');
+    ui.click('Revoke admin access');
+    verify(ui, '3', 'none').flush(null, { status: 401, statusText: 'Unauthorized' });
+    ui.fixture.detectChanges();
+    expect(ui.dialog.querySelector('[role=alert]')?.textContent).toContain('Admin Management session has expired');
+    expect(ui.dialog.querySelector('a')?.getAttribute('href')).toContain('/auth/sign-in?returnTo=');
+    expect(ui.button('Continue to verification')).toBeUndefined();
+    expect(ui.button('Search members')).toBeUndefined();
+    ui.http.verify();
+  });
+
+  it('shows the password requirement for the target when Manager delegation is rejected', async () => {
+    const ui = await mount(['admin.manage_access', 'admin.delegate_access']);
+    ui.click('Search members');
+    ui.http.expectOne(request => request.url === '/api/v1/admin/members/')
+      .flush({ items: [member], nextCursor: null });
+    ui.fixture.detectChanges();
+    ui.click('Grant access to Eligible Member');
+    ui.dialog.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    ui.fixture.detectChanges();
+    ui.click('Continue to verification');
+    ui.http.expectOne('/api/v1/auth/csrf/').flush(null);
+    const message = 'The target account needs a usable password before it can become an Admin Manager.';
+    ui.http.expectOne(root + '9/challenge/').flush({ code: 'manager_password_required', message, requestId: 'fixture' },
+      { status: 409, statusText: 'Conflict' });
+    ui.fixture.detectChanges();
+    expect(ui.dialog.querySelector('[role=alert]')?.textContent).toContain(message);
+    expect(ui.dialog.querySelector('input[type=password]')).toBeNull();
     ui.http.verify();
   });
 });

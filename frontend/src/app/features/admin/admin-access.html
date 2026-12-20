@@ -5,10 +5,14 @@
         <h2 id="admin-management-heading">Admin Management</h2>
         <p class="muted">Review administrator accounts and manage access to club operations.</p>
       </div>
-      <button type="button" class="button button--outline button--small" [disabled]="admins.isLoading()"
-        (click)="admins.reload()">Refresh directory</button>
+      @if (!signInRequired()) {
+        <button type="button" class="button button--outline button--small" [disabled]="admins.isLoading()"
+          (click)="admins.reload()">Refresh directory</button>
+      }
     </header>
-    @if (admins.isLoading()) {
+    @if (signInRequired()) {
+      <ng-container [ngTemplateOutlet]="signInPrompt" />
+    } @else if (admins.isLoading()) {
       <p role="status">Loading administrators…</p>
     } @else if (admins.error(); as error) {
       <p role="alert">{{ errorMessage(error) }}</p>
@@ -20,6 +24,7 @@
         [filters]="roleFilters" filterLabel="Filter administrator roles" actionLabel="Manage access"
         [canAct]="canManage" (rowAction)="manage($event)" />
     }
+    @if (!signInRequired()) {
     <section class="panel access-grant" aria-labelledby="admin-grant-heading">
       <h3 id="admin-grant-heading">Grant admin access</h3>
       <p class="muted">Eligible members have an active member record, an enabled account, and a verified Google identity.</p>
@@ -45,13 +50,16 @@
         </scx-live-catalogue-panel>
       }
     </section>
+    }
   </section>
 } @else {
   <p role="alert">You do not have permission to manage administrator access.</p>
 }
 
 <scx-dialog #editAccess title="Manage administrator access" [allowClose]="canClose" (closed)="resetProof()">
-  @if (selected(); as target) {
+  @if (signInRequired()) {
+    <ng-container [ngTemplateOutlet]="signInPrompt" />
+  } @else if (selected(); as target) {
     <p><strong>{{ target.label }}</strong></p>
     @if (target.current !== 'none') { <p class="muted">Current role: {{ levels[target.current] }}</p> }
     @switch (desired()) {
@@ -76,6 +84,7 @@
       @if (target.current === 'none' && canDelegate()) {
         <label><input #delegate type="checkbox" [checked]="level === 'manager'" [disabled]="busy()"
           (change)="chooseLevel(delegate.checked ? 'manager' : 'admin')"> Also grant Admin Manager permissions</label>
+        <p class="muted">Admin Managers need a usable password to verify access changes.</p>
       }
       <div class="admin-actions">
         @if (target.current !== 'none') {
@@ -97,3 +106,9 @@
     @if (busy()) { <p role="status">Working…</p> }
   }
 </scx-dialog>
+
+<ng-template #signInPrompt>
+  <p role="alert">Your Admin Management session has expired. Sign in again to manage administrator access.</p>
+  <a class="button button--outline" routerLink="/auth/sign-in"
+    [queryParams]="{ returnTo: '/admin?section=admin-management' }">Sign in again</a>
+</ng-template>
