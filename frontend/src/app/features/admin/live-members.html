@@ -1,6 +1,7 @@
 <section class="admin-section" aria-labelledby="admin-member-heading">
   <div class="admin-toolbar">
     <h2 id="admin-member-heading">Members directory</h2>
+    <scx-admin-access #adminAccess (changed)="list.refresh(); detail.reload()" />
     <div>
       <button type="button" class="button button--outline" disabled aria-describedby="onboarding-note">Add Member</button>
       <p id="onboarding-note" class="muted">Members can register from the Sign-In page. Admin invitations are unavailable.</p>
@@ -81,7 +82,12 @@
             <div><dt>Ends</dt><dd>{{ term.endsAt | date:'mediumDate' }}</dd></div>
           }
         </dl>
-        <div class="admin-actions"><button type="button" class="button button--primary" (click)="editing.set(true)">Edit member</button></div>
+        <div class="admin-actions">
+          <button type="button" class="button button--primary" (click)="editing.set(true)">Edit member</button>
+          @if (adminAccess.canGrant(row)) {
+            <button type="button" class="button button--outline" (click)="adminAccess.grant(row)">Grant Club Admin access</button>
+          }
+        </div>
       </div>
     }
   }

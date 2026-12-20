@@ -20,6 +20,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 from rest_framework_simplejwt.utils import datetime_from_epoch
 
 from . import jwt_tokens
+from .admin_authority import AdminLevel, admin_management_level
 from .api_common import MEMBER_GROUP, BrowserSessionAuthentication, ClubAdmin, OwnMember, is_club_admin
 from .models import AdminProfile, Member, Membership, User
 from .profile_image import trusted_google_picture
@@ -101,7 +102,12 @@ def session_data(request):
     user = request.user
     member = getattr(user, "member", None)
     allowed_member = bool(member and member.status != Member.Status.ARCHIVED)
-    admin = is_club_admin(user)
+    level = admin_management_level(user)
+    admin = level != AdminLevel.NONE
+    access_capabilities = (
+        ["admin.manage_access", "admin.delegate_access"] if level == AdminLevel.PRIMARY
+        else ["admin.manage_access"] if level == AdminLevel.MANAGER else []
+    )
     return {
         "userId": str(user.pk), "email": user.email,
         "memberId": str(member.pk) if allowed_member else None, "staffId": None,
@@ -110,7 +116,7 @@ def session_data(request):
             ["members.read", "members.write", "sports.manage", "schedule.manage", "facilities.manage", "coaches.manage",
              "bookings.read", "bookings.manage", "membership.manage", "plans.configure", "finance.read", "finance.record", "events.manage"]
             if admin else []
-        ),
+        ) + access_capabilities,
         "expiresAt": (
             datetime_from_epoch(request.auth["exp"]) if isinstance(request.auth, AccessToken)
             else request.session.get_expiry_date()

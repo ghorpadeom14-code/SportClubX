@@ -45,6 +45,15 @@ class ExternalIdentity(models.Model):
         ]
 
 
+class AdminAuthority(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    primary = models.OneToOneField(User, on_delete=models.PROTECT, related_name="+")
+    managers = models.ManyToManyField(User, related_name="+", blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(id=1), name="club_single_admin_authority")]
+
+
 class Stamped(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

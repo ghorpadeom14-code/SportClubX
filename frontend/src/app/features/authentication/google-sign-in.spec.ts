@@ -2,6 +2,35 @@ import { TestBed } from '@angular/core/testing';
 import { GoogleIdentityService } from './google-sign-in';
 
 describe('Google Identity Services button', () => {
+  it('keeps the Google popup configuration for ordinary sign-in and sign-up', async () => {
+    const config = document.createElement('meta');
+    config.name = 'sportclubx-google-client-id';
+    config.content = 'browser-sdk-test.apps.googleusercontent.com';
+    document.head.append(config);
+    const initialize = vi.fn();
+    const renderButton = vi.fn();
+    vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+    try {
+      const service = TestBed.inject(GoogleIdentityService);
+      const callbacks = [vi.fn(), vi.fn(), vi.fn()] as const;
+      const remove = service.mount(document.createElement('div'), 'signin_with', ...callbacks);
+      await vi.waitFor(() => expect(renderButton).toHaveBeenCalledTimes(1));
+      expect(renderButton.mock.calls[0][1].text).toBe('signin_with');
+      remove();
+      const removeSignup = service.mount(document.createElement('div'), 'signup_with', ...callbacks);
+      await vi.waitFor(() => expect(renderButton).toHaveBeenCalledTimes(2));
+      expect(renderButton.mock.calls[1][1].text).toBe('signup_with');
+      expect(initialize).toHaveBeenCalledTimes(1);
+      expect(initialize.mock.calls[0][0]).toEqual({
+        client_id: 'browser-sdk-test.apps.googleusercontent.com', ux_mode: 'popup', callback: expect.any(Function),
+      });
+      removeSignup();
+    } finally {
+      config.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('initializes once and ignores credentials from a removed button', async () => {
     const config = document.createElement('meta');
     config.name = 'sportclubx-google-client-id';

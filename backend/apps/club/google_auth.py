@@ -61,6 +61,7 @@ def verify_credential(credential):
         or claims.get("aud") != client_id
         or type(expiry) is not int or expiry <= time()
         or claims.get("email_verified") is not True
+        or claims.get("nonce") is not None
         or not isinstance(subject, str) or not re.fullmatch(r"[\x21-\x7e]{1,255}", subject)
     ):
         raise invalid_credential()

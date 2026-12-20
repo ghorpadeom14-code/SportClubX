@@ -4,6 +4,7 @@ from . import catalogue_api as catalogue
 from . import dashboard_api as dashboard
 from . import event_api
 from . import operations_api as ops
+from .admin_access_api import AdminAccessChallenge, AdminAccessChange, AdminAccessList
 
 
 urlpatterns = []
@@ -53,6 +54,9 @@ urlpatterns += [
     path("member/payments/", ops.Receipts.as_view()),
     path("member/payments/<int:pk>/", ops.Receipts.as_view()),
     path("admin/dashboard/", dashboard.StaffDashboard.as_view()),
+    path("admin/access/", AdminAccessList.as_view()),
+    path("admin/access/<int:pk>/challenge/", AdminAccessChallenge.as_view()),
+    path("admin/access/<int:pk>/", AdminAccessChange.as_view()),
     path("admin/members/", ops.StaffMembers.as_view()),
     path("admin/members/<int:pk>/", ops.StaffMemberDetail.as_view()),
     path("admin/schedule/blocks/", ops.StaffScheduleBlocks.as_view()),
