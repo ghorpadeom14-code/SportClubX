@@ -11,6 +11,7 @@ from rest_framework import generics, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .admin_access_api import authority_for, eligible_admin_members
 from .api_common import ADMIN_GROUP, ClubAdmin, OwnMember, is_club_admin
 from .auth_api import SelfProfileSerializer
 from .catalogue_api import date_filters, paginate, query_id
@@ -374,6 +375,9 @@ class StaffMembers(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         qs = Member.objects.select_related("user")
+        if request.query_params.get("adminAccessEligible") == "true":
+            authority_for(request.user)
+            qs = eligible_admin_members(qs).exclude(user__groups__name=ADMIN_GROUP)
         if "status" in request.query_params:
             state = serializers.ChoiceField(choices=Member.Status.choices).run_validation(request.query_params["status"])
             qs = qs.filter(status=state)

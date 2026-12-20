@@ -41,6 +41,7 @@ export class DataTable<Row> {
   readonly searchable = input(true);
   readonly state = input<ResultsState>({ kind: 'ready' });
   readonly actionLabel = input('');
+  readonly canAct = input<(row: Row) => boolean>(() => true);
   readonly rowAction = output<Row>();
 
   protected readonly catalogue = createCatalogue({

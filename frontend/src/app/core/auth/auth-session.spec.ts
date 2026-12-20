@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { DJANGO_XSRF } from '../../data-access/api/api-config';
 import { ApiClient } from '../../data-access/api/api-client';
 import { AccountsApi } from '../../data-access/api/accounts-api';
+import { AdminAccessApi } from '../../data-access/api/admin-access-api';
 import type { AccountSession } from '../../data-access/models/identity';
 import { AuthSession } from './auth-session';
 import { DemoSession } from './demo-session';
@@ -131,6 +132,40 @@ describe('Django authentication integration', () => {
     expect(externalRequest.request.headers.has('Authorization')).toBe(false);
     externalRequest.flush({});
     await external;
+  });
+
+  it('keeps a valid JWT when the Admin Access Django session expires', async () => {
+    document.cookie = 'csrftoken=test-csrf; Path=/';
+    const admin: AccountSession = { ...member, portals: ['admin'], capabilities: ['admin.manage_access'] };
+    const signedIn = firstValueFrom(session.signIn(login));
+    mutation('login').flush({ ...admin, access: 'valid-admin-access' });
+    await signedIn;
+    const api = TestBed.inject(AdminAccessApi);
+    const root = '/api/v1/admin/access/';
+    const unavailable = { code: 'authentication_required', message: 'Sign in to continue.', requestId: 'fixture' };
+    for (const [method, url, send] of [
+      ['GET', root, () => firstValueFrom(api.list())],
+      ['POST', root + '5/challenge/', () => firstValueFrom(api.challenge('5', 'none'))],
+      ['PUT', root + '5/', () => firstValueFrom(api.change('5', 'none', 'fixture-id', 'fixture-password'))],
+    ] as const) {
+      const failure = expect(send()).rejects.toMatchObject({ kind: 'unauthorized' });
+      if (method === 'POST') http.expectOne(base + 'csrf/').flush(null);
+      const request = http.expectOne({ method, url });
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      if (method !== 'GET') expect(request.request.headers.get('X-CSRFToken')).toBe('test-csrf');
+      request.flush(unavailable, { status: 401, statusText: 'Unauthorized' });
+      await failure;
+      http.expectNone(base + 'refresh/');
+      expect(session.user()).toEqual(admin);
+    }
+    const forbidden = expect(firstValueFrom(api.list())).rejects.toMatchObject({ kind: 'forbidden' });
+    http.expectOne(root).flush(null, { status: 403, statusText: 'Forbidden' });
+    await forbidden;
+    const dashboard = firstValueFrom(TestBed.inject(ApiClient).get(['admin', 'dashboard']));
+    const request = http.expectOne('/api/v1/admin/dashboard/');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer valid-admin-access');
+    request.flush({ ok: true });
+    await expect(dashboard).resolves.toEqual({ ok: true });
   });
 
   it.each(['rejected', 'different account', 'retry rejected'])('ends the session if refresh is %s', async scenario => {

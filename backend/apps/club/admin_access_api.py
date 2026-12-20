@@ -7,6 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -21,7 +22,7 @@ from rest_framework.views import APIView
 
 from .admin_authority import AdminLevel
 from .api_common import ADMIN_GROUP, BrowserSessionAuthentication, Conflict, is_club_admin
-from .models import AdminAuthority, ExternalIdentity, Member, User
+from .models import AdminAuthority, Member, User
 
 
 logger = logging.getLogger(__name__)
@@ -51,17 +52,23 @@ def may_manage(authority, actor, target, current, desired):
     return authority.primary_id == actor.pk or AdminLevel.MANAGER not in (current, desired)
 
 
+def eligible_admin_members(members):
+    return members.filter(
+        status=Member.Status.ACTIVE, user__is_active=True, user__is_staff=False,
+        user__is_superuser=False, user__external_identities__provider="google",
+    )
+
+
 def validate_change(authority, actor, target, current, desired):
     if not may_manage(authority, actor, target, current, desired):
         raise PermissionDenied("This Admin access change is not allowed.")
+    if desired == AdminLevel.MANAGER and not target.has_usable_password():
+        raise Conflict("The target account needs a usable password before it can become an Admin Manager.",
+                       code="manager_password_required")
     granting = (current == AdminLevel.NONE and desired != AdminLevel.NONE) or (
         current != AdminLevel.MANAGER and desired == AdminLevel.MANAGER
     )
-    if granting and (
-        not target.is_active
-        or not Member.objects.filter(user=target).exclude(status__in=[Member.Status.SUSPENDED, Member.Status.ARCHIVED]).exists()
-        or not ExternalIdentity.objects.filter(user=target, provider="google").exists()
-    ):
+    if granting and not eligible_admin_members(Member.objects.filter(user=target)).exists():
         raise Conflict("Granting access requires an active Member with a verified Google identity.")
 
 
@@ -95,13 +102,18 @@ class AdminAccessView(APIView):
 class AdminAccessList(AdminAccessView):
     def get(self, request):
         authority = authority_for(request.user)
-        admins = User.objects.filter(groups__name=ADMIN_GROUP).order_by("email")
+        admins = User.objects.filter(groups__name=ADMIN_GROUP).annotate(
+            is_eligible=Exists(eligible_admin_members(Member.objects.filter(user_id=OuterRef("pk")))),
+        ).order_by("email")
         rows = []
         for target in admins:
             level = target_level(authority, target)
             rows.append({
                 "id": str(target.pk), "name": target.get_full_name(), "email": target.email,
-                "level": level, "canChange": may_manage(authority, request.user, target, level, AdminLevel.ADMIN),
+                "level": level, "isActive": target.is_active,
+                "canChange": may_manage(authority, request.user, target, level, AdminLevel.ADMIN),
+                "canPromote": level == AdminLevel.ADMIN and target.is_eligible and target.has_usable_password()
+                and may_manage(authority, request.user, target, level, AdminLevel.MANAGER),
             })
         return Response(rows)
 
