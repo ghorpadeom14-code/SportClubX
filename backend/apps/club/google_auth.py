@@ -150,7 +150,8 @@ class GoogleLoginView(AnonymousMutation):
         ):
             raise AuthenticationFailed("Google sign-in is unavailable for this account.", code="invalid_credentials")
         initialize_google_profile(user, profile)
-        return start_session(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        return start_session(request, user, backend="django.contrib.auth.backends.ModelBackend",
+                             verified_google={"email": email, "subject": identity["subject_digest"]})
 
 
 class GoogleLinkView(AnonymousMutation):

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.urls import include, path
 
-from apps.club import auth_api, google_auth
+from apps.club import auth_api, google_auth, password_setup
 
 
 urlpatterns = [
@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/v1/auth/google/", google_auth.GoogleLoginView.as_view()),
     path("api/v1/auth/refresh/", auth_api.RefreshView.as_view()),
     path("api/v1/account/google/link/", google_auth.GoogleLinkView.as_view()),
+    path("api/v1/account/password/setup/", password_setup.PasswordSetupView.as_view()),
     path("api/v1/auth/logout/", auth_api.LogoutView.as_view()),
     path("api/v1/auth/session/", auth_api.SessionView.as_view()),
     path("api/v1/member/profile/", auth_api.ProfileView.as_view()),

@@ -18,6 +18,17 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = "club.User"
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_AUTH_ENABLED = os.environ.get("SPORTCLUBX_GOOGLE_AUTH_ENABLED", "0") == "1"
+PASSWORD_SETUP_ENABLED = os.environ.get("SPORTCLUBX_PASSWORD_SETUP_ENABLED", "0") == "1"
+EMAIL_HOST = os.environ.get("SPORTCLUBX_SMTP_HOST", "").strip()
+try:
+    EMAIL_PORT = int(os.environ.get("SPORTCLUBX_SMTP_PORT") or "2525")
+except ValueError:
+    EMAIL_PORT = 0
+EMAIL_HOST_USER = os.environ.get("SPORTCLUBX_SMTP_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("SPORTCLUBX_SMTP_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.environ.get("SPORTCLUBX_EMAIL_FROM", "").strip()
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
 STATIC_URL = "/static/"
 MEDIA_ROOT = Path(os.environ.get("SPORTCLUBX_MEDIA_ROOT") or BASE_DIR / "media")
 STORAGES = {

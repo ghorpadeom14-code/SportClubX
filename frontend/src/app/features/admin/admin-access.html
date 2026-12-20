@@ -96,6 +96,12 @@
       <div class="admin-actions">
         @if (target.current === 'admin' && target.canPromote && canDelegate()) {
           <button type="button" class="button button--outline" (click)="chooseLevel('manager')">Change role to Admin Manager</button>
+        } @else if (target.current === 'admin' && canDelegate() && target.promotionBlocker === 'password_required') {
+          <p class="muted">This Club Admin must set up their own password in Account Settings before you can promote them. Refresh the directory after they finish.</p>
+        } @else if (target.current === 'admin' && canDelegate() && target.promotionBlocker === 'password_setup_unavailable') {
+          <p class="muted">Manager promotion requires an account password. Password enrollment is currently unavailable.</p>
+        } @else if (target.current === 'admin' && canDelegate() && target.promotionBlocker === 'member_ineligible') {
+          <p class="muted">Promotion requires an active member record, an enabled account, and a verified Google identity.</p>
         }
         @if (target.current === 'manager' && canDelegate()) {
           <button type="button" class="button button--outline" (click)="chooseLevel('admin')">Demote to Club Admin</button>

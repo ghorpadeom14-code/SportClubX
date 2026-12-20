@@ -162,4 +162,32 @@ describe('Admin Management', () => {
     expect(ui.dialog.querySelector('input[type=password]')).toBeNull();
     ui.http.verify();
   });
+
+  it('explains a password blocker and shows promotion after the directory refreshes', async () => {
+    const ui = await mount(['admin.manage_access', 'admin.delegate_access'],
+      [{ ...ordinary, promotionBlocker: 'password_required' }]);
+    ui.click('Manage access Operator');
+    expect(ui.dialog.textContent).toContain('must set up their own password');
+    expect(ui.button('Change role to Admin Manager')).toBeUndefined();
+    expect(ui.button('Revoke admin access')).toBeDefined();
+    ui.dialog.close();
+    ui.click('Refresh directory');
+    (await vi.waitFor(() => ui.http.expectOne(root))).flush([{ ...ordinary, canPromote: true }]);
+    await ui.fixture.whenStable();
+    ui.fixture.detectChanges();
+    ui.click('Manage access Operator');
+    expect(ui.button('Change role to Admin Manager')).toBeDefined();
+    ui.http.verify();
+  });
+
+  it('explains unavailable enrollment without pointing to Account Settings', async () => {
+    const ui = await mount(['admin.manage_access', 'admin.delegate_access'],
+      [{ ...ordinary, promotionBlocker: 'password_setup_unavailable' }]);
+    ui.click('Manage access Operator');
+    expect(ui.dialog.textContent).toContain('Password enrollment is currently unavailable.');
+    expect(ui.dialog.textContent).not.toContain('Account Settings');
+    expect(ui.button('Change role to Admin Manager')).toBeUndefined();
+    expect(ui.button('Revoke admin access')).toBeDefined();
+    ui.http.verify();
+  });
 });

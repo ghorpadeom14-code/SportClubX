@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { Observable, catchError, defer, finalize, firstValueFrom, from, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
-import { AccountsApi, type LoginRequest, type RegistrationRequest, type SessionLogin } from '../../data-access/api/accounts-api';
+import { AccountsApi, type LoginRequest, type PasswordSetupProof, type RegistrationRequest, type SessionLogin } from '../../data-access/api/accounts-api';
 import { ApiError } from '../../data-access/api/api-error';
 import { FRONTEND_ONLY } from '../../data-access/api/api-config';
 import type { AccountSession } from '../../data-access/models/identity';
@@ -94,6 +94,10 @@ export class AuthSession {
 
   signInWithGoogle(credential: string) {
     return this.authenticate(() => this.accounts.loginWithGoogle(credential));
+  }
+
+  setupPassword(proof: PasswordSetupProof) {
+    return this.authenticate(() => this.accounts.completePasswordSetup(proof));
   }
 
   register(request: RegistrationRequest) {
