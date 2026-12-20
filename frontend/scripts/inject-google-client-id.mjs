@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
@@ -19,6 +20,22 @@ export function injectGoogleClientId(html, clientId) {
   }
 
   return setMetaContent(html, 'sportclubx-google-client-id', clientId);
+}
+
+function verifyInlineScriptHashes(html) {
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const csp = config.headers
+    ?.find(rule => rule.source === '/(.*)')
+    ?.headers.find(header => header.key === 'Content-Security-Policy')?.value;
+  if (!csp) throw new Error('Production Vercel config must define a Content-Security-Policy header.');
+
+  const document = new JSDOM(html).window.document;
+  for (const script of document.querySelectorAll('script:not([src])')) {
+    const digest = createHash('sha256').update(script.textContent).digest('base64');
+    if (!csp.includes(`'sha256-${digest}'`)) {
+      throw new Error('Production CSP is missing a hash for an inline Angular script.');
+    }
+  }
 }
 
 const indexPath = new URL('../dist/sportclubx/browser/index.html', import.meta.url);
@@ -46,4 +63,5 @@ if (import.meta.main && process.argv.includes('--frontend-only')) {
     if (live) html = setMetaContent(html, 'sportclubx-data-mode', 'live');
     writeFileSync(indexPath, html);
   }
+  if (process.env.VERCEL === '1') verifyInlineScriptHashes(readFileSync(indexPath, 'utf8'));
 }

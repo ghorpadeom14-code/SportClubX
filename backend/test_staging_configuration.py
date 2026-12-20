@@ -1,5 +1,8 @@
+import base64
+import hashlib
 import json
 import os
+import re
 import runpy
 from pathlib import Path
 from unittest import TestCase
@@ -127,3 +130,40 @@ class StagingConfigurationTests(TestCase):
         api_headers = next(rule["headers"] for rule in config["headers"] if rule["source"] == "/api/v1/:path(.*)")
         self.assertIn({"key": "Cache-Control", "value": "private, no-store"}, api_headers)
         self.assertIn({"key": "x-vercel-enable-rewrite-caching", "value": "0"}, api_headers)
+
+    def test_production_vercel_config_proxies_live_api_with_google_compatible_csp(self):
+        project = Path(__file__).resolve().parents[1]
+        config = json.loads((project / "frontend" / "vercel.json").read_text(encoding="utf-8"))
+        self.assertEqual(config["buildCommand"], "SPORTCLUBX_DATA_MODE=live npm run build")
+        self.assertEqual(config["outputDirectory"], "dist/sportclubx/browser")
+        self.assertEqual(config["rewrites"], [
+            {
+                "source": "/api/v1/:path(.*)",
+                "destination": "https://sportclubx-api.onrender.com/api/v1/:path",
+            },
+            {"source": "/((?!api(?:/|$)).*)", "destination": "/index.html"},
+        ])
+
+        api_headers = next(rule["headers"] for rule in config["headers"] if rule["source"] == "/api/v1/:path(.*)")
+        self.assertIn({"key": "Cache-Control", "value": "private, no-store"}, api_headers)
+        self.assertIn({"key": "x-vercel-enable-rewrite-caching", "value": "0"}, api_headers)
+
+        global_headers = next(rule["headers"] for rule in config["headers"] if rule["source"] == "/(.*)")
+        headers = {header["key"]: header["value"] for header in global_headers}
+        self.assertEqual(headers["Cross-Origin-Opener-Policy"], "same-origin-allow-popups")
+        self.assertEqual(headers["Strict-Transport-Security"], "max-age=31536000")
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(headers["X-Frame-Options"], "DENY")
+        self.assertEqual(headers["Referrer-Policy"], "strict-origin-when-cross-origin")
+        self.assertIn("identity-credentials-get", headers["Permissions-Policy"])
+
+        csp = headers["Content-Security-Policy"]
+        self.assertIn("https://accounts.google.com/gsi/client", csp)
+        self.assertIn("https://accounts.google.com/gsi/", csp)
+        self.assertIn("https://lh3.googleusercontent.com", csp)
+        self.assertIn("style-src 'self' 'unsafe-inline'", csp)
+        html = (project / "frontend" / "src" / "index.production.html").read_text(encoding="utf-8")
+        scripts = re.findall(r"<script>(.*?)</script>", html, re.DOTALL)
+        self.assertEqual(len(scripts), 1)
+        script_hash = base64.b64encode(hashlib.sha256(scripts[0].encode("utf-8")).digest()).decode("ascii")
+        self.assertIn(f"'sha256-{script_hash}'", csp)
