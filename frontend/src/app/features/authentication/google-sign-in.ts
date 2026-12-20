@@ -3,8 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injectable,
 
 interface CredentialResponse { credential?: string; state?: string }
 interface GoogleIdentity {
-  initialize(options: { client_id: string; callback: (response: CredentialResponse) => void; ux_mode: 'popup';
-    nonce?: string; essential_claims?: string }): void;
+  initialize(options: { client_id: string; callback: (response: CredentialResponse) => void; ux_mode: 'popup' }): void;
   renderButton(host: HTMLElement, options: {
     type: 'standard'; theme: 'outline'; size: 'large'; width: number;
     text: 'signin_with' | 'signup_with'; state: string;
@@ -18,24 +17,23 @@ export class GoogleIdentityService {
   readonly clientId = this.document.querySelector('meta[name="sportclubx-google-client-id"]')?.getAttribute('content')?.trim() ?? '';
   private readonly callbacks = new Map<string, (credential: string) => void>();
   private sdk?: Promise<GoogleIdentity>;
-  private configuredNonce?: string | null;
+  private initialized = false;
   private sequence = 0;
 
   mount(host: HTMLElement, text: 'signin_with' | 'signup_with', onCredential: (credential: string) => void,
-        onReady: () => void, onError: () => void, nonce: string | null = null): () => void {
+        onReady: () => void, onError: () => void): () => void {
     const state = 'sportclubx-google-' + ++this.sequence;
     this.callbacks.set(state, onCredential);
     this.load().then(sdk => {
       if (!this.callbacks.has(state)) return;
-      if (this.configuredNonce !== nonce) {
+      if (!this.initialized) {
         sdk.initialize({
           client_id: this.clientId, ux_mode: 'popup',
-          ...(nonce ? { nonce, essential_claims: 'auth_time' } : {}),
           callback: response => {
             if (response.state && response.credential) this.callbacks.get(response.state)?.(response.credential);
           },
         });
-        this.configuredNonce = nonce;
+        this.initialized = true;
       }
       const width = Math.min(400, Math.floor(host.clientWidth));
       sdk.renderButton(host, { type: 'standard', theme: 'outline', size: 'large', width, text, state });
@@ -101,7 +99,6 @@ export class GoogleIdentityService {
 export class GoogleSignIn {
   readonly disabled = input(false);
   readonly signup = input(false);
-  readonly nonce = input<string | null>(null);
   readonly credential = output<string>();
   protected readonly service = inject(GoogleIdentityService);
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
@@ -120,6 +117,6 @@ export class GoogleSignIn {
     this.status.set('loading');
     this.cleanup = this.service.mount(host, this.signup() ? 'signup_with' : 'signin_with',
       credential => { if (!this.disabled()) this.credential.emit(credential); },
-      () => this.status.set('ready'), () => this.status.set('error'), this.nonce());
+      () => this.status.set('ready'), () => this.status.set('error'));
   }
 }

@@ -96,7 +96,7 @@ export class AuthSession {
     return this.authenticate(() => this.accounts.loginWithGoogle(credential));
   }
 
-  setupGooglePassword(proof: PasswordSetupProof) {
+  setupPassword(proof: PasswordSetupProof) {
     return this.authenticate(() => this.accounts.completePasswordSetup(proof));
   }
 

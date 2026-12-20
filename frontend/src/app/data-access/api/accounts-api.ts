@@ -14,10 +14,14 @@ export interface RegistrationRequest extends LoginRequest {
 }
 export interface SessionLogin extends AccountSession { readonly access?: string }
 export interface RefreshedAccess { readonly access: string }
-export interface PasswordSetupChallenge { readonly challengeId: string; readonly nonce: string }
+export interface PasswordSetupChallenge {
+  readonly challengeId: string;
+  readonly expiresIn: number;
+  readonly resendAfter: number;
+}
 export interface PasswordSetupProof {
   readonly challengeId: string;
-  readonly credential: string;
+  readonly code: string;
   readonly password: string;
   readonly confirmation: string;
 }

@@ -99,9 +99,9 @@ class RegisterView(AnonymousMutation):
         return Response({"message": "Registration request processed."}, status=status.HTTP_202_ACCEPTED)
 
 
-def can_setup_google_password(user):
+def can_setup_password(user):
     return (
-        settings.GOOGLE_AUTH_ENABLED and settings.GOOGLE_PASSWORD_SETUP_ENABLED and bool(settings.GOOGLE_CLIENT_ID)
+        settings.GOOGLE_AUTH_ENABLED and settings.PASSWORD_SETUP_ENABLED and bool(settings.GOOGLE_CLIENT_ID)
         and user.is_active and not user.is_staff and not user.is_superuser and not user.has_usable_password()
         and getattr(getattr(user, "member", None), "status", None) == Member.Status.ACTIVE
         and user.external_identities.filter(provider="google").exists()
@@ -126,7 +126,7 @@ def session_data(request):
             ["members.read", "members.write", "sports.manage", "schedule.manage", "facilities.manage", "coaches.manage",
              "bookings.read", "bookings.manage", "membership.manage", "plans.configure", "finance.read", "finance.record", "events.manage"]
             if admin else []
-        ) + access_capabilities + (["account.setup_password"] if can_setup_google_password(user) else []),
+        ) + access_capabilities + (["account.setup_password"] if can_setup_password(user) else []),
         "expiresAt": (
             datetime_from_epoch(request.auth["exp"]) if isinstance(request.auth, AccessToken)
             else request.session.get_expiry_date()
@@ -150,9 +150,13 @@ class LoginView(AnonymousMutation):
 
 
 @sensitive_variables()
-def start_session(request, user, **kwargs):
+def start_session(request, user, *, verified_google=None, **kwargs):
     refresh = jwt_tokens.issue(request, user)
     login(request, user, **kwargs)
+    if verified_google is None:
+        request.session.pop("password_setup_google", None)
+    else:
+        request.session["password_setup_google"] = verified_google
     request.session.set_expiry(8 * 3600 if is_club_admin(user) else 12 * 3600)
     response = Response(session_data(request) | {"access": str(refresh.access_token)})
     jwt_tokens.set_refresh_cookie(response, str(refresh))

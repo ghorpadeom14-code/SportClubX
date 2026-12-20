@@ -2,32 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { GoogleIdentityService } from './google-sign-in';
 
 describe('Google Identity Services button', () => {
-  it('requests authentication time only for the password-setup challenge', async () => {
-    const config = document.createElement('meta');
-    config.name = 'sportclubx-google-client-id';
-    config.content = 'browser-sdk-test.apps.googleusercontent.com';
-    document.head.append(config);
-    const initialize = vi.fn();
-    const renderButton = vi.fn();
-    vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
-    try {
-      const service = TestBed.inject(GoogleIdentityService);
-      const callbacks = [vi.fn(), vi.fn(), vi.fn()] as const;
-      const close = service.mount(document.createElement('div'), 'signin_with', ...callbacks, 'setup-nonce');
-      await vi.waitFor(() => expect(initialize).toHaveBeenCalledTimes(1));
-      expect(initialize.mock.calls[0][0]).toMatchObject({ nonce: 'setup-nonce', essential_claims: 'auth_time' });
-      close();
-      const closeLogin = service.mount(document.createElement('div'), 'signin_with', ...callbacks);
-      await vi.waitFor(() => expect(initialize).toHaveBeenCalledTimes(2));
-      expect(initialize.mock.calls[1][0]).not.toHaveProperty('nonce');
-      expect(initialize.mock.calls[1][0]).not.toHaveProperty('essential_claims');
-      closeLogin();
-    } finally {
-      config.remove();
-      vi.unstubAllGlobals();
-    }
-  });
-
   it('keeps the Google popup configuration for ordinary sign-in and sign-up', async () => {
     const config = document.createElement('meta');
     config.name = 'sportclubx-google-client-id';

@@ -17,9 +17,11 @@ Review object-level authorization on query lists, detail, related IDs, nested ac
 
 ## Initial password setup for Google accounts
 
-Enable the Google Web client's ID token **Authentication time** claim and set `SPORTCLUBX_GOOGLE_PASSWORD_SETUP_ENABLED=1` on the Django service after verifying the flow on isolated staging. The frontend uses the existing public Google client ID. Google Identity Services may reuse a Google session. If verification reports stale authentication, sign in to Google again and restart setup. [Google ID token claims](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload)
+An eligible Google-only member can use **Account Settings → Set up password**. Django sends the code to the registered email that matches the verified address from Google Sign-In for that browser session. Users with an older session may need to sign in again. Google OAuth can stay in Testing mode.
 
-An eligible Google-only member can use **Account Settings → Set up password** on their own account. Django requires the browser session and CSRF, the linked Google subject, signed recent authentication time, and a single-use nonce. A successful setup rotates the app session. The Primary Admin can refresh the directory and promote the Club Admin through the existing password-verified workflow.
+The eight-digit code expires after ten minutes. Django stores its keyed digest, allows five guesses and five sends per hourly window, and enforces a 60-second resend cooldown. Resending invalidates the previous code. Enrollment requires the same Django browser session and CSRF. On success Django invalidates the code, rotates the session, and records an audit event. The Primary Admin can refresh the directory and promote the Club Admin through the existing password-verified workflow.
+
+Before enabling the feature on an approved environment, configure Django's authenticated SMTP relay with `SPORTCLUBX_SMTP_HOST`, `SPORTCLUBX_SMTP_PORT`, `SPORTCLUBX_SMTP_USER`, `SPORTCLUBX_SMTP_PASSWORD`, and `SPORTCLUBX_EMAIL_FROM`. Django requires STARTTLS for this flow. Set `SPORTCLUBX_PASSWORD_SETUP_ENABLED=1` after configuring delivery and testing it on isolated staging. Render Free blocks ports 25, 465, and 587. Confirm that the relay supports STARTTLS on a reachable alternative such as 2525. Keep the feature disabled until a supported relay is available. [Django email settings](https://docs.djangoproject.com/en/5.2/topics/email/#smtp-backend) · [Render Free outbound limitations](https://render.com/docs/free#other-limitations)
 
 ## Primary Admin and Admin Manager password recovery
 
