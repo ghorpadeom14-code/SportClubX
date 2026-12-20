@@ -6,6 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from django.core.exceptions import ImproperlyConfigured
+from django.test import RequestFactory, override_settings
 
 
 class StagingConfigurationTests(TestCase):
@@ -26,6 +27,31 @@ class StagingConfigurationTests(TestCase):
             patch("MySQLdb.get_client_info", return_value="3.4.12"),
         ):
             return runpy.run_module("config.settings.staging")
+
+    def production_settings(self, environment):
+        with (
+            patch.dict(os.environ, environment, clear=True),
+            patch("MySQLdb.get_client_info", return_value="3.4.12"),
+            patch("config.settings.base.JWT_SIGNING_KEY", environment["SPORTCLUBX_JWT_SIGNING_KEY"]),
+        ):
+            return runpy.run_module("config.settings.production")
+
+    def test_production_recognizes_render_https_termination(self):
+        settings = self.production_settings({
+            "SPORTCLUBX_SECRET_KEY": "fixture-only-production-session-key-with-50-characters-123",
+            "SPORTCLUBX_JWT_SIGNING_KEY": "fixture-only-production-token-key-with-50-characters-456",
+            "SPORTCLUBX_ALLOWED_HOSTS": "api.example.invalid",
+            "SPORTCLUBX_CSRF_TRUSTED_ORIGINS": "https://app.example.invalid",
+            "DB_HOST": "fixture.db.enzonic.com",
+            "DB_PORT": "3306",
+            "DB_NAME": "main",
+            "DB_USER": "fixture-user",
+            "DB_PASSWORD": "fixture-password",
+        })
+        self.assertEqual(settings["SECURE_PROXY_SSL_HEADER"], ("HTTP_X_FORWARDED_PROTO", "https"))
+        with override_settings(SECURE_PROXY_SSL_HEADER=settings["SECURE_PROXY_SSL_HEADER"]):
+            self.assertTrue(RequestFactory().get("/", HTTP_X_FORWARDED_PROTO="https").is_secure())
+        self.assertTrue(settings["SESSION_COOKIE_SECURE"] and settings["CSRF_COOKIE_SECURE"])
 
     def test_uses_only_staging_database_and_signing_configuration(self):
         environment = self.environ | {
@@ -50,6 +76,7 @@ class StagingConfigurationTests(TestCase):
         self.assertEqual(settings["SIMPLE_JWT"]["SIGNING_KEY"], environment["STAGING_JWT_SIGNING_KEY"])
         self.assertEqual(settings["GOOGLE_CLIENT_ID"], environment["STAGING_GOOGLE_CLIENT_ID"])
         self.assertFalse(settings["DEBUG"])
+        self.assertEqual(settings["SECURE_PROXY_SSL_HEADER"], ("HTTP_X_FORWARDED_PROTO", "https"))
         self.assertTrue(settings["SESSION_COOKIE_SECURE"] and settings["CSRF_COOKIE_SECURE"])
         self.assertTrue(settings["SESSION_COOKIE_HTTPONLY"] and settings["SECURE_SSL_REDIRECT"])
 

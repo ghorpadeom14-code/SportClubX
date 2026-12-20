@@ -26,6 +26,7 @@ if not ALLOWED_HOSTS or any(host.startswith(".") or "*" in host for host in ALLO
     raise ImproperlyConfigured("Set SPORTCLUBX_ALLOWED_HOSTS to explicit deployment hosts.")
 
 SECURE_SSL_REDIRECT = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_HSTS_SECONDS = 31_536_000
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

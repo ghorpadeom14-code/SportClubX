@@ -52,6 +52,7 @@ GOOGLE_AUTH_ENABLED = True
 ALLOWED_HOSTS = ["sportclubx-staging-api.onrender.com"]
 CSRF_TRUSTED_ORIGINS = ["https://sportclubx-access-staging.vercel.app"]
 SECURE_SSL_REDIRECT = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_HSTS_SECONDS = 31_536_000
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

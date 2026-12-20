@@ -274,6 +274,8 @@ class NativeAdminPrimaryProtectionTests(AccessRequests, TestCase):
         password_change = reverse("admin:auth_user_password_change", args=[self.target.pk])
         self.assertEqual(self.client.post(user_change, {
             "email": "changed@example.invalid", "is_active": "on",
+            "is_staff": "on", "is_superuser": "on", "groups": str(self.group.pk),
+            "user_permissions": str(Permission.objects.get(codename="change_user").pk),
         }).status_code, 302)
         new_password = "Different-fixture-password-92!"
         self.assertEqual(self.client.post(password_change, {
@@ -282,6 +284,9 @@ class NativeAdminPrimaryProtectionTests(AccessRequests, TestCase):
         self.target.refresh_from_db()
         self.assertEqual(self.target.email, "changed@example.invalid")
         self.assertTrue(self.target.check_password(new_password))
+        self.assertFalse(self.target.is_staff or self.target.is_superuser)
+        self.assertFalse(self.target.groups.exists())
+        self.assertFalse(self.target.user_permissions.exists())
 
     def test_native_superuser_is_also_blocked_from_resetting_primary_password(self):
         technical_admin = User.objects.create_superuser(email="technical@example.invalid", password=PASSWORD)
