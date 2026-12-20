@@ -12,11 +12,10 @@ import { ToastService } from '../../shared/ui/toast';
 import { profileFields } from '../member/member-profile-page';
 import { projectCatalogue } from '../public/live-catalogue-data';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
-import { AdminAccess } from './admin-access';
 
 @Component({
   selector: 'scx-live-members',
-  imports: [DataTable, Dialog, FormField, LiveCataloguePanel, DatePipe, TitleCasePipe, AdminAccess],
+  imports: [DataTable, Dialog, FormField, LiveCataloguePanel, DatePipe, TitleCasePipe],
   templateUrl: './live-members.html',
   styleUrl: './admin-demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

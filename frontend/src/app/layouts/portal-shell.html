@@ -64,7 +64,11 @@
         @if (sectionId() !== 'overview') { <span class="section-name">{{ selected().label }}</span> }
       </div>
 
-      @if (sectionId() === 'overview' && authenticatedAdmin()) {
+      @if (deniedAdminManagement()) {
+        <p role="alert">You do not have permission to manage administrator access.</p>
+      } @else if (sectionId() === 'admin-management' && adminManagement()) {
+        <scx-admin-access />
+      } @else if (sectionId() === 'overview' && authenticatedAdmin()) {
         <scx-live-admin-dashboard />
       } @else if (sectionId() === 'overview' && liveMember()) {
         <scx-live-member-overview [(tab)]="focusTab" (navigate)="choose($event, true)" />

@@ -11,7 +11,9 @@ export interface AdminAccessRow {
   readonly name: string;
   readonly email: string;
   readonly level: AdminLevel;
+  readonly isActive: boolean;
   readonly canChange: boolean;
+  readonly canPromote: boolean;
 }
 
 export interface AdminAccessChallenge {

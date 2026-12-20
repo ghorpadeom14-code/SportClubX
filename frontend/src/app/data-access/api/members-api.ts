@@ -6,7 +6,9 @@ import { ApiClient } from './api-client';
 import { AccountsApi } from './accounts-api';
 import { switchMap } from 'rxjs';
 
-export type MembersQuery = SearchQuery<NameSort | '-createdAt'> & { readonly status?: MemberStatus; readonly membership?: string };
+export type MembersQuery = SearchQuery<NameSort | '-createdAt'> & {
+  readonly status?: MemberStatus; readonly membership?: string; readonly adminAccessEligible?: boolean;
+};
 export interface ManagedMember extends MemberProfile {
   readonly registeredAt: string;
   readonly latestMembership: {

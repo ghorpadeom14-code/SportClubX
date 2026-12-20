@@ -104,6 +104,48 @@ class AdminAccessTests(AccessRequests, TestCase):
         self.assertFalse(self.authority.managers.filter(pk=self.target.pk).exists())
         self.assertTrue(self.target.groups.filter(pk=self.group.pk).exists())
 
+    def test_primary_can_promote_an_ordinary_admin_and_revoke_all_manager_access(self):
+        owner = self.browser(self.owner)
+        manager = self.browser(self.manager)
+        self.assertEqual(self.change(owner, self.target, "admin").status_code, 200)
+        row = next(row for row in owner.get(ACCESS_URL).json() if row["id"] == str(self.target.pk))
+        self.assertTrue(row["isActive"] and row["canChange"] and row["canPromote"])
+        self.assertEqual(self.change(owner, self.target, "manager").status_code, 200)
+        self.assertTrue(self.authority.managers.filter(pk=self.target.pk).exists())
+        self.assertEqual(self.change(owner, self.manager, "none").status_code, 200)
+        self.assertFalse(self.authority.managers.filter(pk=self.manager.pk).exists())
+        self.assertFalse(self.manager.groups.filter(pk=self.group.pk).exists())
+        self.assertEqual(manager.get(ACCESS_URL).status_code, 403)
+        self.assertEqual(manager.get("/api/v1/admin/dashboard/").status_code, 403)
+        self.assertTrue(Member.objects.filter(user=self.manager).exists())
+        self.assertIn("manager to none", LogEntry.objects.get(object_id=str(self.manager.pk), user=self.owner).change_message)
+
+    def test_manager_cannot_change_another_manager_or_the_primary(self):
+        manager = self.browser(self.manager)
+        other = self.account("other-manager", admin=True, verified=True)
+        self.authority.managers.add(other)
+        for target in (self.owner, other):
+            for level in ("admin", "manager", "none"):
+                self.assertEqual(self.challenge(manager, target, level).status_code, 403)
+        self.assertEqual(self.challenge(manager, self.manager, "none").status_code, 403)
+        self.assertEqual(self.challenge(self.browser(self.owner), self.owner, "admin").status_code, 403)
+
+    def test_eligible_member_search_matches_grant_rules_and_requires_authority(self):
+        path = "/api/v1/admin/members/?adminAccessEligible=true"
+        pending = self.account("target-pending", verified=True)
+        Member.objects.filter(user=pending).update(status=Member.Status.PENDING)
+        self.account("target-unverified")
+        technical = self.account("target-staff", verified=True)
+        User.objects.filter(pk=technical.pk).update(is_staff=True)
+        ordinary = self.account("target-admin", admin=True, verified=True)
+        self.assertEqual(self.browser(ordinary).get(path).status_code, 403)
+        self.assertEqual(self.browser(ordinary).get("/api/v1/admin/members/").status_code, 200)
+        owner = self.browser(self.owner)
+        results = owner.get(path + "&q=target")
+        self.assertEqual(results.status_code, 200)
+        self.assertEqual([item["userId"] for item in results.json()["items"]], [str(self.target.pk)])
+        self.assertEqual(self.challenge(owner, pending, "admin").status_code, 409)
+
     def test_protected_primary_self_and_unverified_targets(self):
         owner = self.browser(self.owner)
         manager = self.browser(self.manager)

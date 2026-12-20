@@ -1,36 +1,67 @@
 @if (allowed()) {
-  <button type="button" class="button button--outline" (click)="opened.set(true); accessList.open()">Admin access</button>
+  <section class="admin-section" aria-labelledby="admin-management-heading">
+    <header class="admin-toolbar">
+      <div>
+        <h2 id="admin-management-heading">Admin Management</h2>
+        <p class="muted">Review administrator accounts and manage access to club operations.</p>
+      </div>
+      <button type="button" class="button button--outline button--small" [disabled]="admins.isLoading()"
+        (click)="admins.reload()">Refresh directory</button>
+    </header>
+    @if (admins.isLoading()) {
+      <p role="status">Loading administrators…</p>
+    } @else if (admins.error(); as error) {
+      <p role="alert">{{ errorMessage(error) }}</p>
+    } @else if (admins.hasValue()) {
+      <div class="access-metrics" role="group" aria-label="Administrator counts">
+        @for (metric of metrics(); track metric.label) { <scx-stat [metric]="metric" /> }
+      </div>
+      <scx-data-table label="Administrators" [records]="directory()" [columns]="columns" [rowId]="rowId"
+        [filters]="roleFilters" filterLabel="Filter administrator roles" actionLabel="Manage access"
+        [canAct]="canManage" (rowAction)="manage($event)" />
+    }
+    <section class="panel access-grant" aria-labelledby="admin-grant-heading">
+      <h3 id="admin-grant-heading">Grant admin access</h3>
+      <p class="muted">Eligible members have an active member record, an enabled account, and a verified Google identity.</p>
+      <form class="admin-toolbar" (submit)="$event.preventDefault(); searchMembers(memberQuery.value)">
+        <label>Find an eligible member
+          <input #memberQuery class="control" type="search" maxlength="100" placeholder="Name, email or member ID">
+        </label>
+        <button type="submit" class="button button--outline">Search members</button>
+      </form>
+      @if (candidateSearch()) {
+        <scx-live-catalogue-panel [catalogue]="candidateList" itemsLabel="eligible members"
+          emptyDescription="Try another name, email or member ID. Current administrators are listed in the directory.">
+          <ul class="access-candidates">
+            @for (member of candidates.rows(); track member.id) {
+              <li class="admin-toolbar">
+                <div><strong>{{ member.displayName }}</strong><p class="muted">{{ member.email }}</p></div>
+                <span class="status-badge status-badge--success">Eligible</span>
+                <button type="button" class="button button--primary button--small" [disabled]="candidates.busy()"
+                  [attr.aria-label]="'Grant access to ' + member.displayName" (click)="grant(member)">Grant access</button>
+              </li>
+            }
+          </ul>
+        </scx-live-catalogue-panel>
+      }
+    </section>
+  </section>
+} @else {
+  <p role="alert">You do not have permission to manage administrator access.</p>
 }
 
-<scx-dialog #accessList title="Admin access" (closed)="opened.set(false)">
-  @if (admins.isLoading()) {
-    <p role="status">Loading Club Admins…</p>
-  } @else if (admins.error()) {
-    <p role="alert">Admin access could not be loaded. Check your permissions or sign in again.</p>
-    <button type="button" class="button button--outline" (click)="admins.reload()">Retry</button>
-  } @else if (admins.hasValue()) {
-    @for (row of admins.value(); track row.id) {
-      <div class="admin-details">
-        <p><strong>{{ row.name || row.email }}</strong> · {{ levels[row.level] }}</p>
-        @if (row.name) { <p>{{ row.email }}</p> }
-        @if (row.canChange) {
-          <div class="admin-actions">
-            @if (canDelegate()) {
-              <button type="button" class="button button--outline button--small" (click)="edit(row, false)">Change delegation</button>
-            }
-            <button type="button" class="button button--outline button--small" (click)="edit(row, true)">Revoke Admin access</button>
-          </div>
-        }
-      </div>
-    } @empty {
-      <p>No Club Admins found.</p>
-    }
-  }
-</scx-dialog>
-
-<scx-dialog #editAccess title="Confirm Admin access change" [allowClose]="canClose" (closed)="resetProof()">
+<scx-dialog #editAccess title="Manage administrator access" [allowClose]="canClose" (closed)="resetProof()">
   @if (selected(); as target) {
-    <p>{{ target.remove ? 'Revoke Admin access for' : 'Set Admin access for' }} <strong>{{ target.label }}</strong>.</p>
+    <p><strong>{{ target.label }}</strong></p>
+    @if (target.current !== 'none') { <p class="muted">Current role: {{ levels[target.current] }}</p> }
+    @switch (desired()) {
+      @case ('none') { <p>Revoke all administrator access. The member account and club records will remain.</p> }
+      @case ('admin') {
+        <p>{{ target.current === 'manager' ? 'Demote to Club Admin. This account will lose the ability to manage other administrators.' :
+          'Grant Club Admin access for regular club operations.' }}</p>
+      }
+      @case ('manager') { <p>Grant Admin Manager access, including permission to grant or revoke ordinary Club Admin access.</p> }
+    }
     @if (error()) { <p class="admin-error" role="alert">{{ error() }}</p> }
     @if (step()) {
       <p>Enter your current password to apply this change.</p>
@@ -41,13 +72,26 @@
         <button type="submit" class="button button--primary" [disabled]="busy()">Verify and apply</button>
       </form>
       <button type="button" class="button button--outline button--small" [disabled]="busy()" (click)="resetProof()">Start again</button>
-    } @else {
-      <div class="admin-form">
-        @if (canDelegate() && !target.remove) {
-          <label><input #manage type="checkbox" [checked]="delegate()" [disabled]="busy()" (change)="delegate.set(manage.checked)">
-            Allow this Admin to manage other Admins</label>
+    } @else if (desired(); as level) {
+      @if (target.current === 'none' && canDelegate()) {
+        <label><input #delegate type="checkbox" [checked]="level === 'manager'" [disabled]="busy()"
+          (change)="chooseLevel(delegate.checked ? 'manager' : 'admin')"> Also grant Admin Manager permissions</label>
+      }
+      <div class="admin-actions">
+        @if (target.current !== 'none') {
+          <button type="button" class="button button--outline" [disabled]="busy()" (click)="chooseLevel(null)">Back</button>
         }
         <button type="button" class="button button--primary" [disabled]="busy()" (click)="requestVerification()">Continue to verification</button>
+      </div>
+    } @else {
+      <div class="admin-actions">
+        @if (target.current === 'admin' && target.canPromote && canDelegate()) {
+          <button type="button" class="button button--outline" (click)="chooseLevel('manager')">Change role to Admin Manager</button>
+        }
+        @if (target.current === 'manager' && canDelegate()) {
+          <button type="button" class="button button--outline" (click)="chooseLevel('admin')">Demote to Club Admin</button>
+        }
+        <button type="button" class="button button--outline" (click)="chooseLevel('none')">Revoke admin access</button>
       </div>
     }
     @if (busy()) { <p role="status">Working…</p> }

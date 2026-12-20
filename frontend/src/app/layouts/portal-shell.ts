@@ -12,6 +12,7 @@ import { LiveCoaches } from '../features/admin/live-coaches';
 import { LiveAdminDashboard } from '../features/admin/live-admin-dashboard';
 import { LiveCatalogueAdmin } from '../features/admin/live-catalogue-admin';
 import { LiveMembers } from '../features/admin/live-members';
+import { AdminAccess } from '../features/admin/admin-access';
 import { DemoActivities } from '../features/member/demo-activities';
 import { DemoAccount, DemoInbox } from '../features/member/demo-account';
 import { DemoFinance } from '../features/member/demo-finance';
@@ -44,7 +45,7 @@ import { PortalKind, portalPreviews, type PortalPreview } from './portal-preview
     DashboardFeed, PortalDashboard, FacilitiesTablePreview, AnalyticsPreview, StaffAccessPreview,
     DemoActivities, DemoAccount, DemoInbox, DemoFinance, MemberProfilePage, LiveCoaches, LiveAdminDashboard, LiveCatalogueAdmin, LiveMembers,
     LiveMemberOverview, LiveMemberBookings, LiveMemberEvents, LiveMemberFinance, LiveMemberInbox,
-    LiveAdminOperations,
+    LiveAdminOperations, AdminAccess,
   ],
   providers: [MemberProfileStore],
   templateUrl: './portal-shell.html',
@@ -68,6 +69,10 @@ export class PortalShell {
   protected readonly liveAdmin = computed(() => this.portalKind() === 'admin' && !this.preview);
   protected readonly authenticatedAdmin = computed(() => this.portalKind() === 'admin' && !this.frontendOnly &&
     !this.demo.active() && this.auth.user()?.portals.includes('admin'));
+  protected readonly adminManagement = computed(() => this.authenticatedAdmin() &&
+    this.auth.user()?.capabilities.includes('admin.manage_access') === true);
+  protected readonly deniedAdminManagement = computed(() => this.authenticatedAdmin() &&
+    this.query()?.get('section') === 'admin-management' && !this.adminManagement());
   protected readonly showExamples = computed(() => this.preview || this.demoActive());
   private readonly injector = inject(Injector);
   protected readonly collapsed = signal(false);
@@ -79,7 +84,10 @@ export class PortalShell {
     const demo = this.demoStore();
     if (demo) return createDemoDashboard(demo);
     const view = portalPreviews[this.portalKind()];
-    if (this.authenticatedAdmin()) return { ...view, items: [...view.items, ...adminOperationLinks] };
+    if (this.authenticatedAdmin()) return { ...view, items: [...view.items, ...adminOperationLinks,
+      ...(this.adminManagement() ? [{ id: 'admin-management', label: 'Admin Management', icon: 'shield' as const,
+        description: 'Manage access to club administration.' }] : []),
+    ] };
     return this.liveMember() ? {
       ...view, items: [...view.items, { id: 'notifications', label: 'Notifications', icon: 'bell' as const,
         description: 'Read updates about your club activity.' }],

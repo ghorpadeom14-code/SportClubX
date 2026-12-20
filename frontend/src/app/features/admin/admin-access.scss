@@ -1,0 +1,13 @@
+.access-metrics {
+  display: grid;
+  gap: .75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+}
+.access-grant { display: grid; gap: .8rem; padding: clamp(1rem, 2vw, 1.35rem); }
+.access-grant form { justify-content: start; align-items: end; }
+.access-grant label { min-inline-size: 0; flex: 1 1 14rem; }
+.access-grant .control { inline-size: 100%; }
+.access-candidates { display: grid; gap: .55rem; padding: 0; list-style: none; }
+.access-candidates li { padding-block: .6rem; border-block-start: 1px solid var(--border); }
+.access-candidates p { margin: 0; }
+.admin-actions { margin-block-start: .75rem; }
