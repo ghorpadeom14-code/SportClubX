@@ -1,7 +1,6 @@
 from datetime import timedelta
 from secrets import randbelow, token_urlsafe
 
-from django.conf import settings
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.contenttypes.models import ContentType
@@ -21,7 +20,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from .api_common import BrowserSessionAuthentication, Conflict
-from .auth_api import AnonymousMutation, AuthAddressThrottle, can_setup_password, start_session
+from .auth_api import AnonymousMutation, AuthAddressThrottle, can_setup_password, password_setup_delivery_available, start_session
 from .models import ExternalIdentity, User
 from .session_challenges import session_binding
 
@@ -112,10 +111,7 @@ class PasswordSetupView(AnonymousMutation):
     @sensitive_variables()
     def post(self, request):
         verified_recipient(request, request.user)
-        if not 1 <= settings.EMAIL_PORT <= 65535 or not all((
-            settings.EMAIL_HOST, settings.EMAIL_HOST_USER, settings.EMAIL_HOST_PASSWORD,
-            settings.DEFAULT_FROM_EMAIL, settings.EMAIL_USE_TLS,
-        )):
+        if not password_setup_delivery_available():
             raise DeliveryUnavailable()
         key = state_key(request.user.pk)
         with transaction.atomic():

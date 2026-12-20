@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 
 from .admin_authority import AdminLevel
 from .api_common import ADMIN_GROUP, BrowserSessionAuthentication, Conflict, is_club_admin
+from .auth_api import can_setup_password, password_setup_delivery_available
 from .models import AdminAuthority, Member, User
 from .session_challenges import consume_session_challenge, session_binding
 
@@ -113,7 +114,8 @@ class AdminAccessList(AdminAccessView):
                 if not target.is_eligible:
                     blocker = "member_ineligible"
                 elif not target.has_usable_password():
-                    blocker = "password_required"
+                    blocker = ("password_required" if can_setup_password(target) and password_setup_delivery_available()
+                               else "password_setup_unavailable")
             rows.append({
                 "id": str(target.pk), "name": target.get_full_name(), "email": target.email,
                 "level": level, "isActive": target.is_active,

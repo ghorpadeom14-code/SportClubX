@@ -97,6 +97,18 @@ class EmailPasswordSetupTests(EnrollmentRequests, TestCase):
         self.assertEqual(self.change(owner, self.google_user, "manager").status_code, 200)
         self.assertTrue(self.authority.managers.filter(pk=self.google_user.pk).exists())
 
+    def test_directory_reports_unavailable_enrollment_without_changing_promotion_guard(self):
+        owner = self.browser(self.owner)
+        self.assertEqual(self.change(owner, self.google_user, "admin").status_code, 200)
+        for config in ({"PASSWORD_SETUP_ENABLED": False}, {"EMAIL_HOST": ""}):
+            with self.subTest(config=config), override_settings(**config):
+                row = next(row for row in owner.get(ACCESS_URL).json() if row["id"] == str(self.google_user.pk))
+                self.assertEqual(row["promotionBlocker"], "password_setup_unavailable")
+                self.assertFalse(row["canPromote"])
+                self.assertTrue(row["canChange"])
+                self.assertEqual(self.challenge(owner, self.google_user, "manager").json()["code"],
+                                 "manager_password_required")
+
     def test_session_csrf_recipient_and_jwt_are_enforced(self):
         challenge, code = self.begin()
         jwt_only = Client(enforce_csrf_checks=True)

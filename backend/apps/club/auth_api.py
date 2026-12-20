@@ -99,6 +99,13 @@ class RegisterView(AnonymousMutation):
         return Response({"message": "Registration request processed."}, status=status.HTTP_202_ACCEPTED)
 
 
+def password_setup_delivery_available():
+    return 1 <= settings.EMAIL_PORT <= 65535 and all((
+        settings.EMAIL_HOST, settings.EMAIL_HOST_USER, settings.EMAIL_HOST_PASSWORD,
+        settings.DEFAULT_FROM_EMAIL, settings.EMAIL_USE_TLS,
+    ))
+
+
 def can_setup_password(user):
     return (
         settings.GOOGLE_AUTH_ENABLED and settings.PASSWORD_SETUP_ENABLED and bool(settings.GOOGLE_CLIENT_ID)

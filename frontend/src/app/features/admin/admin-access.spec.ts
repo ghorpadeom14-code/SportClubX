@@ -179,4 +179,15 @@ describe('Admin Management', () => {
     expect(ui.button('Change role to Admin Manager')).toBeDefined();
     ui.http.verify();
   });
+
+  it('explains unavailable enrollment without pointing to Account Settings', async () => {
+    const ui = await mount(['admin.manage_access', 'admin.delegate_access'],
+      [{ ...ordinary, promotionBlocker: 'password_setup_unavailable' }]);
+    ui.click('Manage access Operator');
+    expect(ui.dialog.textContent).toContain('Password enrollment is currently unavailable.');
+    expect(ui.dialog.textContent).not.toContain('Account Settings');
+    expect(ui.button('Change role to Admin Manager')).toBeUndefined();
+    expect(ui.button('Revoke admin access')).toBeDefined();
+    ui.http.verify();
+  });
 });
