@@ -28,7 +28,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     }
   }
   // Admin Access uses the Django session cookie. Rotating a JWT cannot restore it.
-  if (path === 'admin/access' || path.startsWith('admin/access/')) {
+  if (path === 'admin/access' || path.startsWith('admin/access/') || path === 'account/password/setup/') {
     return next(request.clone({ redirect: 'error' }));
   }
   if (!['member/', 'admin/', 'account/'].some(prefix => path.startsWith(prefix))) return next(request);

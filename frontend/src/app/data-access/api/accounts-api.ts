@@ -14,6 +14,13 @@ export interface RegistrationRequest extends LoginRequest {
 }
 export interface SessionLogin extends AccountSession { readonly access?: string }
 export interface RefreshedAccess { readonly access: string }
+export interface PasswordSetupChallenge { readonly challengeId: string; readonly nonce: string }
+export interface PasswordSetupProof {
+  readonly challengeId: string;
+  readonly credential: string;
+  readonly password: string;
+  readonly confirmation: string;
+}
 
 export type StaffQuery = CursorQuery & {
   readonly status?: StaffStatus;
@@ -42,6 +49,15 @@ export class AccountsApi {
     return this.bootstrapCsrf().pipe(
       switchMap(() => this.api.post<RefreshedAccess, null>(['auth', 'refresh'], null)),
     );
+  }
+
+  beginPasswordSetup() {
+    return this.bootstrapCsrf().pipe(switchMap(() =>
+      this.api.post<PasswordSetupChallenge, null>(['account', 'password', 'setup'], null)));
+  }
+
+  completePasswordSetup(proof: PasswordSetupProof) {
+    return this.api.put<SessionLogin, PasswordSetupProof>(['account', 'password', 'setup'], proof);
   }
 
   register(request: RegistrationRequest) {

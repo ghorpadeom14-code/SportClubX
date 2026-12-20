@@ -13,6 +13,7 @@ import { Notice } from '../../shared/ui/notice';
 import { ProfileAvatar } from '../../shared/ui/profile-avatar';
 import { ToastService } from '../../shared/ui/toast';
 import { MemberProfileStore } from './member-profile-store';
+import { GooglePasswordSetup } from './google-password-setup';
 
 export const profileFields = [
   { key: 'firstName', label: 'First name', type: 'text', autocomplete: 'given-name', max: 150 },
@@ -30,7 +31,7 @@ type FieldKey = Field['key'];
 
 @Component({
   selector: 'scx-member-profile-page',
-  imports: [DatePipe, TitleCasePipe, Dialog, FormField, Notice, ProfileAvatar, ReactiveFormsModule],
+  imports: [DatePipe, TitleCasePipe, Dialog, FormField, Notice, ProfileAvatar, ReactiveFormsModule, GooglePasswordSetup],
   templateUrl: './member-profile-page.html',
   styleUrl: './member-profile-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +40,7 @@ export class MemberProfilePage {
   readonly settings = input(false);
   protected readonly store = inject(MemberProfileStore);
   private readonly auth = inject(AuthSession);
+  protected readonly canSetupPassword = () => this.auth.user()?.capabilities.includes('account.setup_password') === true;
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly destroy = inject(DestroyRef);

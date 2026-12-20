@@ -14,6 +14,7 @@ export interface AdminAccessRow {
   readonly isActive: boolean;
   readonly canChange: boolean;
   readonly canPromote: boolean;
+  readonly promotionBlocker?: 'password_required' | 'member_ineligible' | null;
 }
 
 export interface AdminAccessChallenge {

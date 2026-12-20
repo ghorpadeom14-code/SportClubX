@@ -16,7 +16,10 @@ import { ToastService } from '../../shared/ui/toast';
 import { projectCatalogue } from '../public/live-catalogue-data';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
 
-interface Target { id: string; label: string; current: AdminLevel | 'none'; canPromote: boolean }
+interface Target {
+  id: string; label: string; current: AdminLevel | 'none'; canPromote: boolean;
+  promotionBlocker?: AdminAccessRow['promotionBlocker'];
+}
 const levels = { primary: 'Primary Admin', manager: 'Admin Manager', admin: 'Club Admin' } as const;
 
 @Component({
@@ -92,7 +95,7 @@ export class AdminAccess {
   protected manage(row: AdminAccessRow): void {
     if (!this.canManage(row)) return;
     this.begin({ id: row.id, label: row.name ? `${row.name} (${row.email})` : row.email,
-      current: row.level, canPromote: row.canPromote }, null);
+      current: row.level, canPromote: row.canPromote, promotionBlocker: row.promotionBlocker }, null);
   }
 
   private begin(target: Target, level: MutableAdminLevel | null): void {

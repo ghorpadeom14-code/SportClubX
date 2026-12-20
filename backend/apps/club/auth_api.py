@@ -1,5 +1,6 @@
 import re
 
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
@@ -98,6 +99,15 @@ class RegisterView(AnonymousMutation):
         return Response({"message": "Registration request processed."}, status=status.HTTP_202_ACCEPTED)
 
 
+def can_setup_google_password(user):
+    return (
+        settings.GOOGLE_AUTH_ENABLED and settings.GOOGLE_PASSWORD_SETUP_ENABLED and bool(settings.GOOGLE_CLIENT_ID)
+        and user.is_active and not user.is_staff and not user.is_superuser and not user.has_usable_password()
+        and getattr(getattr(user, "member", None), "status", None) == Member.Status.ACTIVE
+        and user.external_identities.filter(provider="google").exists()
+    )
+
+
 def session_data(request):
     user = request.user
     member = getattr(user, "member", None)
@@ -116,7 +126,7 @@ def session_data(request):
             ["members.read", "members.write", "sports.manage", "schedule.manage", "facilities.manage", "coaches.manage",
              "bookings.read", "bookings.manage", "membership.manage", "plans.configure", "finance.read", "finance.record", "events.manage"]
             if admin else []
-        ) + access_capabilities,
+        ) + access_capabilities + (["account.setup_password"] if can_setup_google_password(user) else []),
         "expiresAt": (
             datetime_from_epoch(request.auth["exp"]) if isinstance(request.auth, AccessToken)
             else request.session.get_expiry_date()

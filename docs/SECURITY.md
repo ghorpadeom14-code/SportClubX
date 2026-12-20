@@ -15,6 +15,12 @@ This is the Phase 02 control design. See [Authentication](AUTHENTICATION.md) and
 
 Review object-level authorization on query lists, detail, related IDs, nested actions, filters, bulk commands and export paths. Selected retention windows, staff step-up and recovery procedures, consent policy, privacy ownership and jurisdiction must be approved before accepting real data. Respond to incidents through a documented session-revocation, credential-rotation, access-review and evidence-preservation process. [OWASP Authentication guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · [Django CSRF protection](https://docs.djangoproject.com/en/5.2/ref/csrf/) · [Angular browser protections](https://angular.dev/best-practices/security)
 
+## Initial password setup for Google accounts
+
+Enable the Google Web client's ID token **Authentication time** claim and set `SPORTCLUBX_GOOGLE_PASSWORD_SETUP_ENABLED=1` on the Django service after verifying the flow on isolated staging. The frontend uses the existing public Google client ID. Google Identity Services may reuse a Google session. If verification reports stale authentication, sign in to Google again and restart setup. [Google ID token claims](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload)
+
+An eligible Google-only member can use **Account Settings → Set up password** on their own account. Django requires the browser session and CSRF, the linked Google subject, signed recent authentication time, and a single-use nonce. A successful setup rotates the app session. The Primary Admin can refresh the directory and promote the Club Admin through the existing password-verified workflow.
+
 ## Primary Admin and Admin Manager password recovery
 
 The project owner must explicitly authorize a named recovery operator for each incident. Only that operator may use a trusted Linux terminal with approved, temporary production database access. Django Admin permissions, including superuser status, do not grant this terminal access or unlock native edits for a Primary Admin or Admin Manager.

@@ -5,13 +5,11 @@ from django.contrib.auth.hashers import check_password
 from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.sessions.backends.db import SessionStore
-from django.contrib.sessions.models import Session
 from django.db import transaction
 from django.db.models import Exists, OuterRef
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, PermissionDenied
@@ -23,6 +21,7 @@ from rest_framework.views import APIView
 from .admin_authority import AdminLevel
 from .api_common import ADMIN_GROUP, BrowserSessionAuthentication, Conflict, is_club_admin
 from .models import AdminAuthority, Member, User
+from .session_challenges import consume_session_challenge, session_binding
 
 
 logger = logging.getLogger(__name__)
@@ -108,18 +107,21 @@ class AdminAccessList(AdminAccessView):
         rows = []
         for target in admins:
             level = target_level(authority, target)
+            may_promote = level == AdminLevel.ADMIN and may_manage(authority, request.user, target, level, AdminLevel.MANAGER)
+            blocker = None
+            if may_promote:
+                if not target.is_eligible:
+                    blocker = "member_ineligible"
+                elif not target.has_usable_password():
+                    blocker = "password_required"
             rows.append({
                 "id": str(target.pk), "name": target.get_full_name(), "email": target.email,
                 "level": level, "isActive": target.is_active,
                 "canChange": may_manage(authority, request.user, target, level, AdminLevel.ADMIN),
-                "canPromote": level == AdminLevel.ADMIN and target.is_eligible and target.has_usable_password()
-                and may_manage(authority, request.user, target, level, AdminLevel.MANAGER),
+                "canPromote": may_promote and blocker is None,
+                "promotionBlocker": blocker,
             })
         return Response(rows)
-
-
-def session_binding(request):
-    return salted_hmac("sportclubx.admin-access.session", request.session.session_key).hexdigest()
 
 
 def require_usable_password(user):
@@ -152,22 +154,6 @@ class AdminAccessChallenge(AdminAccessView):
         return Response({"challengeId": challenge.session_key})
 
 
-@transaction.atomic
-def consume_challenge(request, pk, fields):
-    row = Session.objects.select_for_update().filter(
-        session_key=fields["challengeId"], expire_date__gt=timezone.now(),
-    ).first()
-    data = row.get_decoded() if row else {}
-    if not (
-        data.get("adminAccess") is True and data.get("actor") == request.user.pk
-        and data.get("target") == pk and data.get("level") == fields["level"]
-        and data.get("session") == session_binding(request)
-    ):
-        raise PermissionDenied("Verification expired or is invalid. Start again.")
-    row.delete()
-    return data | {"expires_at": row.expire_date}
-
-
 class AdminAccessChange(AdminAccessView):
     throttle_classes = [AccessThrottle]
 
@@ -179,7 +165,9 @@ class AdminAccessChange(AdminAccessView):
             body = ConfirmedAccessChange(data=request.data)
             body.is_valid(raise_exception=True)
             fields = body.validated_data
-            challenge = consume_challenge(request, pk, fields)
+            challenge = consume_session_challenge(
+                request, fields["challengeId"], adminAccess=True, target=pk, level=fields["level"],
+            )
             password_hash = request.user.password
             if not check_password(fields["password"], password_hash):
                 raise PermissionDenied("Verification failed. Start again.")

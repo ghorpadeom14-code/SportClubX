@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/v1/auth/google/", google_auth.GoogleLoginView.as_view()),
     path("api/v1/auth/refresh/", auth_api.RefreshView.as_view()),
     path("api/v1/account/google/link/", google_auth.GoogleLinkView.as_view()),
+    path("api/v1/account/password/setup/", google_auth.GooglePasswordSetupView.as_view()),
     path("api/v1/auth/logout/", auth_api.LogoutView.as_view()),
     path("api/v1/auth/session/", auth_api.SessionView.as_view()),
     path("api/v1/member/profile/", auth_api.ProfileView.as_view()),
