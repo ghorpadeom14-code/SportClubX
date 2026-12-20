@@ -16,7 +16,7 @@ it('loads live member details and persists profile edits through the Admin API',
   fixture.detectChanges();
   http.expectOne(req => req.url === path).flush({ items: [member], nextCursor: null });
   fixture.detectChanges();
-  const dialog = element.querySelector('dialog')!;
+  const dialog = element.querySelector<HTMLDialogElement>('dialog[aria-label="Member details"]')!;
   dialog.showModal = () => { dialog.open = true; };
   const click = (label: string) => [...element.querySelectorAll('button')]
     .find(button => button.textContent?.trim() === label)!.click();

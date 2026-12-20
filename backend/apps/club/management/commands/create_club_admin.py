@@ -10,14 +10,20 @@ from django.db import IntegrityError, transaction
 from django.views.decorators.debug import sensitive_variables
 
 from ...api_common import ADMIN_GROUP
-from ...models import User
+from ...models import AdminAuthority, User
 
 
 class Command(BaseCommand):
     help = "Interactively create a new SportClubX Club Admin account."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--primary", action="store_true", help="Establish the first protected Primary Admin.")
+
     @sensitive_variables("password", "confirmation")
     def handle(self, *args, **options):
+        primary = options["primary"]
+        if primary and AdminAuthority.objects.filter(pk=1).exists():
+            raise CommandError("A Primary Admin is already established.")
         try:
             email = input("Admin email: ").strip().lower()
             validate_email(email)
@@ -48,7 +54,10 @@ class Command(BaseCommand):
             with transaction.atomic():
                 user = User.objects.create_user(email=email, password=password)
                 user.groups.add(Group.objects.get_or_create(name=ADMIN_GROUP)[0])
+                if primary:
+                    AdminAuthority.objects.create(primary=user)
         except IntegrityError:
             raise CommandError("The account could not be created. No existing account was changed.") from None
 
-        self.stdout.write(self.style.SUCCESS("Club Admin account created."))
+        message = "Primary Admin account created." if primary else "Club Admin account created."
+        self.stdout.write(self.style.SUCCESS(message))
