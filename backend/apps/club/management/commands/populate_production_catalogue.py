@@ -7,7 +7,7 @@ from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from apps.club.models import Event, Facility, Plan, Program, Slot, Sport
-from apps.club.scheduling import active_blackouts, operating_hours, overlapping, within_operating_hours
+from apps.club.scheduling import CLUB_TIME_ZONE, active_blackouts, operating_hours, overlapping, within_operating_hours
 from apps.club.services import add_slot
 
 
@@ -99,7 +99,7 @@ class Command(BaseCommand):
                    status=Event.Status.OPEN, starts_at=starts, ends_at=starts + timedelta(hours=4),
                    registration_closes_at=starts - timedelta(days=1), capacity=capacity,
                    published=True, requires_membership=False))
-            count = self.slots(facility, start_date, zone, apply)
+            count = self.slots(facility, start_date, CLUB_TIME_ZONE, apply)
             results.append(f"{facility_slug}: {count} new one-hour slots from {start_date} at 08:00 and 17:00")
         for code, label, price, active, weekly, advance in PLANS:
             record(Plan, code, dict(plan_name=label, price=Decimal(price), currency="INR", term_months=1,

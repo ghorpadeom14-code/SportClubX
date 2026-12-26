@@ -15,6 +15,8 @@ import { addCommands, columns, operationPath, operationTabs, rowCommands, type O
   type OperationField, type OperationRow, type OperationSection, type OperationTab } from './operations-config';
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const clubTimeZone = 'Asia/Kolkata';
+const clubTimeOffset = '+05:30';
 interface OperatingHours {
   readonly timezone: string;
   readonly weeklyHours: readonly { weekday: number; opensAt: string; closesAt: string }[] | null;
@@ -69,7 +71,7 @@ export class LiveOperationTable {
     if (key === 'attendance' && typeof value === 'object' && 'status' in value) return String(value.status);
     if (typeof value === 'string' && /At$/.test(key)) {
       const date = new Date(value);
-      if (Number.isFinite(date.getTime())) return date.toLocaleString();
+      if (Number.isFinite(date.getTime())) return date.toLocaleString('en-IN', { timeZone: clubTimeZone });
     }
     return typeof value === 'number' ? value : String(value);
   }
@@ -101,7 +103,16 @@ export class LiveOperationTable {
     }
     if (field.kind === 'datetime-local' && typeof value === 'string') {
       const date = new Date(value);
-      if (Number.isFinite(date.getTime())) return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
+      if (Number.isFinite(date.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: clubTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+        }).formatToParts(date);
+        const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)!.value;
+        const time = `${part('hour')}:${part('minute')}`;
+        const seconds = part('second');
+        return `${part('year')}-${part('month')}-${part('day')}T${time}${seconds === '00' ? '' : `:${seconds}`}`;
+      }
     }
     return String(value ?? field.initial ?? (field.kind === 'select' ? field.choices?.[0] : '') ?? '');
   }
@@ -123,7 +134,7 @@ export class LiveOperationTable {
         this.action.error.set(field.label + ' is required.');
         return;
       } else if (field.kind === 'datetime-local') {
-        const date = new Date(value);
+        const date = new Date(value + clubTimeOffset);
         if (!Number.isFinite(date.getTime())) { this.action.error.set('Enter a valid date and time.'); return; }
         body[field.key] = date.toISOString();
       } else if (field.key === 'memberId' && /^M[0-9]+$/i.test(value)) body[field.key] = value.slice(1);

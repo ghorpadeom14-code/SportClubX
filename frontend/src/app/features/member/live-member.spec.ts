@@ -41,9 +41,7 @@ describe('Live Member workflows', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     dialogs(root);
-    const start = new Date(Date.now() + 48 * 60 * 60 * 1000);
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
-    const slot = { startsAt: start.toISOString(), endsAt: end.toISOString() };
+    const slot = { startsAt: '2090-05-14T02:30:00Z', endsAt: '2090-05-14T03:30:00Z' };
     const form = root.querySelector('form')!;
     const chooseSlot = async () => {
       const [facility, sport] = form.querySelectorAll('select');
@@ -54,11 +52,15 @@ describe('Live Member workflows', () => {
       form.querySelector<HTMLInputElement>('input[type=date]')!.value = '2090-05-14';
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       fixture.detectChanges();
-      get('member/facilities/4/availability/', { slots: [slot] });
+      const request = http.expectOne(req => req.method === 'GET' && req.url === api + 'member/facilities/4/availability/');
+      expect(request.request.params.get('from')).toBe('2090-05-13T18:30:00.000Z');
+      expect(request.request.params.get('to')).toBe('2090-05-14T18:30:00.000Z');
+      request.flush({ slots: [slot] });
       await fixture.whenStable();
       fixture.detectChanges();
     };
     await chooseSlot();
+    expect(button(root, /Book /).textContent?.replace(/\s+/g, ' ')).toContain('8:00 AM – 9:00 AM');
     button(root, /Book /).click();
     get('auth/csrf/', {});
     const create = http.expectOne({ method: 'POST', url: api + 'member/reservations/' });

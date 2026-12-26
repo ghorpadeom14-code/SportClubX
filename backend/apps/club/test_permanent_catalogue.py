@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import timedelta, timezone as datetime_timezone
 from io import StringIO
 from unittest.mock import patch
 
@@ -12,6 +12,7 @@ from rest_framework.test import APIClient
 
 from .api_common import ADMIN_GROUP
 from .models import Booking, Coach, Event, EventRegistration, Facility, Invoice, Member, Plan, Program, Slot, Sport, User
+from .scheduling import CLUB_TIME_ZONE
 
 
 class PermanentCatalogueTests(TestCase):
@@ -43,6 +44,14 @@ class PermanentCatalogueTests(TestCase):
         self.assertEqual(self.counts(), [0, 0, 0, 0, 0])
         self.populate(apply=True)
         self.assertEqual(self.counts(), [2, 2, 2, 3, 28])
+        self.assertEqual(
+            {timezone.localtime(slot.starts_at, CLUB_TIME_ZONE).strftime("%H:%M") for slot in Slot.objects.all()},
+            {"08:00", "17:00"},
+        )
+        self.assertEqual(
+            {slot.starts_at.astimezone(datetime_timezone.utc).strftime("%H:%M") for slot in Slot.objects.all()},
+            {"02:30", "11:30"},
+        )
         facility = Facility.objects.get(slug="badminton-court-01")
         self.assertEqual(list(facility.sports.all()), [self.badminton])
         self.assertTrue(facility.published and facility.member_bookable)

@@ -89,6 +89,33 @@ describe('Live Admin operations', () => {
     http.expectNone(req => req.method === 'GET' && req.url === root + 'payments/');
   });
 
+  it('displays and edits operation timestamps in Asia/Kolkata', async () => {
+    const ui = mount('events');
+    const startsAt = '2090-05-14T02:30:00Z';
+    read('events/').flush(envelope({
+      id: '8', slug: 'fixture-event', title: 'Fixture event', kind: 'EVENT', status: 'OPEN',
+      startsAt, endsAt: '2090-05-14T03:30:00Z', registrationClosesAt: '2090-05-13T18:30:00Z',
+      capacity: 24, published: true, requiresMembership: false,
+    }));
+    await ui.fixture.whenStable();
+    ui.fixture.detectChanges();
+    expect(ui.page.textContent).toContain(new Date(startsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
+    ui.click('View details');
+    ui.fixture.detectChanges();
+    ui.click('Edit event');
+    ui.fixture.detectChanges();
+    const startInput = ui.page.querySelector<HTMLInputElement>('input[name="startsAt"]')!;
+    expect(startInput.value).toBe('2090-05-14T08:00');
+    startInput.value = '2090-05-15T08:00';
+    ui.submit();
+    http.expectOne('/api/v1/auth/csrf/').flush(null);
+    const update = http.expectOne({ method: 'PATCH', url: root + 'events/8/' });
+    expect(update.request.body).toEqual({ startsAt: '2090-05-15T02:30:00.000Z' });
+    update.flush({});
+    await ui.fixture.whenStable();
+    read('events/').flush(envelope({ id: '8', startsAt: '2090-05-15T02:30:00Z' }));
+  });
+
   it('records an offline payment without verification and preserves decimal precision', async () => {
     const ui = mount('invoices');
     const invoice = { id: '8', lifecycle: 'ISSUED', outstanding: '150.00', lines: [], receipts: [] };

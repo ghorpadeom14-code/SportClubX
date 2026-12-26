@@ -15,6 +15,7 @@ from .finance import applied_payments
 from .models import Booking, Event, EventAttendance, EventRegistration, Facility, Member, Membership, Notification, Payment
 from .notifications import materialize_expiry
 from .operations_api import amount, booking_data, invoice_queryset, list_data, receipt_data
+from .scheduling import CLUB_TIME_ZONE
 
 
 def notification_data(notification):
@@ -80,7 +81,7 @@ class MemberDashboard(APIView):
             invoice__membership__member=member, verification_status=Payment.Verification.VERIFIED,
         ).select_related("invoice", "reversal").order_by("-received_at", "-pk")[:6]
         return Response({
-            "asOf": now, "timezone": timezone.get_current_timezone_name(),
+            "asOf": now, "timezone": str(CLUB_TIME_ZONE),
             "activeMembership": SelfProfileSerializer().get_currentMembership(member),
             "activeTrainingEnrollments": member.enrollment_set.filter(active=True).count(),
             "upcomingBookings": [booking_data(row) | {"facilityName": row.slot.facility.name, "sportName": row.sport.name}
@@ -116,7 +117,7 @@ class StaffDashboard(APIView):
         paid = Payment.objects.filter(applied_payments()).exclude(invoice__membership__status=Membership.Status.CANCELED)
         revenue = paid.order_by().values("invoice__currency").annotate(total=Sum("amount")).order_by("invoice__currency")
         return Response({
-            "asOf": now, "timezone": timezone.get_current_timezone_name(),
+            "asOf": now, "timezone": str(CLUB_TIME_ZONE),
             "totalMembers": Member.objects.count(),
             "activeMembers": Member.objects.filter(status=Member.Status.ACTIVE, user__is_active=True).count(),
             "activeMemberships": memberships.count(),

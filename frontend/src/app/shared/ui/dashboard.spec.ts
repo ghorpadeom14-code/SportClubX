@@ -68,6 +68,7 @@ describe('dashboard widgets', () => {
     fixture.detectChanges();
     expect(host.querySelector('details summary')?.textContent).toBe('Test entry');
     expect(host.querySelector('time')?.getAttribute('datetime')).toBe(timestamp);
+    expect(host.querySelector('time')?.textContent?.replace(/\s+/g, ' ')).toContain('5:00:00 PM');
     expect(host.querySelector('.status-badge--warning')?.textContent).toBe('Review');
   });
 });

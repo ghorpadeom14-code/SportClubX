@@ -1,6 +1,6 @@
 # Permanent catalogue setup
 
-The production rollback reference before this phase is 87242dcdfab197266d3613c92fe9069258ff2c08. The command creates only approved catalogue records and slots. Existing drafts, mismatched records or overlapping slots stop the transaction. Matching records are retained. Run from backend using a reviewed Linux environment with Enzonic identity-verified TLS and authorized production credentials only after explicit approval. Keep the Render migration flag disabled.
+The production rollback reference before this phase is 87242dcdfab197266d3613c92fe9069258ff2c08. The command creates only approved catalogue records and slots. Facility slots are scheduled at 08:00–09:00 and 17:00–18:00 Asia/Kolkata time and stored as UTC timestamps; Django's `TIME_ZONE=UTC` and `USE_TZ=True` remain unchanged. Existing drafts, mismatched records or overlapping slots stop the transaction. Matching records are retained. Run from backend using a reviewed Linux environment with Enzonic identity-verified TLS and authorized production credentials only after explicit approval. Keep the Render migration flag disabled.
 
 1. Privately compare the exact Enzonic hostname and schema with the approved production target. Capture and verify a backup. Choose a first slot date in the future (ideally within seven days) using the club time zone. Keep that date for any rerun.
 2. Preview and inspect every addition. Resolve conflicts with a separate approval.

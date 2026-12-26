@@ -51,9 +51,8 @@ export class LiveMemberBookings {
 
   protected search(facilityId: string, sportId: string, day: string, minutes: number, partySize: number): void {
     this.action.error.set('');
-    const from = new Date(day + 'T00:00:00');
-    const to = new Date(from);
-    to.setDate(to.getDate() + 1);
+    const from = new Date(day + 'T00:00:00+05:30');
+    const to = new Date(from.getTime() + 24 * 60 * 60 * 1000);
     const facility = this.facilities.value()?.find(row => row.id === facilityId);
     if (!facility?.sportIds.includes(sportId) || !Number.isFinite(from.getTime()) ||
         !Number.isInteger(minutes) || minutes < 1 || minutes > 1440 ||
