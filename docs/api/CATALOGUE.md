@@ -54,3 +54,11 @@ Use the [shared API conventions](../API.md). Paths below are relative to `/api/v
 | Programs | `sportId`; admin also `visibility`; `q` title prefix | `title`, `-title` |
 | Plans | Fixed business order Silver, Gold, Platinum | Fixed |
 | Public events | `sportId`, `kind`, `from` inclusive and `to` exclusive on start, max 366 days; `q` title prefix | `startsAt`, `-startsAt`, `title` |
+## Member training enrollment
+
+- `GET /api/v1/member/training-programs/` lists published programs with a published sport, capacity, available seats, and the signed-in member’s eligibility.
+- `GET /api/v1/member/program-enrollments/` lists the member’s records. Use `status=ACTIVE` or `status=WITHDRAWN` to filter. `POST` on the same path takes `programId` and claims a seat. An active enrollment is returned for a repeated request.
+- `POST /api/v1/member/program-enrollments/{id}/withdrawal/` releases the member’s seat and keeps the enrollment record. A member can withdraw after a program is unpublished.
+- `GET /api/v1/admin/programs/{id}/enrollments/` returns a paginated roster for Club Admins. Admin program responses include active enrollment counts and remaining seats.
+
+Programs currently have no coach assignment or session dates. Enrollment status describes the seat assignment. A program requiring membership checks for a current paid term at enrollment. The workflow uses the existing program and enrollment tables.

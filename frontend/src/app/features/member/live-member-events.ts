@@ -1,7 +1,7 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { EventsApi, type EventAttendance } from '../../data-access/api/events-api';
-import { BookingsApi } from '../../data-access/api/bookings-api';
+import { BookingsApi, type TrainingEnrollment } from '../../data-access/api/bookings-api';
 import type { EventRegistration, PublicEvent } from '../../data-access/models/events';
 import { Dialog } from '../../shared/ui/dialog';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
@@ -24,6 +24,12 @@ export class LiveMemberEvents {
   );
   protected readonly attendance = memberList<EventAttendance>(query => this.events.listOwnEventAttendance(query), {}, false);
   protected readonly enrollments = memberList(query => this.bookings.listOwnEnrollments(query), {}, false);
+  protected readonly programs = memberList(query => this.bookings.listTrainingPrograms(query), {}, false);
+  protected readonly trainingWithdrawal = signal<TrainingEnrollment | null>(null);
+  protected readonly blockerLabels = {
+    already_enrolled: 'Already enrolled', member_ineligible: 'Active member account required',
+    membership_required: 'Active paid membership required', program_full: 'Program full',
+  };
   protected readonly action = memberAction();
   protected readonly withdrawal = signal<EventRegistration | null>(null);
   protected readonly registered = signal<ReadonlySet<string>>(new Set());
@@ -33,7 +39,7 @@ export class LiveMemberEvents {
     effect(() => {
       const training = this.training();
       untracked(() => {
-        if (training) { this.attendance.load(); this.enrollments.load(); }
+        if (training) { this.attendance.load(); this.enrollments.load(); this.programs.load(); }
         else { this.registrations.load(); this.catalogue.load(); }
       });
     });
@@ -42,6 +48,24 @@ export class LiveMemberEvents {
   protected canRegister(event: PublicEvent): boolean {
     return event.registrationAvailable === true && !this.registered().has(event.id) &&
       !this.registrations.rows().some(row => row.eventId === event.id);
+  }
+
+  protected enroll(programId: string) {
+    this.action.run(this.bookings.enrollInTraining(programId), 'Training enrollment confirmed.', () => this.refreshTraining());
+  }
+
+  protected withdrawTraining(dialog: Dialog) {
+    const row = this.trainingWithdrawal();
+    if (row) this.action.run(this.bookings.withdrawTraining(row.id), 'Training enrollment withdrawn.', () => {
+      dialog.close();
+      this.trainingWithdrawal.set(null);
+      this.refreshTraining();
+    });
+  }
+
+  private refreshTraining() {
+    this.enrollments.refresh();
+    this.programs.refresh();
   }
 
   protected register(event: PublicEvent) {

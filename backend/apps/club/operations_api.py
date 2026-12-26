@@ -16,7 +16,7 @@ from .api_common import ADMIN_GROUP, ClubAdmin, OwnMember, is_club_admin
 from .auth_api import SelfProfileSerializer
 from .catalogue_api import date_filters, paginate, query_id
 from .finance import applied_payments, decide_payment, invoice_paid, record_payment, reverse_payment
-from .models import Booking, Enrollment, Facility, FacilityBlackout, Invoice, Member, Membership, Payment, Slot, Sport, User
+from .models import Booking, Facility, FacilityBlackout, Invoice, Member, Membership, Payment, Slot, Sport, User
 from .scheduling import add_blackout, active_blackouts, date_interval, held_bookings, operating_hours, overlapping, release_blackout, set_operating_hours, within_operating_hours
 from .services import add_slot, change_booking, change_membership, create_booking, issue_membership, renew_membership, reschedule_booking, set_slot_open
 
@@ -716,19 +716,3 @@ class StaffPaymentReversal(APIView):
     def post(self, request, pk):
         payment, replayed = reverse_payment(pk, request.user, **use_input(FinanceReason, request.data))
         return replay_response(receipt_data(payment), replayed)
-
-
-class OwnEnrollments(APIView):
-    permission_classes = [OwnMember]
-
-    def get(self, request):
-        qs = Enrollment.objects.filter(member=request.user.member)
-        wanted = request.query_params.get("status")
-        if wanted:
-            qs = qs.filter(active=wanted == "ACTIVE")
-
-        def project(enrollment):
-            return {"id": str(enrollment.pk), "programId": str(enrollment.program_id),
-                    "status": "ACTIVE" if enrollment.active else "WITHDRAWN",
-                    "joinedAt": enrollment.created_at, "changedAt": enrollment.updated_at}
-        return list_data(request, qs, project, {"-joinedAt": "-created_at"}, "-joinedAt")

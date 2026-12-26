@@ -82,6 +82,7 @@ class MemberDashboard(APIView):
         return Response({
             "asOf": now, "timezone": timezone.get_current_timezone_name(),
             "activeMembership": SelfProfileSerializer().get_currentMembership(member),
+            "activeTrainingEnrollments": member.enrollment_set.filter(active=True).count(),
             "upcomingBookings": [booking_data(row) | {"facilityName": row.slot.facility.name, "sportName": row.sport.name}
                                  for row in bookings],
             "registeredEvents": [registration_data(row) for row in registrations],

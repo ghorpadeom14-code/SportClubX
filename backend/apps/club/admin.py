@@ -1,8 +1,10 @@
 from functools import wraps
 
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin, UserAdmin
 from django.contrib.auth.models import Group
+from django.contrib.admin.utils import unquote
 from django.db import transaction
 from django.db.models import Q
 
@@ -95,6 +97,32 @@ class HistoryAdmin(admin.ModelAdmin):
         return False
 
 
-admin.site.register([Sport, Program, Enrollment, Coach, Event])
+class ProgramAdminForm(forms.ModelForm):
+    def clean(self):
+        values = super().clean()
+        if self.instance.pk:
+            enrollments = self.instance.enrollment_set.all()
+            limit = values.get("enrollment_limit")
+            if limit is not None and enrollments.filter(active=True).count() > limit:
+                self.add_error("enrollment_limit", "The limit is below current active enrollment.")
+            sport = values.get("sport")
+            if sport and sport.pk != self.instance.sport_id and enrollments.exists():
+                self.add_error("sport", "A program with enrollment history cannot change sports.")
+        return values
+
+
+@admin.register(Program)
+class ProgramAdmin(admin.ModelAdmin):
+    form = ProgramAdminForm
+
+    @transaction.atomic
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        key = unquote(object_id) if object_id else ""
+        if request.method == "POST" and key.isascii() and key.isdecimal() and len(key) < 20:
+            Program.objects.select_for_update().filter(pk=int(key)).first()
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
+
+admin.site.register([Sport, Coach, Event])
 admin.site.register([Facility, Plan], HistoryAdmin)
-admin.site.register([Slot, Booking, Membership, Invoice, Payment], HistoryAdmin)
+admin.site.register([Slot, Booking, Membership, Invoice, Payment, Enrollment], HistoryAdmin)

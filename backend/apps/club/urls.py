@@ -4,6 +4,7 @@ from . import catalogue_api as catalogue
 from . import dashboard_api as dashboard
 from . import event_api
 from . import operations_api as ops
+from . import training_api as training
 from .admin_access_api import AdminAccessChallenge, AdminAccessChange, AdminAccessList
 
 
@@ -48,7 +49,10 @@ urlpatterns += [
     path("member/memberships/", ops.MembershipList.as_view()),
     path("member/memberships/<int:pk>/", ops.MembershipList.as_view()),
     path("member/pass/", ops.MemberPass.as_view()),
-    path("member/program-enrollments/", ops.OwnEnrollments.as_view()),
+    path("member/training-programs/", training.MemberTrainingPrograms.as_view()),
+    path("member/program-enrollments/", training.OwnTrainingEnrollments.as_view()),
+    path("member/program-enrollments/<int:pk>/withdrawal/", training.TrainingWithdrawal.as_view()),
+    path("admin/programs/<int:pk>/enrollments/", training.StaffTrainingEnrollments.as_view()),
     path("member/invoices/", ops.Invoices.as_view()),
     path("member/invoices/<int:pk>/", ops.Invoices.as_view()),
     path("member/payments/", ops.Receipts.as_view()),

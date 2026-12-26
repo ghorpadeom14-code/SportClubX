@@ -1,9 +1,34 @@
 <div class="member-live">
   @if (training()) {
+    @if (action.error() && !trainingWithdrawal()) { <p role="alert" class="member-error">{{ action.error() }}</p> }
+    <section><h2>Available training programs</h2>
+      <scx-live-catalogue-panel [catalogue]="programs" itemsLabel="programs" emptyDescription="No training programs are published.">
+        @for (program of programs.rows(); track program.id) {
+          <article class="panel member-card">
+            <h3>{{ program.title }}</h3>
+            <p>{{ program.sportName }} · {{ program.remainingSeats === null ? 'No seat limit' : program.remainingSeats + ' of ' + program.capacity + ' seats available' }}</p>
+            @if (program.description) { <p>{{ program.description }}</p> }
+            <p class="muted">Coach, schedule and duration are not listed.</p>
+            @if (program.enrollmentBlocker; as blocker) {
+              <p>{{ blockerLabels[blocker] }}</p>
+            } @else {
+              <button type="button" class="button button--primary" [disabled]="action.busy() || programs.busy()"
+                (click)="enroll(program.id)">Enroll</button>
+            }
+          </article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
     <section><h2>Program enrollments</h2>
       <scx-live-catalogue-panel [catalogue]="enrollments" itemsLabel="enrollments" emptyDescription="No program enrollments are on your account.">
         @for (row of enrollments.rows(); track row.id) {
-          <article class="panel member-card"><h3>Program #{{ row.programId }}</h3><p>{{ row.status | titlecase }} · {{ row.joinedAt | date:'mediumDate' }}</p></article>
+          <article class="panel member-card">
+            <h3>{{ row.programTitle }}</h3><p>{{ row.sportName }} · {{ row.status | titlecase }} · {{ row.changedAt | date:'mediumDate' }}</p>
+            @if (row.canWithdraw) {
+              <button type="button" class="button button--outline" [disabled]="action.busy() || enrollments.busy()"
+                (click)="trainingWithdrawal.set(row); action.error.set(''); confirmTraining.open()">Withdraw enrollment</button>
+            }
+          </article>
         }
       </scx-live-catalogue-panel>
     </section>
@@ -52,4 +77,9 @@
   <p>Your place will be released. The registration will remain in your history.</p>
   @if (action.error()) { <p role="alert" class="member-error">{{ action.error() }}</p> }
   <button type="button" class="button button--primary" [disabled]="action.busy()" (click)="withdraw(confirm)">Confirm withdrawal</button>
+</scx-dialog>
+<scx-dialog #confirmTraining title="Withdraw from training?" (closed)="trainingWithdrawal.set(null)">
+  <p>Your place will be released. Your enrollment will remain in your account history.</p>
+  @if (action.error()) { <p role="alert" class="member-error">{{ action.error() }}</p> }
+  <button type="button" class="button button--primary" [disabled]="action.busy()" (click)="withdrawTraining(confirmTraining)">Confirm withdrawal</button>
 </scx-dialog>

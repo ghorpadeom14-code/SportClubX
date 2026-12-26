@@ -8,6 +8,7 @@ import type { EventRegistration } from '../models/events';
 import type { PaymentReceipt } from '../models/finance';
 
 export interface MemberDashboardData {
+  readonly activeTrainingEnrollments?: number;
   readonly activeMembership: MemberProfile['currentMembership'];
   readonly upcomingBookings: readonly (Reservation & { facilityName: string })[];
   readonly registeredEvents: readonly EventRegistration[];

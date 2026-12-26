@@ -12,6 +12,7 @@ import { ToastService } from '../../shared/ui/toast';
 import { projectCatalogue } from '../public/live-catalogue-data';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
 import { CataloguePhotoEditor } from './catalogue-photo-editor';
+import { BookingsApi, type TrainingEnrollment } from '../../data-access/api/bookings-api';
 
 interface Field {
   readonly key: string;
@@ -74,12 +75,22 @@ export class LiveCatalogueAdmin {
     params: () => this.kind() === 'sports' ? undefined : this.kind(),
     stream: () => this.api.sports(),
   });
-  protected readonly columns: readonly TableColumn<ManagedCatalogueRow>[] = [
+  private readonly bookings = inject(BookingsApi);
+  private readonly trainingRoster = createCursorCatalogue<TrainingEnrollment & { memberNo: string; memberName: string }, { programId: string }>(
+    ({ programId, cursor }) => this.bookings.listTrainingRoster(programId, { cursor, limit: 8 }), { programId: '' },
+  );
+  protected readonly roster = projectCatalogue(this.trainingRoster, row => row);
+  protected readonly columns = computed<readonly TableColumn<ManagedCatalogueRow>[]>(() => [
     { id: 'name', label: 'Name', value: row => this.name(row) },
     { id: 'slug', label: 'Public URL slug', value: row => row.slug },
     { id: 'publication', label: 'Publication', value: row => row.published ? 'Published' : 'Draft' },
     { id: 'status', label: 'Status', value: row => 'status' in row ? row.status : row.published ? 'Live' : 'Inactive' },
-  ];
+    ...(this.kind() === 'programs' ? [
+      { id: 'enrolled', label: 'Active enrollments', value: (row: ManagedCatalogueRow) => row.activeEnrollmentCount ?? 'Unavailable' },
+      { id: 'seats', label: 'Seats left', value: (row: ManagedCatalogueRow) =>
+        row.remainingSeats === null ? 'Unlimited' : row.remainingSeats ?? 'Unavailable' },
+    ] : []),
+  ]);
   protected readonly rowId = (row: ManagedCatalogueRow) => row.id;
   protected readonly selected = signal<ManagedCatalogueRow | null>(null);
   protected readonly editing = signal(false);
@@ -119,6 +130,14 @@ export class LiveCatalogueAdmin {
     this.photo.set(undefined);
     this.error.set('');
     this.editing.set(true);
+    dialog.open();
+  }
+
+  protected openRoster(dialog: Dialog): void {
+    const program = this.selected();
+    if (!program || this.kind() !== 'programs') return;
+    if (this.trainingRoster.criteria().programId === program.id) this.trainingRoster.refresh();
+    else this.trainingRoster.setCriteria({ programId: program.id });
     dialog.open();
   }
 
