@@ -57,6 +57,7 @@ export interface FacilityPreview extends EditorialPreview {
     :host { display: block; min-inline-size: 0; }
     .directory-card { height: 100%; overflow: hidden; display: flex; flex-direction: column; }
     .card-media { overflow: hidden; aspect-ratio: 1.8; }
+    .card-media:has(img[src^="/images/originals/facilities/"]) { aspect-ratio: 1.5; }
     .facility-placeholder { display: grid; place-items: center; background: var(--surface-muted); color: var(--accent-ink); }
     .facility-placeholder scx-icon { inline-size: 2.5rem; block-size: 2.5rem; }
     .directory-card img { display: block; width: 100%; height: 100%; object-fit: cover; }

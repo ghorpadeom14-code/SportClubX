@@ -39,7 +39,7 @@ export interface DashboardFeedModel {
               }
               <div class="metadata">
                 @if (entry.timestamp) {
-                  <time [attr.datetime]="entry.timestamp">{{ entry.timestamp | date: 'medium' }}</time>
+                  <time [attr.datetime]="entry.timestamp">{{ entry.timestamp | date: 'medium':'+0530' }}</time>
                 }
                 @if (entry.status; as status) {
                   <span class="status-badge" [class.status-badge--success]="status.tone === 'success'"

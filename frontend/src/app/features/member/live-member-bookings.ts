@@ -9,11 +9,13 @@ import type { Reservation, TimeRange } from '../../data-access/models/participat
 import { Dialog } from '../../shared/ui/dialog';
 import { collectPages } from '../public/directory-data';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
+import { CoachPhoto } from '../public/coach-photo';
+import { originalCataloguePhoto } from '../public/original-catalogue-photo';
 import { memberAction, memberList } from './live-member-data';
 
 @Component({
   selector: 'scx-live-member-bookings',
-  imports: [DatePipe, TitleCasePipe, Dialog, LiveCataloguePanel],
+  imports: [DatePipe, TitleCasePipe, Dialog, LiveCataloguePanel, CoachPhoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-member-bookings.html',
   styleUrl: './live-member.scss',
@@ -29,10 +31,11 @@ export class LiveMemberBookings {
   });
   protected readonly sports = rxResource({ stream: () => collectPages(cursor => this.sportsApi.list({ limit: 100, cursor })) });
   protected readonly chosenFacility = signal('');
-  protected readonly eligibleSports = computed(() => {
-    const facility = this.facilities.hasValue() ? this.facilities.value().find(row => row.id === this.chosenFacility()) : null;
-    return this.sports.hasValue() ? this.sports.value().filter(sport => facility?.sportIds.includes(sport.id)) : [];
-  });
+  protected readonly selectedFacility = computed(() =>
+    this.facilities.hasValue() ? this.facilities.value().find(row => row.id === this.chosenFacility()) : undefined);
+  protected readonly facilityPhoto = computed(() => originalCataloguePhoto('facilities', this.selectedFacility()?.slug));
+  protected readonly eligibleSports = computed(() => this.sports.hasValue()
+    ? this.sports.value().filter(sport => this.selectedFacility()?.sportIds.includes(sport.id)) : []);
   protected readonly query = signal<{ facilityId: string; bounds: AvailabilityQuery } | undefined>(undefined);
   protected readonly availability = rxResource({
     params: this.query, stream: ({ params }) => this.facilitiesApi.availability(params.facilityId, params.bounds),
@@ -48,9 +51,8 @@ export class LiveMemberBookings {
 
   protected search(facilityId: string, sportId: string, day: string, minutes: number, partySize: number): void {
     this.action.error.set('');
-    const from = new Date(day + 'T00:00:00');
-    const to = new Date(from);
-    to.setDate(to.getDate() + 1);
+    const from = new Date(day + 'T00:00:00+05:30');
+    const to = new Date(from.getTime() + 24 * 60 * 60 * 1000);
     const facility = this.facilities.value()?.find(row => row.id === facilityId);
     if (!facility?.sportIds.includes(sportId) || !Number.isFinite(from.getTime()) ||
         !Number.isInteger(minutes) || minutes < 1 || minutes > 1440 ||

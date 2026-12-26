@@ -68,6 +68,7 @@ export interface ProgramEntry {
   readonly title: string;
   readonly description: string;
   readonly requiresMembership?: boolean;
+  readonly enrollmentLimit?: number | null;
   readonly photoUrl?: string | null;
 }
 
@@ -84,7 +85,7 @@ export function publishedSport(sport: Sport): SportEntry {
 }
 
 export function publishedFacility(facility: Facility): FacilityEntry {
-  const photo = cataloguePhotoUrl(facility.photoUrl, 'facilities');
+  const photo = originalCataloguePhoto('facilities', facility.slug) ?? cataloguePhotoUrl(facility.photoUrl, 'facilities');
   return {
     kind: 'facilities', id: facility.id, slug: facility.slug, name: facility.name,
     facilityKind: facility.kind, capacity: facility.capacity, memberBookable: facility.memberBookable, sportIds: facility.sportIds,
@@ -179,7 +180,8 @@ export class PublicDirectoryData {
       }] : []);
     }
     return collectPages(cursor => this.sportApi!.listPrograms({ sportId, cursor })).pipe(
-      map(items => items.map(program => ({ ...program, photoUrl: cataloguePhotoUrl(program.photoUrl, 'programs') }))),
+      map(items => items.map(program => ({ ...program, photoUrl: originalCataloguePhoto('programs', program.slug) ??
+        cataloguePhotoUrl(program.photoUrl, 'programs') }))),
     );
   }
 

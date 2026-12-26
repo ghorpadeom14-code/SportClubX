@@ -33,6 +33,21 @@ it('maps only the exact published slugs to their original PNGs', () => {
   expect(projectCoach({ ...publishedCoach, photoUrl }).image?.src).toBe(photoUrl);
 });
 
+it('uses only the six exact new slugs for the bundled WebP images', () => {
+  const slugs = {
+    facilities: ['badminton-court-01', 'cricket-practice-nets'],
+    programs: ['badminton-skills-academy', 'cricket-performance-training'],
+    events: ['sportclubx-badminton-open', 'sportclubx-cricket-challenge'],
+  };
+  for (const kind of ['facilities', 'programs', 'events'] as const) {
+    for (const slug of slugs[kind]) {
+      expect(originalCataloguePhoto(kind, slug)).toBe('/images/originals/' + kind + '/' + slug + '.webp');
+      expect(originalCataloguePhoto(kind, slug.toUpperCase())).toBeUndefined();
+    }
+    expect(originalCataloguePhoto(kind, 'new-record')).toBeUndefined();
+  }
+});
+
 const api = '/api/v1/public/';
 const publishedSport = {
   id: '82', slug: 'tennis', name: 'Published tennis', category: 'Court', description: 'Published sport description.',
@@ -309,6 +324,7 @@ describe('public directory routes', () => {
     expect(harness.routeNativeElement?.querySelector('#programs img')?.getAttribute('src')).toBe(photoUrl);
     expect(harness.routeNativeElement?.querySelector('a[href="/facilities/main-court"]')).toBeTruthy();
     expect(harness.routeNativeElement?.querySelector('a[href="/coaches/coach-profile"]')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('a[href="/member?section=training"]')).toBeTruthy();
     http.verify();
   });
 
@@ -356,6 +372,25 @@ describe('public directory routes', () => {
     expectOriginal(harness, 'scx-coach-photo img', '/images/originals/coaches/kabir-malhotra.png');
     expect(text(harness)).not.toContain('Club coaching profile preview');
     expect(harness.routeNativeElement?.querySelector('a[href="/sports/tennis#programs"]')).toBeTruthy();
+    http.verify();
+  });
+
+  it('routes a bookable facility to real Member availability', async () => {
+    const http = setup('live');
+    const harness = await open('/facilities/badminton-court-01');
+    http.expectOne(api + 'facilities/badminton-court-01/').flush({
+      ...publishedFacility, slug: 'badminton-court-01', memberBookable: true,
+    });
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
+    });
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.querySelector('scx-coach-photo img')?.getAttribute('src'))
+      .toBe('/images/originals/facilities/badminton-court-01.webp');
+    expect(harness.routeNativeElement?.querySelector('a[href="/member?section=reservations"]')?.textContent)
+      .toContain('Check Member availability');
+    expect(text(harness)).not.toContain('availability are unavailable');
     http.verify();
   });
 

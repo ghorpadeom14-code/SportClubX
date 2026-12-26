@@ -28,7 +28,10 @@
           <label>Party size<input #party class="control" type="number" required min="1" value="1"></label>
           <button type="submit" class="button button--primary" [disabled]="action.busy()">Check availability</button>
         </form>
-        <p class="muted">Dates and times are shown in your device’s time zone.</p>
+        @if (facilityPhoto(); as photo) {
+          <scx-coach-photo class="member-catalogue-photo" [src]="photo" [name]="selectedFacility()?.name ?? ''" />
+        }
+        <p class="muted">Club dates and times are shown in Asia/Kolkata (IST).</p>
       }
     }
     @if (availability.isLoading()) { <p role="status">Checking available slots…</p> }
@@ -40,7 +43,7 @@
       <div class="actions">
         @for (slot of availability.value().slots; track slot.startsAt) {
           <button type="button" class="button button--outline" [disabled]="action.busy()" (click)="reserve(slot)">
-            {{ move() ? 'Move to' : 'Book' }} {{ slot.startsAt | date:'shortTime' }} – {{ slot.endsAt | date:'shortTime' }}
+            {{ move() ? 'Move to' : 'Book' }} {{ slot.startsAt | date:'shortTime':'+0530' }} – {{ slot.endsAt | date:'shortTime':'+0530' }}
           </button>
         } @empty { <p>No matching slots. Try another date or duration.</p> }
       </div>
@@ -54,7 +57,7 @@
         @for (row of history.rows(); track row.id) {
           <article class="panel member-card">
             <h3>{{ facilityName(row.facilityId) }}</h3>
-            <p>{{ row.startsAt | date:'medium' }} – {{ row.endsAt | date:'shortTime' }}</p>
+            <p>{{ row.startsAt | date:'medium':'+0530' }} – {{ row.endsAt | date:'shortTime':'+0530' }}</p>
             <p>{{ row.status | titlecase }} · Party of {{ row.partySize }}</p>
             @if (canChange(row)) {
               <div class="actions">

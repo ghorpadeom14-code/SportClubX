@@ -7,8 +7,8 @@ import type { FacilityKind } from '../../data-access/models/catalogue';
 import type { PublicEvent } from '../../data-access/models/events';
 import type { PlanCode, PlanVersion } from '../../data-access/models/finance';
 import type { ResultsState } from '../../shared/ui/catalogue-state';
-import { publishedSportCard } from './directory-data';
-import { cataloguePhotoUrl } from '../../data-access/api/catalogue-photo';
+import { publishedFacility, publishedSportCard } from './directory-data';
+import { originalCataloguePhoto } from './original-catalogue-photo';
 import type { EventCardModel, MembershipCardModel, MembershipTier } from './public-preview';
 
 interface CatalogueControls {
@@ -68,8 +68,8 @@ export class LiveCatalogueData {
   readonly sports = { ...this.sportsStore, ...projectCatalogue(this.sportsStore, publishedSportCard) };
 
   readonly facilities = projectCatalogue(inject(FacilitiesCatalogue).catalogue, facility => ({
-    id: facility.id, name: facility.name, kind: facilityKinds[facility.kind], capacity: facility.capacity,
-    memberBookable: facility.memberBookable, photoUrl: cataloguePhotoUrl(facility.photoUrl, 'facilities'),
+    id: facility.id, slug: facility.slug, name: facility.name, kind: facilityKinds[facility.kind], capacity: facility.capacity,
+    memberBookable: facility.memberBookable, photoUrl: publishedFacility(facility).image?.src,
   }));
 
   readonly coaching = projectCatalogue(inject(CoachesCatalogue).catalogue, coach => ({
@@ -100,5 +100,6 @@ export function publishedEvent(event: PublicEvent): EventCardModel {
     id: event.id, title: event.title, kind: event.kind === 'TOURNAMENT' ? 'Tournament' : 'Club event',
     startsAt: event.startsAt, endsAt: event.endsAt, registrationClosesAt: event.registrationClosesAt,
     capacity: event.capacity, requiresMembership: event.requiresMembership, registration: eventStatuses[event.status],
+    photoUrl: originalCataloguePhoto('events', event.slug), registrationAvailable: event.registrationAvailable,
   };
 }

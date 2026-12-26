@@ -46,7 +46,13 @@
       <scx-membership-comparison [plans]="visiblePlans()" [label]="preview ? 'Proposed plan benefits' : 'Published plan benefits'" />
     }
     @if (selected() && visiblePlans().length) {
-      <p class="detail-section"><a routerLink="/contact" class="button button--outline">Explore membership enquiries</a></p>
+      <p class="detail-section">
+        @if (preview) {
+          <a routerLink="/contact" class="button button--outline">Explore membership enquiries</a>
+        } @else {
+          <a routerLink="/member" [queryParams]="{ section: 'membership' }" class="button button--outline">Open Member memberships</a>
+        }
+      </p>
     }
   </ng-template>
   <ng-template #eventList>

@@ -12,6 +12,7 @@ from rest_framework.test import APIClient
 
 from .api_common import ADMIN_GROUP, Conflict
 from .models import Booking, Enrollment, Event, Facility, Invoice, Member, Membership, Payment, Plan, Program, Slot, Sport, User
+from .scheduling import CLUB_TIME_ZONE, within_operating_hours
 from .services import add_slot, change_membership, create_booking, issue_membership, reschedule_booking
 
 
@@ -49,6 +50,13 @@ class OperationTests(TestCase):
 
     def admin_login(self):
         self.client.force_login(self.admin)
+
+    def test_operating_hours_use_mumbai_wall_time_with_utc_datetimes(self):
+        start = datetime(2030, 1, 7, 2, 30, tzinfo=datetime_timezone.utc)
+        hours = [{"weekday": 0, "opensAt": "08:00", "closesAt": "09:00"}]
+        self.assertEqual(str(CLUB_TIME_ZONE), "Asia/Kolkata")
+        self.assertTrue(within_operating_hours(hours, start, start + timedelta(hours=1)))
+        self.assertFalse(within_operating_hours(hours, start, start + timedelta(hours=2)))
 
     def post(self, path, payload, **kwargs):
         return self.client.post(self.root + path, payload, format="json", **kwargs)
@@ -207,6 +215,7 @@ class OperationTests(TestCase):
             "durationMinutes": 60, "partySize": 2,
         })
         self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["timezone"], "Asia/Kolkata")
         self.assertEqual(len(response.json()["slots"]), 1)
         self.admin_login()
         payload = self.booking_payload()

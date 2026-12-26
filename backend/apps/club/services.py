@@ -11,7 +11,7 @@ from .api_common import Conflict
 from .finance import invoice_paid
 from .models import Booking, Enrollment, Facility, Invoice, Member, Membership, Notification, Plan, Slot, Sport
 from .notifications import notify
-from .scheduling import active_blackouts, held_bookings, operating_hours, overlapping, within_operating_hours
+from .scheduling import CLUB_TIME_ZONE, active_blackouts, held_bookings, operating_hours, overlapping, within_operating_hours
 
 
 def reject(message, code):
@@ -82,7 +82,8 @@ def reserve_slot(member, facility, sport_id, starts_at, ends_at, party_size, key
         member=member, active=True, program__sport=sport, program__published=True,
     ).exists():
         reject("An active program enrollment for this sport is required.", "eligibility_changed")
-    if timezone.localdate(starts_at) >= timezone.localdate(now) + timedelta(days=term.advance_booking_days):
+    if (timezone.localdate(starts_at, CLUB_TIME_ZONE) >=
+            timezone.localdate(now, CLUB_TIME_ZONE) + timedelta(days=term.advance_booking_days)):
         reject("This booking is outside your plan's advance booking window.", "quota_exceeded")
 
     slot = Slot.objects.select_for_update().filter(
@@ -95,7 +96,7 @@ def reserve_slot(member, facility, sport_id, starts_at, ends_at, party_size, key
         confirmed = confirmed.exclude(pk=previous.pk)
     if confirmed.filter(slot__starts_at__lt=ends_at, slot__ends_at__gt=starts_at).exists():
         reject("You already have a booking in this interval.", "schedule_conflict")
-    week = timezone.localtime(starts_at).replace(hour=0, minute=0, second=0, microsecond=0)
+    week = timezone.localtime(starts_at, CLUB_TIME_ZONE).replace(hour=0, minute=0, second=0, microsecond=0)
     week -= timedelta(days=week.weekday())
     weekly = Booking.objects.filter(member=member, slot__starts_at__gte=week, slot__starts_at__lt=week + timedelta(days=7))
     if previous:

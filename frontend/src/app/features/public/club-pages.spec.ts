@@ -48,6 +48,9 @@ describe('essential club pages', () => {
     }], nextCursor: null});
     harness.detectChanges();
     expect(harness.routeNativeElement?.textContent).toContain('INR 120.50');
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('scx-membership-card button')!.click();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('a[href="/member?section=membership"]')).toBeTruthy();
     await harness.navigateByUrl('/events');
     http.expectOne('/api/v1/public/events/').flush(null, {status: 503, statusText: 'Unavailable'});
     harness.detectChanges();
@@ -80,5 +83,19 @@ describe('essential club pages', () => {
     await harness.navigateByUrl('/about');
     expect(harness.routeNativeElement?.querySelector('main a[href="/sports"]')).toBeTruthy();
     http.expectNone(() => true);
+  });
+
+  it('uses the permanent event photo and directs open registration through the Member portal', async () => {
+    const http = setup('live');
+    const harness = await RouterTestingHarness.create('/events');
+    http.expectOne('/api/v1/public/events/').flush({items: [{
+      id: '42', slug: 'sportclubx-badminton-open', title: 'Published tournament', kind: 'TOURNAMENT',
+      status: 'OPEN', registrationAvailable: true,
+    }], nextCursor: null});
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('scx-event-card img')?.getAttribute('src')).toBe('/images/originals/events/sportclubx-badminton-open.webp');
+    expect(page.querySelector('scx-event-card details a')?.getAttribute('href')).toBe('/member?section=events');
+    http.verify();
   });
 });

@@ -6,17 +6,20 @@ import type { ApiError } from '../../data-access/api/api-error';
 import type { EventRegistration, PublicEvent } from '../../data-access/models/events';
 import { Dialog } from '../../shared/ui/dialog';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
+import { CoachPhoto } from '../public/coach-photo';
+import { originalCataloguePhoto } from '../public/original-catalogue-photo';
 import { memberAction, memberList } from './live-member-data';
 
 @Component({
   selector: 'scx-live-member-events',
-  imports: [DatePipe, TitleCasePipe, Dialog, LiveCataloguePanel],
+  imports: [DatePipe, TitleCasePipe, Dialog, LiveCataloguePanel, CoachPhoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-member-events.html',
   styleUrl: './live-member.scss',
 })
 export class LiveMemberEvents {
   readonly training = input(false);
+  protected readonly originalPhoto = originalCataloguePhoto;
   private readonly events = inject(EventsApi);
   private readonly bookings = inject(BookingsApi);
   protected readonly registrations = memberList<EventRegistration>(query => this.events.listOwnRegistrations(query), {}, false);

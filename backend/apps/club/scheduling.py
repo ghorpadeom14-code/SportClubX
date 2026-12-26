@@ -1,4 +1,5 @@
 from datetime import datetime, time, timedelta, timezone as utc_timezone
+from zoneinfo import ZoneInfo
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -7,6 +8,9 @@ from rest_framework import serializers
 
 from .api_common import Conflict
 from .models import Booking, Facility, FacilityBlackout, FacilitySchedule
+
+
+CLUB_TIME_ZONE = ZoneInfo("Asia/Kolkata")
 
 
 def overlapping(query, start, end, prefix=""):
@@ -29,7 +33,7 @@ def operating_hours(facility):
 def within_operating_hours(hours, start, end):
     if hours is None:
         return True
-    local_start = timezone.localtime(start)
+    local_start = timezone.localtime(start, CLUB_TIME_ZONE)
     day = local_start.date()
     zone = local_start.tzinfo
     for rule in hours:
@@ -58,10 +62,12 @@ def set_operating_hours(facility_id, hours):
 
 
 def date_interval(day):
-    zone = timezone.get_current_timezone()
     if day == datetime.max.date():
         raise serializers.ValidationError({"date": "Choose a date before the end of the supported calendar."})
-    return tuple(datetime.combine(day + timedelta(days=offset), time.min, zone).astimezone(utc_timezone.utc) for offset in (0, 1))
+    return tuple(
+        datetime.combine(day + timedelta(days=offset), time.min, CLUB_TIME_ZONE).astimezone(utc_timezone.utc)
+        for offset in (0, 1)
+    )
 
 
 @transaction.atomic

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   CoachesCatalogue, EventsCatalogue, FacilitiesCatalogue, MembershipPlansCatalogue, SportsCatalogue,
 } from '../../data-access/state/published-catalogues';
@@ -16,7 +17,7 @@ import { CoachPhoto } from './coach-photo';
 @Component({
   selector: 'scx-live-public-catalogue',
   providers: [LiveCatalogueData, SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue, EventsCatalogue, MembershipPlansCatalogue],
-  imports: [Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, CoachPhoto, FadeContentComponent],
+  imports: [RouterLink, Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, CoachPhoto, FadeContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-public-catalogue.html',
   styles: [`
