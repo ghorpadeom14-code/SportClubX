@@ -6,6 +6,32 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { AdminDemoStore } from '../../data-access/demo/demo-club-store';
 import { CATALOGUE_MODE, type CatalogueMode } from '../../data-access/catalogue-mode';
+import { publishedCoach as projectCoach, publishedSportCard } from './directory-data';
+import { originalCataloguePhoto } from './original-catalogue-photo';
+
+it('maps only the exact published slugs to their original PNGs', () => {
+  const expected = {
+    sports: ['cricket', 'football', 'badminton', 'basketball', 'tennis'],
+    coaches: ['arjun-deshmukh', 'rohan-mehta', 'ananya-patil', 'kabir-malhotra', 'meera-iyer'],
+  } as const;
+  for (const kind of ['sports', 'coaches'] as const) {
+    for (const slug of expected[kind]) {
+      const path = '/images/originals/' + kind + '/' + slug + '.png';
+      expect(originalCataloguePhoto(kind, slug)).toBe(path);
+      if (kind === 'sports') {
+        expect(publishedSportCard({ ...publishedSport, slug }).photoUrl).toBe(path);
+      } else {
+        expect(projectCoach({ ...publishedCoach, slug, photoUrl: '/api/v1/public/coaches/23/photo/' }).image?.src).toBe(path);
+      }
+    }
+    expect(originalCataloguePhoto(kind, '__proto__')).toBeUndefined();
+  }
+  expect(originalCataloguePhoto('sports', 'Tennis')).toBeUndefined();
+  expect(originalCataloguePhoto('coaches', 'coach-tennis')).toBeUndefined();
+  expect(publishedSportCard({ ...publishedSport, slug: 'new-sport' }).photoUrl).toBe(publishedSport.photoUrl);
+  const photoUrl = '/api/v1/public/coaches/23/photo/?v=' + 'b'.repeat(32);
+  expect(projectCoach({ ...publishedCoach, photoUrl }).image?.src).toBe(photoUrl);
+});
 
 const api = '/api/v1/public/';
 const publishedSport = {
@@ -42,6 +68,18 @@ describe('public directory routes', () => {
 
   function text(harness: RouterTestingHarness) {
     return harness.routeNativeElement?.textContent ?? '';
+  }
+
+  function expectOriginal(harness: RouterTestingHarness, selector: string, original: string) {
+    const image = harness.routeNativeElement!.querySelector<HTMLImageElement>(selector)!;
+    expect(image.getAttribute('src')).toBe(original);
+    image.dispatchEvent(new Event('error'));
+    harness.detectChanges();
+    const unavailable = harness.routeNativeElement!.querySelector<HTMLImageElement>(selector);
+    if (unavailable) {
+      expect(unavailable.style.visibility).toBe('hidden');
+      expect(unavailable.getAttribute('src')).toBe(original);
+    }
   }
 
   function update(harness: RouterTestingHarness, target: string, value: string, type = 'input') {
@@ -219,7 +257,9 @@ describe('public directory routes', () => {
     http.expectOne(api + 'sports/').flush({ items: [publishedSport], nextCursor: 'cursor+page' });
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('scx-sport-card h3')?.textContent).toContain('Published tennis');
-    expect(harness.routeNativeElement?.querySelector('scx-sport-card scx-coach-photo img')?.getAttribute('src')).toBe(publishedSport.photoUrl);
+    for (const selector of ['scx-sport-card scx-coach-photo img', 'scx-accordion-gallery img']) {
+      expectOriginal(harness, selector, '/images/originals/sports/tennis.png');
+    }
     expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3')?.textContent).toContain('Published tennis');
     expect(harness.routeNativeElement?.querySelector('.sport-filters')?.textContent).toContain('Court');
 
@@ -265,6 +305,7 @@ describe('public directory routes', () => {
     await harness.fixture.whenStable();
     expect(text(harness)).toContain('Published tennis');
     expect(text(harness)).toContain('Second program');
+    expectOriginal(harness, 'scx-video-background img', '/images/originals/sports/tennis.png');
     expect(harness.routeNativeElement?.querySelector('#programs img')?.getAttribute('src')).toBe(photoUrl);
     expect(harness.routeNativeElement?.querySelector('a[href="/facilities/main-court"]')).toBeTruthy();
     expect(harness.routeNativeElement?.querySelector('a[href="/coaches/coach-profile"]')).toBeTruthy();
@@ -302,9 +343,9 @@ describe('public directory routes', () => {
 
   it('uses the published identity and sport association on a coach detail', async () => {
     const http = setup('live');
-    const harness = await open('/coaches/coach-profile');
+    const harness = await open('/coaches/kabir-malhotra');
     const photoUrl = '/api/v1/public/coaches/23/photo/?v=' + 'b'.repeat(32);
-    http.expectOne(api + 'coaches/coach-profile/').flush({ ...publishedCoach, photoUrl, experience: 'Published coaching experience' });
+    http.expectOne(api + 'coaches/kabir-malhotra/').flush({ ...publishedCoach, slug: 'kabir-malhotra', photoUrl, experience: 'Published coaching experience' });
     await vi.waitFor(() => {
       TestBed.tick();
       http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
@@ -312,9 +353,37 @@ describe('public directory routes', () => {
     await harness.fixture.whenStable();
     expect(text(harness)).toContain('Published qualification');
     expect(text(harness)).toContain('Published coaching experience');
-    expect(harness.routeNativeElement?.querySelector('scx-coach-photo img')?.getAttribute('src')).toBe(photoUrl);
+    expectOriginal(harness, 'scx-coach-photo img', '/images/originals/coaches/kabir-malhotra.png');
     expect(text(harness)).not.toContain('Club coaching profile preview');
     expect(harness.routeNativeElement?.querySelector('a[href="/sports/tennis#programs"]')).toBeTruthy();
+    http.verify();
+  });
+
+  it('uses the original sport image on the live homepage', async () => {
+    const http = setup('live');
+    const harness = await open('/');
+    const requests = http.match(request => request.url.startsWith(api));
+    expect(requests.some(request => request.request.url === api + 'sports/')).toBe(true);
+    for (const request of requests) {
+      request.flush({ items: request.request.url === api + 'sports/' ? [publishedSport] : [], nextCursor: null });
+    }
+    harness.detectChanges();
+    expectOriginal(harness, '#sports scx-sport-card img', '/images/originals/sports/tennis.png');
+    http.verify();
+  });
+
+  it('uses originals only for matched records in the live coaches catalogue', async () => {
+    const http = setup('live');
+    const harness = await open('/coaches');
+    const photoUrl = '/api/v1/public/coaches/23/photo/?v=' + 'b'.repeat(32);
+    http.expectOne(api + 'coaches/').flush({
+      items: [{ ...publishedCoach, slug: 'kabir-malhotra', photoUrl }, { ...publishedCoach, id: '24', displayName: 'New coach' }],
+      nextCursor: null,
+    });
+    http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
+    await harness.fixture.whenStable();
+    expectOriginal(harness, 'scx-coach-card:first-of-type img', '/images/originals/coaches/kabir-malhotra.png');
+    expect(harness.routeNativeElement?.querySelectorAll('scx-coach-card .fallback')).toHaveLength(2);
     http.verify();
   });
 });

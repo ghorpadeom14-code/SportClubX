@@ -135,9 +135,12 @@
     @if (selectedSport(); as sport) {
       @if (sport.media; as media) {
         <scx-video-background class="sport-dialog-media forest-dark"
-          [poster]="media.poster" [sources]="media.desktop" [mobileSources]="media.mobile"
+          [poster]="sport.photoUrl ?? media.poster" [sources]="media.desktop" [mobileSources]="media.mobile"
           [description]="media.description" [desktopPosition]="media.desktopPosition"
           [mobilePosition]="media.mobilePosition" [autoplay]="autoPlaySport()" [defer]="true" />
+      }
+      @if (!sport.media && sport.photoUrl) {
+        <scx-coach-photo class="sport-dialog-media" [src]="sport.photoUrl" [alt]="sport.name" [name]="sport.name" />
       }
       <p class="dialog-meta"><scx-icon name="mapPin" /> {{ sport.type }} @if (sport.surface) { · {{ sport.surface }} }</p>
       @if (sport.detail || sport.tagline) { <p class="muted">{{ sport.detail ?? sport.tagline }}</p> }

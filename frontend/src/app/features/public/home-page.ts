@@ -13,6 +13,7 @@ import { Icon } from '../../shared/ui/icon';
 import { Pagination } from '../../shared/ui/pagination';
 import { ToastService } from '../../shared/ui/toast';
 import { CoachCard } from './coach-card';
+import { CoachPhoto } from './coach-photo';
 import { FacilityCard } from './facility-card';
 import { EventCard } from './event-card';
 import { MembershipCard } from './membership-card';
@@ -28,7 +29,7 @@ import { SportsPreviewState } from './sports-preview-state';
   providers: [SportsPreviewState, PublicPreviewData],
   imports: [
     LivePublicCatalogue, RouterLink, FadeContentComponent, ScrollReveal, Spotlight, TaglineMarquee, VideoBackground, Dialog, Icon,
-    CatalogueState, Pagination, CoachCard, EventCard, FacilityCard, MembershipCard, MembershipComparison, SportCard,
+    CatalogueState, Pagination, CoachCard, CoachPhoto, EventCard, FacilityCard, MembershipCard, MembershipComparison, SportCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',

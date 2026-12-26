@@ -10,6 +10,7 @@ import type { Page } from '../../data-access/contracts/pagination';
 import { injectCatalogueMode } from '../../data-access/catalogue-mode';
 import { sportMedia, type SportId } from '../../data-access/media/club-media';
 import type { Coach, Facility, FacilityKind, Sport } from '../../data-access/models/catalogue';
+import { originalCataloguePhoto } from './original-catalogue-photo';
 import type { SportCardModel } from './public-preview';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { DemoClubCatalogue } from '../../data-access/demo/demo-club-catalogue';
@@ -74,7 +75,7 @@ export type DirectoryEntry = SportEntry | FacilityEntry | CoachEntry;
 
 export const publishedSportCard = (sport: Sport): SportCardModel => ({
   id: sport.id, name: sport.name, type: sport.category, tagline: sport.description,
-  photoUrl: cataloguePhotoUrl(sport.photoUrl, 'sports'),
+  photoUrl: originalCataloguePhoto('sports', sport.slug) ?? cataloguePhotoUrl(sport.photoUrl, 'sports'),
   media: Object.hasOwn(sportMedia, sport.slug) ? sportMedia[sport.slug as SportId] : undefined,
 });
 
@@ -92,11 +93,12 @@ export function publishedFacility(facility: Facility): FacilityEntry {
 }
 
 export function publishedCoach(coach: Coach): CoachEntry {
+  const src = originalCataloguePhoto('coaches', coach.slug) ?? coach.photoUrl;
   return {
     kind: 'coaches', id: coach.id, slug: coach.slug, name: coach.displayName, description: coach.biography ?? undefined,
     qualifications: coach.qualificationLabels, sportIds: coach.sportIds, specialization: coach.specialization ?? undefined,
     experience: coach.experience ?? undefined,
-    image: coach.photoUrl ? { src: coach.photoUrl, alt: `Portrait of ${coach.displayName}` } : undefined,
+    image: src ? { src, alt: `Portrait of ${coach.displayName}` } : undefined,
   };
 }
 

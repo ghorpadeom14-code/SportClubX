@@ -3,6 +3,7 @@ import {
   effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
 import { Icon } from '../ui/icon';
+import { ImageFallback } from '../ui/image-fallback';
 
 export interface BackgroundSource {
   readonly src: string;
@@ -27,7 +28,7 @@ interface DataConnection extends EventTarget {
 
 @Component({
   selector: 'scx-video-background',
-  imports: [Icon],
+  imports: [Icon, ImageFallback],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="backdrop" aria-hidden="true" [style.--asset-crop]="crop()">
@@ -35,7 +36,7 @@ interface DataConnection extends EventTarget {
         @if (mobilePoster(); as path) {
           <source [media]="mobileMedia" [srcset]="path">
         }
-        <img [src]="poster()" [attr.loading]="priority() ? 'eager' : 'lazy'"
+        <img [src]="poster()" [scxImageFallback]="poster()" [attr.loading]="priority() ? 'eager' : 'lazy'"
           [attr.fetchpriority]="priority() ? 'high' : null"
           [attr.decoding]="priority() ? 'sync' : 'async'" alt="">
       </picture>
