@@ -38,8 +38,9 @@
   }
   <ng-template #plansList>
     <div class="three-grid" scxFadeContent>
-      @for (plan of visiblePlans(); track plan.tier) {
-        <scx-membership-card [plan]="plan" [preview]="preview" [selected]="selected() === plan.tier" (selectPlan)="select(plan.tier)" />
+      @for (plan of visiblePlans(); track plan.tier; let index = $index) {
+        <scx-membership-card [plan]="plan" [preview]="preview" [selected]="selected() === plan.tier" (selectPlan)="select(plan.tier)"
+          scxScrollReveal [revealDelay]="(index % 3) * 70" />
       }
     </div>
     @if (visiblePlans().length > 1) {
@@ -57,7 +58,9 @@
   </ng-template>
   <ng-template #eventList>
     <div class="three-grid" scxFadeContent>
-      @for (event of visibleEvents(); track event.id) { <scx-event-card [event]="event" [showDetails]="true" /> }
+      @for (event of visibleEvents(); track event.id; let index = $index) {
+        <scx-event-card [event]="event" [showDetails]="true" scxScrollReveal [revealDelay]="(index % 3) * 70" />
+      }
     </div>
   </ng-template>
 </main>

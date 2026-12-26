@@ -80,8 +80,9 @@
     <scx-catalogue-state [empty]="!catalogue.total()" itemsLabel="sports" emptyTitle="No matching sports"
       emptyDescription="Try clearing your search or switching back to all sports.">
       <div class="three-grid">
-        @for (sport of catalogue.rows(); track sport.id) {
-          <scx-sport-card [sport]="sport" (inspect)="showSport($event, sportDialog, false)" (play)="showSport($event, sportDialog, true)" />
+        @for (sport of catalogue.rows(); track sport.id; let index = $index) {
+          <scx-sport-card [sport]="sport" (inspect)="showSport($event, sportDialog, false)" (play)="showSport($event, sportDialog, true)"
+            scxScrollReveal [revealDelay]="(index % 3) * 70" />
         }
       </div>
       <button empty-action type="button" class="button button--outline empty-reset"
@@ -105,9 +106,9 @@
         <p class="muted section-intro">Preview three proposed tiers. Pricing and benefits will be confirmed by the club.</p>
       </div>
       <div class="three-grid">
-        @for (plan of data.plans; track plan.tier) {
-          <scx-membership-card [plan]="plan" [preview]="true" [selected]="selectedTier() === plan.tier"
-            (selectPlan)="selectTier(plan.tier)" />
+        @for (plan of data.plans; track plan.tier; let index = $index) {
+            <scx-membership-card [plan]="plan" [preview]="true" [selected]="selectedTier() === plan.tier"
+              (selectPlan)="selectTier(plan.tier)" scxScrollReveal [revealDelay]="(index % 3) * 70" />
         }
       </div>
       <scx-membership-comparison [plans]="data.plans" />
@@ -120,8 +121,9 @@
       <p class="muted section-intro">Example formats for future club events. Dates and registration are pending.</p>
     </div>
     <div class="three-grid">
-      @for (event of data.events; track event.id) {
-        <scx-event-card [event]="event" [preview]="true" (register)="notifyEventPreview($event)" />
+      @for (event of data.events; track event.id; let index = $index) {
+        <scx-event-card [event]="event" [preview]="true" (register)="notifyEventPreview($event)"
+          scxScrollReveal [revealDelay]="(index % 3) * 70" />
       }
     </div>
   </section>

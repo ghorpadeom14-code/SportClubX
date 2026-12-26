@@ -52,7 +52,7 @@ describe('essential club pages', () => {
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('a[href="/member?section=membership"]')).toBeTruthy();
     await harness.navigateByUrl('/events');
-    http.expectOne('/api/v1/public/events/').flush(null, {status: 503, statusText: 'Unavailable'});
+    http.expectOne('/api/v1/public/events/').flush(null, {status: 501, statusText: 'Unavailable'});
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('[role=alert]')).toBeTruthy();
     const retry = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions > button')!;

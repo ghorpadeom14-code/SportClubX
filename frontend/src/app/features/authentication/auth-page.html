@@ -26,13 +26,15 @@
         @if (googlePreviewSucceeded()) {
           <scx-notice tone="success" message="Google returned a credential. The frontend check passed. No SportClubX session was created."
             (dismiss)="googlePreviewSucceeded.set(false)" />
-          <button type="button" class="button button--outline button--small" (click)="showDemoOptions()">Choose a demo portal</button>
+          @if (demoEnabled) {
+            <button type="button" class="button button--outline button--small" (click)="showDemoOptions()">Choose a demo portal</button>
+          }
         }
         <div class="separator"><span>or use email</span></div>
       }
 
       @if (frontendOnly) {
-        <p class="muted hint">Email sign-in and account creation will be available when the club backend is deployed. You can explore either demo now.</p>
+        <p class="muted hint">Email sign-in and account creation are unavailable in this preview.@if (demoEnabled) { Choose a demo portal below. }</p>
       }
       @if (authMode() === 'sign-in' && signInMessage()) {
         <p class="muted hint" role="status">{{ signInMessage() }}</p>
@@ -86,7 +88,7 @@
         @if (notice(); as state) { <scx-notice [tone]="state.tone" [message]="state.message" (dismiss)="notice.set(null)" /> }
       </form>
 
-      @if (frontendOnly || authMode() === 'sign-in') {
+      @if (demoEnabled && (frontendOnly || authMode() === 'sign-in')) {
         <section class="demo-option" aria-labelledby="demo-heading">
           <h2 #demoHeading id="demo-heading" tabindex="-1">Explore SportClubX</h2>
           <p class="muted">Explore a demo portal without creating an account.</p>

@@ -7,7 +7,7 @@ import { AuthSession } from '../../core/auth/auth-session';
 import { DemoSession, type DemoRole } from '../../core/auth/demo-session';
 import { portalDestination, portalForUrl } from '../../core/auth/portal-access';
 import { ApiError } from '../../data-access/api/api-error';
-import { FRONTEND_ONLY } from '../../data-access/api/api-config';
+import { DEMO_ACCESS_ENABLED, FRONTEND_ONLY } from '../../data-access/api/api-config';
 import { authHero } from '../../data-access/media/club-media';
 import { VideoBackground } from '../../shared/motion/video-background';
 import { BrandLogo } from '../../shared/ui/brand-logo';
@@ -48,6 +48,7 @@ export class AuthPage {
   private readonly serverFields = signal<ApiError['details']['fields']>(undefined);
   protected readonly hero = authHero;
   protected readonly frontendOnly = inject(FRONTEND_ONLY);
+  protected readonly demoEnabled = inject(DEMO_ACCESS_ENABLED);
   protected readonly googlePreviewSucceeded = signal(false);
   protected readonly copy = computed(() => copyByMode[this.authMode()]);
   protected readonly reveal = signal(false);
@@ -103,7 +104,7 @@ export class AuthPage {
   }
 
   protected exploreDemo(role: DemoRole = 'member'): void {
-    if (this.busy()) return;
+    if (!this.demoEnabled || this.busy()) return;
     this.demo.start(role);
     void this.router.navigateByUrl('/' + role);
   }
@@ -188,7 +189,7 @@ export class AuthPage {
   }
 
   protected showDemoOptions(): void {
-    this.demoHeading()?.nativeElement.focus();
+    if (this.demoEnabled) this.demoHeading()?.nativeElement.focus();
   }
 
   private clearPasswords(): void {

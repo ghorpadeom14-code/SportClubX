@@ -16,6 +16,7 @@ import {
 import { FacilityCard } from './facility-card';
 import { AccordionGalleryComponent } from '../../shared/components/accordion-gallery';
 import { FadeContentComponent } from '../../shared/components/fade-content';
+import { ScrollReveal } from '../../shared/motion/scroll-reveal';
 import { PillNavComponent } from '../../shared/components/pill-nav';
 import { projectCatalogue } from './live-catalogue-data';
 import { LiveCataloguePanel } from './live-catalogue-panel';
@@ -77,7 +78,7 @@ function liveDirectory(kind: DirectoryKind, sportId: string) {
 @Component({
   selector: 'scx-directory-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, CatalogueState, Pagination, SportCard, FacilityCard, CoachCard, LiveCataloguePanel, AccordionGalleryComponent, FadeContentComponent, PillNavComponent],
+  imports: [NgTemplateOutlet, RouterLink, CatalogueState, Pagination, SportCard, FacilityCard, CoachCard, LiveCataloguePanel, AccordionGalleryComponent, FadeContentComponent, ScrollReveal, PillNavComponent],
   providers: [PublicDirectoryData, SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue],
   templateUrl: './directory-page.html',
   styleUrl: './directory.scss',

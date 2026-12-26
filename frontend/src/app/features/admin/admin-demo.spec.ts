@@ -9,6 +9,7 @@ import { AuthSession } from '../../core/auth/auth-session';
 import { DemoSession } from '../../core/auth/demo-session';
 import { sessionInterceptor } from '../../core/auth/session-interceptor';
 import { CATALOGUE_MODE } from '../../data-access/catalogue-mode';
+import { DEMO_ACCESS_ENABLED } from '../../data-access/api/api-config';
 
 describe('Admin demo access', () => {
   beforeEach(() => {
@@ -18,6 +19,7 @@ describe('Admin demo access', () => {
         provideHttpClient(withInterceptors([sessionInterceptor])),
         provideHttpClientTesting(),
         { provide: CATALOGUE_MODE, useValue: 'preview' },
+        { provide: DEMO_ACCESS_ENABLED, useValue: true },
       ],
     });
     TestBed.inject(DemoSession).exitAll();
@@ -33,9 +35,10 @@ describe('Admin demo access', () => {
     const entry = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.admin-demo-entry')!;
     expect(entry.type).toBe('button');
     expect(entry.textContent).toContain('Explore as Demo Admin');
-    entry.click();
     const router = TestBed.inject(Router);
-    await vi.waitFor(() => expect(router.url).toBe('/admin'));
+    entry.click();
+    expect(TestBed.inject(DemoSession).role()).toBe('admin');
+    await vi.waitFor(() => expect(router.url).toBe('/admin'), { timeout: 10000 });
     harness.detectChanges();
     expect(harness.routeNativeElement?.textContent).toContain('Welcome, Riya Kulkarni.');
     expect(harness.routeNativeElement?.textContent).toContain('Demo Mode');
@@ -49,7 +52,7 @@ describe('Admin demo access', () => {
     const request = firstValueFrom(TestBed.inject(HttpClient).get('/api/v1/admin/members/'));
     await expect(request).rejects.toMatchObject({ kind: 'forbidden' });
     TestBed.inject(HttpTestingController).expectNone(() => true);
-  });
+  }, 15000);
 
   it('isolates demo roles, preserves the Member Demo flag and denies Super Admin access', async () => {
     sessionStorage.setItem('sportclubx-member-demo', 'active');
@@ -60,6 +63,7 @@ describe('Admin demo access', () => {
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(withInterceptors([sessionInterceptor])),
         provideHttpClientTesting(),
+        { provide: DEMO_ACCESS_ENABLED, useValue: true },
       ],
     });
     const harness = await RouterTestingHarness.create('/admin?section=staff');

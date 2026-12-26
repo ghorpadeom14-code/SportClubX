@@ -10,7 +10,7 @@ import type { PaymentReceipt, PlanVersion } from '../../data-access/models/finan
 import { Dialog } from '../../shared/ui/dialog';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
 import { collectPages } from '../public/directory-data';
-import { memberAction, memberList, retryMemberRead } from './live-member-data';
+import { memberAction, memberList } from './live-member-data';
 
 @Component({
   selector: 'scx-live-member-finance',
@@ -30,10 +30,10 @@ export class LiveMemberFinance {
     query => this.payments.listOwnReceipts(query), {}, false,
   );
   protected readonly pass = rxResource({
-    params: () => this.membership() || undefined, stream: () => retryMemberRead(this.memberships.getOwnPass()),
+    params: () => this.membership() || undefined, stream: () => this.memberships.getOwnPass(),
   });
   protected readonly plans = rxResource({
-    params: () => this.membership() || undefined, stream: () => collectPages(cursor => retryMemberRead(this.memberships.listPublicPlans({ cursor }))),
+    params: () => this.membership() || undefined, stream: () => collectPages(cursor => this.memberships.listPublicPlans({ cursor })),
   });
   protected readonly chosenPlan = signal<PlanVersion | null>(null);
   protected readonly activation = memberAction();

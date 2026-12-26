@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AccountsApi } from '../../data-access/api/accounts-api';
+import { DEMO_ACCESS_ENABLED } from '../../data-access/api/api-config';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
@@ -29,8 +30,8 @@ describe('catalogue mode configuration', () => {
     expect(TestBed.inject(CATALOGUE_MODE)).toBe('preview');
   });
 
-  it.each([[null, 'preview'], ['invalid', 'preview'], ['preview', 'preview'], ['live', 'live']])(
-    'reads the configured mode %s with a preview default',
+  it.each([[null, 'live'], ['invalid', 'live'], ['preview', 'live'], ['live', 'live']])(
+    'requires an explicit non-production flag for mode %s',
     (content, expected) => {
       const document = globalThis.document.implementation.createHTMLDocument();
       if (content !== null) {
@@ -43,6 +44,14 @@ describe('catalogue mode configuration', () => {
       expect(TestBed.inject(CATALOGUE_MODE)).toBe(expected);
     },
   );
+
+  it('uses preview data only when the explicit demo flag is enabled', () => {
+    const document = globalThis.document.implementation.createHTMLDocument();
+    document.head.innerHTML = '<meta name="sportclubx-data-mode" content="preview"><meta name="sportclubx-demo-access" content="true">';
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: document }] });
+    expect(TestBed.inject(DEMO_ACCESS_ENABLED)).toBe(true);
+    expect(TestBed.inject(CATALOGUE_MODE)).toBe('preview');
+  });
 });
 
 describe('public catalogue data integration', () => {
@@ -133,6 +142,7 @@ describe('public catalogue data integration', () => {
     const harness = await RouterTestingHarness.create('/');
     const page = harness.routeNativeElement!;
 
+    vi.useFakeTimers();
     http.expectOne(sportsUrl).flush(
       { code: 'validation_error', message: 'Review filters.', requestId: 'test-validation' },
       { status: 422, statusText: 'Unprocessable Content' },
@@ -141,6 +151,13 @@ describe('public catalogue data integration', () => {
     http.expectOne(publicApi + 'coaches/').error(new ProgressEvent('timeout'));
     http.expectOne(publicApi + 'events/').flush(null, { status: 401, statusText: 'Unauthorized' });
     http.expectOne(publicApi + 'plan-versions/').flush(null, { status: 403, statusText: 'Forbidden' });
+    await vi.advanceTimersByTimeAsync(1000);
+    http.expectOne(publicApi + 'facilities/').error(new ProgressEvent('error'));
+    http.expectOne(publicApi + 'coaches/').error(new ProgressEvent('timeout'));
+    await vi.advanceTimersByTimeAsync(1000);
+    http.expectOne(publicApi + 'facilities/').error(new ProgressEvent('error'));
+    http.expectOne(publicApi + 'coaches/').error(new ProgressEvent('timeout'));
+    vi.useRealTimers();
     harness.detectChanges();
 
     for (const [id, message] of [

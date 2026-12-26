@@ -3,9 +3,11 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { AuthSession } from './core/auth/auth-session';
+import { DemoSession } from './core/auth/demo-session';
 import { AccountsApi } from './data-access/api/accounts-api';
 import { ApiError } from './data-access/api/api-error';
 import { ApiClient } from './data-access/api/api-client';
+import { DEMO_ACCESS_ENABLED } from './data-access/api/api-config';
 import { MembersApi } from './data-access/api/members-api';
 import type { AccountSession } from './data-access/models/identity';
 import { routes } from './app.routes';
@@ -40,6 +42,7 @@ describe('SportClubX routes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
+        { provide: DEMO_ACCESS_ENABLED, useValue: true },
         { provide: ApiClient, useValue: {
           get: (path: readonly string[]) => path[1] === 'profile' ? of(adminProfile) : dashboard(path),
           patch: () => of({ ...adminProfile, firstName: 'Priya' }),
@@ -51,6 +54,11 @@ describe('SportClubX routes', () => {
           getSession: () => authenticated ? of(identity) : throwError(() => new ApiError('unauthorized')),
         } },
       ],
+    });
+
+    afterEach(() => {
+      sessionStorage.removeItem('sportclubx-member-demo');
+      sessionStorage.removeItem('sportclubx-admin-demo');
     });
   });
 
@@ -75,6 +83,29 @@ describe('SportClubX routes', () => {
 
     expect(TestBed.inject(Router).url).toBe('/not-found');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Page not found');
+  });
+
+  it('fails closed on stored demo roles and preserves real production sign-in routes', async () => {
+    TestBed.overrideProvider(DEMO_ACCESS_ENABLED, { useValue: false });
+    sessionStorage.setItem('sportclubx-member-demo', 'active');
+    sessionStorage.setItem('sportclubx-admin-demo', 'active');
+    const demo = TestBed.inject(DemoSession);
+    expect(demo.role()).toBeNull();
+    demo.start('admin');
+    expect(demo.role()).toBeNull();
+
+    const harness = await RouterTestingHarness.create('/admin');
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toMatch(/^\/auth\/sign-in/));
+    const page = harness.routeNativeElement!;
+    expect(page.querySelectorAll('.demo-option, .demo-entry')).toHaveLength(0);
+    expect(page.querySelector('scx-google-sign-in')).toBeTruthy();
+    expect(page.querySelector('form')).toBeTruthy();
+    expect(page.querySelector('a[href^="/auth/forgot-password"]')).toBeTruthy();
+    expect(page.querySelector('a[href^="/auth/register"]')).toBeTruthy();
+    expect(TestBed.inject(AuthSession).user()).toBeNull();
+    await harness.navigateByUrl('/member');
+    expect(TestBed.inject(Router).url).toMatch(/^\/auth\/sign-in/);
+    demo.exitAll();
   });
 
   it('keeps a portal route identified by its route data', async () => {

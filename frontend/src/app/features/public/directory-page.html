@@ -109,11 +109,11 @@
 
   <ng-template #cards>
     <div class="three-grid" [class.coach-grid]="kind === 'coaches'" scxFadeContent>
-      @for (entry of rows(); track entry.id) {
+      @for (entry of rows(); track entry.id; let index = $index) {
         @switch (entry.kind) {
-          @case ('sports') { <scx-sport-card [sport]="entry.card" [detailPath]="['/sports', entry.slug]" /> }
-          @case ('facilities') { <scx-facility-card [entry]="entry" [sports]="sportsChoices()" /> }
-          @case ('coaches') { <scx-coach-card [entry]="entry" [sports]="sportsChoices()" /> }
+          @case ('sports') { <scx-sport-card [sport]="entry.card" [detailPath]="['/sports', entry.slug]" scxScrollReveal [revealDelay]="(index % 3) * 70" /> }
+          @case ('facilities') { <scx-facility-card [entry]="entry" [sports]="sportsChoices()" scxScrollReveal [revealDelay]="(index % 3) * 70" /> }
+          @case ('coaches') { <scx-coach-card [entry]="entry" [sports]="sportsChoices()" scxScrollReveal [revealDelay]="(index % 3) * 70" /> }
         }
       }
     </div>

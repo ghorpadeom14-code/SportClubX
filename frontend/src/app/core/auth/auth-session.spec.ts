@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DJANGO_XSRF } from '../../data-access/api/api-config';
+import { DEMO_ACCESS_ENABLED, DJANGO_XSRF } from '../../data-access/api/api-config';
 import { ApiClient } from '../../data-access/api/api-client';
 import { AccountsApi } from '../../data-access/api/accounts-api';
 import { AdminAccessApi } from '../../data-access/api/admin-access-api';
@@ -30,6 +30,7 @@ describe('Django authentication integration', () => {
         provideRouter([]),
         provideHttpClient(withXsrfConfiguration(DJANGO_XSRF), withInterceptors([sessionInterceptor])),
         provideHttpClientTesting(),
+        { provide: DEMO_ACCESS_ENABLED, useValue: true },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -132,6 +133,29 @@ describe('Django authentication integration', () => {
     expect(externalRequest.request.headers.has('Authorization')).toBe(false);
     externalRequest.flush({});
     await external;
+  });
+
+  it('renews an expired session after a mutation 401 without replaying the mutation', async () => {
+    document.cookie = 'csrftoken=test-csrf; Path=/';
+    const signedIn = firstValueFrom(session.signIn(login));
+    mutation('login').flush({ ...member, access: 'initial-access' });
+    await signedIn;
+
+    const failed = expect(firstValueFrom(TestBed.inject(ApiClient).post(
+      ['member', 'bookings'], { facilityId: '4', slot: 'fixture' },
+    ))).rejects.toMatchObject({ kind: 'unauthorized' });
+    const booking = http.expectOne('/api/v1/member/bookings/');
+    expect(booking.request.headers.get('Authorization')).toBe('Bearer initial-access');
+    booking.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    mutation('refresh').flush({ access: 'rotated-access' });
+    const current = http.expectOne(base + 'session/');
+    expect(current.request.headers.get('Authorization')).toBe('Bearer rotated-access');
+    current.flush(member);
+    await failed;
+    http.expectNone('/api/v1/member/bookings/');
+    expect(session.credentials().access).toBe('rotated-access');
+    expect(session.user()).toEqual(member);
   });
 
   it('keeps a valid JWT when the Admin Access Django session expires', async () => {

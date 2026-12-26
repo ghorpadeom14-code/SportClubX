@@ -256,7 +256,7 @@ describe('public directory routes', () => {
     const http = setup('live');
     const harness = await open('/coaches');
     http.expectOne(api + 'sports/?limit=100').flush({ items: [], nextCursor: null });
-    http.expectOne(api + 'coaches/').flush({}, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(api + 'coaches/').flush({}, { status: 501, statusText: 'Unavailable' });
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('[role=alert]')).toBeTruthy();
     expect(harness.routeNativeElement?.querySelectorAll('scx-coach-card')).toHaveLength(0);
@@ -273,7 +273,7 @@ describe('public directory routes', () => {
     const harness = await open('/sports');
     http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
     http.expectOne(api + 'sports/').flush({ code: 'temporarily_unavailable', message: 'Catalogue temporarily unavailable.', requestId: 'r1' },
-      { status: 503, statusText: 'Service Unavailable' });
+      { status: 501, statusText: 'Service Unavailable' });
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelector('[role=alert]')?.textContent).toContain('Catalogue temporarily unavailable');
     expect(harness.routeNativeElement!.querySelectorAll('scx-sport-card, scx-accordion-gallery')).toHaveLength(0);

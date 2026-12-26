@@ -53,9 +53,11 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     if (!access) return expire(error);
     return session.renew(access, revision).pipe(
       catchError(failure => failure instanceof ApiError && failure.kind === 'unauthorized' ? of(null) : throwError(() => failure)),
-      switchMap(token => token
-        ? next(withAccess(token)).pipe(catchError(failure => unauthorized(failure) ? expire(failure) : throwError(() => failure)))
-        : expire(error)),
+      switchMap(token => {
+        if (!token) return expire(error);
+        if (request.method !== 'GET' && request.method !== 'HEAD') return throwError(() => error);
+        return next(withAccess(token)).pipe(catchError(failure => unauthorized(failure) ? expire(failure) : throwError(() => failure)));
+      }),
     );
   }));
 };

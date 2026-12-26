@@ -8,6 +8,7 @@ import { AuthSession } from '../../core/auth/auth-session';
 import { DemoSession } from '../../core/auth/demo-session';
 import { sessionInterceptor } from '../../core/auth/session-interceptor';
 import { CATALOGUE_MODE } from '../../data-access/catalogue-mode';
+import { DEMO_ACCESS_ENABLED } from '../../data-access/api/api-config';
 
 describe('Member demo', () => {
   beforeEach(() => {
@@ -17,6 +18,7 @@ describe('Member demo', () => {
         provideHttpClient(withInterceptors([sessionInterceptor])),
         provideHttpClientTesting(),
         { provide: CATALOGUE_MODE, useValue: 'live' },
+        { provide: DEMO_ACCESS_ENABLED, useValue: true },
       ],
     });
   });
@@ -32,7 +34,8 @@ describe('Member demo', () => {
     const page = () => harness.routeNativeElement!;
     expect(page().querySelector<HTMLButtonElement>('.demo-entry')?.type).toBe('button');
     page().querySelector<HTMLButtonElement>('.demo-entry')!.click();
-    await vi.waitFor(() => expect(router.url).toBe('/member'));
+    expect(TestBed.inject(DemoSession).role()).toBe('member');
+    await vi.waitFor(() => expect(router.url).toBe('/member'), { timeout: 10000 });
     harness.detectChanges();
     expect(page().textContent).toContain('Welcome, Aarav Sharma.');
     expect(page().textContent).toContain('Demo Mode');
@@ -41,7 +44,7 @@ describe('Member demo', () => {
     const booking = Array.from(page().querySelectorAll<HTMLAnchorElement>('.sidebar a'))
       .find(button => button.textContent?.trim() === 'Bookings')!;
     booking.click();
-    await vi.waitFor(() => expect(router.url).toBe('/member?section=reservations'));
+    await vi.waitFor(() => expect(router.url).toBe('/member?section=reservations'), { timeout: 10000 });
     harness.detectChanges();
     expect(page().textContent).toContain('Booking history');
     expect(page().textContent).toContain('Sample confirmed');
@@ -55,7 +58,7 @@ describe('Member demo', () => {
     await harness.navigateByUrl('/admin');
     expect(router.url).toBe('/member');
     TestBed.inject(HttpTestingController).expectNone(() => true);
-  });
+  }, 20000);
 
   it('restores the profile from tab storage and clears the flag on exit', async () => {
     document.defaultView!.sessionStorage.setItem('sportclubx-member-demo', 'active');

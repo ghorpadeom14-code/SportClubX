@@ -9,6 +9,7 @@ import { routes } from '../../app.routes';
 import { AuthSession } from '../../core/auth/auth-session';
 import { DemoSession } from '../../core/auth/demo-session';
 import { ReportsApi } from '../../data-access/api/reports-api';
+import { DEMO_ACCESS_ENABLED } from '../../data-access/api/api-config';
 import type { AccountSession, MemberProfile } from '../../data-access/models/identity';
 
 const url = '/api/v1/member/profile/';
@@ -36,6 +37,7 @@ describe('Authenticated member profile', () => {
       provideRouter(routes, withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting(),
       { provide: AuthSession, useValue: { user, restore: () => of(user()), signOut } },
       { provide: ReportsApi, useValue: { memberDashboard: () => of({}) } },
+      { provide: DEMO_ACCESS_ENABLED, useValue: true },
     ] });
     http = TestBed.inject(HttpTestingController);
   });
@@ -79,7 +81,7 @@ describe('Authenticated member profile', () => {
     const page = harness.routeNativeElement!;
     const request = await nextRequest('GET');
     expect(page.textContent).toContain('Loading your profile');
-    request.flush({}, { status: 503, statusText: 'Unavailable' });
+    request.flush({}, { status: 501, statusText: 'Unavailable' });
     await harness.fixture.whenStable();
     harness.detectChanges();
     button(page, 'Retry profile').click();

@@ -12,7 +12,7 @@ import { collectPages } from '../public/directory-data';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
 import { CoachPhoto } from '../public/coach-photo';
 import { originalCataloguePhoto } from '../public/original-catalogue-photo';
-import { memberAction, memberList, retryMemberRead } from './live-member-data';
+import { memberAction, memberList } from './live-member-data';
 
 @Component({
   selector: 'scx-live-member-bookings',
@@ -25,13 +25,13 @@ export class LiveMemberBookings {
   private readonly api = inject(BookingsApi);
   private readonly facilitiesApi = inject(FacilitiesApi);
   private readonly sportsApi = inject(SportsApi);
-  protected readonly history = memberList(query => retryMemberRead(this.api.listOwnReservations(query)));
+  protected readonly history = memberList(query => this.api.listOwnReservations(query));
   protected readonly facilities = rxResource({
-    stream: () => collectPages(cursor => retryMemberRead(this.facilitiesApi.list({ limit: 100, cursor }))).pipe(
+    stream: () => collectPages(cursor => this.facilitiesApi.list({ limit: 100, cursor })).pipe(
       map(items => items.filter(item => item.memberBookable))),
   });
   protected readonly sports = rxResource({
-    stream: () => collectPages(cursor => retryMemberRead(this.sportsApi.list({ limit: 100, cursor }))),
+    stream: () => collectPages(cursor => this.sportsApi.list({ limit: 100, cursor })),
   });
   protected readonly chosenFacility = signal('');
   protected readonly chosenSport = signal('');
@@ -66,7 +66,7 @@ export class LiveMemberBookings {
       const criteria = this.criteria();
       return criteria ? { ...criteria, month: this.month() } : undefined;
     },
-    stream: ({ params }) => retryMemberRead(this.facilitiesApi.bookingCalendar(params.facilityId, params.query, params.month)),
+    stream: ({ params }) => this.facilitiesApi.bookingCalendar(params.facilityId, params.query, params.month),
   });
 
   protected readonly availability = rxResource({
@@ -75,7 +75,7 @@ export class LiveMemberBookings {
       const date = this.date();
       return criteria && date ? { ...criteria, date } : undefined;
     },
-    stream: ({ params }) => retryMemberRead(this.facilitiesApi.availableSlots(params.facilityId, params.query, params.date)),
+    stream: ({ params }) => this.facilitiesApi.availableSlots(params.facilityId, params.query, params.date),
   });
 
   protected readonly days = computed(() => {

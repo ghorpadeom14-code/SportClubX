@@ -76,4 +76,76 @@ describe('ApiClient', () => {
     );
     await rejected;
   });
+
+  it('recovers transient reads with bounded backoff and jitter', async () => {
+    vi.useFakeTimers();
+    const jitter = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const api = TestBed.inject(ApiClient);
+      const http = TestBed.inject(HttpTestingController);
+      const result = firstValueFrom(api.get<{ ready: boolean }>(['public', 'health']));
+      http.expectOne('/api/v1/public/health/').flush(null, { status: 503, statusText: 'Unavailable' });
+      await vi.advanceTimersByTimeAsync(250);
+      http.expectOne('/api/v1/public/health/').flush(null, { status: 502, statusText: 'Bad Gateway' });
+      await vi.advanceTimersByTimeAsync(500);
+      http.expectOne('/api/v1/public/health/').flush({ ready: true });
+      await expect(result).resolves.toEqual({ ready: true });
+      http.expectNone('/api/v1/public/health/');
+    } finally {
+      jitter.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops after two automatic retries and leaves the error visible for manual recovery', async () => {
+    vi.useFakeTimers();
+    const jitter = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const api = TestBed.inject(ApiClient);
+      const http = TestBed.inject(HttpTestingController);
+      const result = firstValueFrom(api.get(['public', 'health']));
+      http.expectOne('/api/v1/public/health/').flush(null, { status: 503, statusText: 'Unavailable' });
+      await vi.advanceTimersByTimeAsync(250);
+      http.expectOne('/api/v1/public/health/').flush(null, { status: 503, statusText: 'Unavailable' });
+      await vi.advanceTimersByTimeAsync(500);
+      http.expectOne('/api/v1/public/health/').flush(null, { status: 503, statusText: 'Unavailable' });
+      await expect(result).rejects.toMatchObject({ kind: 'server' });
+      http.expectNone('/api/v1/public/health/');
+    } finally {
+      jitter.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for Retry-After and never retries authorization failures or unsafe writes', async () => {
+    vi.useFakeTimers();
+    try {
+      const api = TestBed.inject(ApiClient);
+      const http = TestBed.inject(HttpTestingController);
+      const limited = firstValueFrom(api.get(['public', 'limited']));
+      http.expectOne('/api/v1/public/limited/').flush(null, {
+        status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '2' },
+      });
+      await vi.advanceTimersByTimeAsync(1999);
+      http.expectNone('/api/v1/public/limited/');
+      await vi.advanceTimersByTimeAsync(1);
+      http.expectOne('/api/v1/public/limited/').flush({ ok: true });
+      await expect(limited).resolves.toEqual({ ok: true });
+
+      for (const [status, kind] of [[401, 'unauthorized'], [403, 'forbidden']] as const) {
+        const rejected = firstValueFrom(api.get(['public', 'restricted']));
+        http.expectOne('/api/v1/public/restricted/').flush(null, { status, statusText: 'Denied' });
+        await expect(rejected).rejects.toMatchObject({ kind });
+        http.expectNone('/api/v1/public/restricted/');
+      }
+
+      const write = firstValueFrom(api.post(['public', 'reservation'], { slot: 'fixture' }));
+      http.expectOne({ method: 'POST', url: '/api/v1/public/reservation/' })
+        .flush(null, { status: 503, statusText: 'Unavailable' });
+      await expect(write).rejects.toMatchObject({ kind: 'server' });
+      http.expectNone('/api/v1/public/reservation/');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

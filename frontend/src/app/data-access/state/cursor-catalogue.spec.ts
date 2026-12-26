@@ -122,7 +122,7 @@ describe('published catalogue state', () => {
     expect(store.resultCount()).toBe(2);
   });
 
-  it('retries the failed page, and refreshes from the start with the current criteria', () => {
+  it('retries a transient read a bounded number of times, preserves manual retry, and refreshes criteria', async () => {
     const store = sports();
     store.setCriteria({ category: 'Court' });
     vi.runOnlyPendingTimers();
@@ -133,6 +133,11 @@ describe('published catalogue state', () => {
       { code: 'temporarily_unavailable', message: 'Try again later.', requestId: 'example' },
       { status: 503, statusText: 'Service Unavailable' },
     );
+    expect(store.status().kind).toBe('loading');
+    await vi.advanceTimersByTimeAsync(1000);
+    http.expectOne(endpoint + '?category=Court&cursor=next').flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await vi.advanceTimersByTimeAsync(1000);
+    http.expectOne(endpoint + '?category=Court&cursor=next').flush(null, { status: 503, statusText: 'Service Unavailable' });
     expect(store.status()).toMatchObject({ kind: 'error', error: { kind: 'server' } });
     expect(store.rows()).toEqual([tennis]);
 

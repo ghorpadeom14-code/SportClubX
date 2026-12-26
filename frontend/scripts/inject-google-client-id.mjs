@@ -42,7 +42,8 @@ const indexPath = new URL('../dist/sportclubx/browser/index.html', import.meta.u
 
 if (import.meta.main && process.argv.includes('--frontend-only')) {
   const html = readFileSync(indexPath, 'utf8');
-  const preview = html.replace('</head>', '<meta name="sportclubx-frontend-only" content="true"></head>');
+  const preview = html.replace('</head>',
+    '<meta name="sportclubx-frontend-only" content="true"><meta name="sportclubx-demo-access" content="true"></head>');
   if (preview === html) throw new Error('Expected a head element in the Angular output.');
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   writeFileSync(indexPath, clientId ? injectGoogleClientId(preview, clientId) : preview);

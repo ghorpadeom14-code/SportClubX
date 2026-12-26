@@ -1,19 +1,20 @@
 import { Component, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ScrollReveal } from '../../shared/motion/scroll-reveal';
 
 @Component({
   selector: 'scx-club-about',
-  imports: [RouterLink],
+  imports: [RouterLink, ScrollReveal],
   styleUrl: './directory.scss',
   template: `
     <main id="main-content" tabindex="-1" class="container directory">
-      <header class="directory-header">
+      <header class="directory-header" scxScrollReveal>
         <p class="kicker">Beyond the Game</p>
         <h1 class="display-title">About SportClubX</h1>
         <p>SportClubX brings courts, training and club life together. Start a new sport, build your skills or make time for a match with friends.</p>
       </header>
-      <section class="panel fact">
+      <section class="panel fact" scxScrollReveal>
         <h2>Space for every kind of athlete</h2>
         <p>Explore the sports, playing spaces and coaching that make up the SportClubX experience.</p>
         <a class="text-link" routerLink="/sports">Explore sports</a>
@@ -27,22 +28,22 @@ export class ClubAbout {}
 
 @Component({
   selector: 'scx-club-contact',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule, ScrollReveal],
   styleUrl: './directory.scss',
   styles: ['form { display: grid; gap: .8rem; } label { display: grid; gap: .2rem; } form button { justify-self: start; } .field-error { color: var(--danger); }'],
   template: `
     <main id="main-content" tabindex="-1" class="container directory">
-      <header class="directory-header">
+      <header class="directory-header" scxScrollReveal>
         <h1 class="display-title">Contact</h1>
         <p>Club contact details and online submissions are pending. You can check a draft enquiry below.</p>
       </header>
       <div class="detail-grid">
-        <section class="panel fact">
+        <section class="panel fact" scxScrollReveal>
           <h2>Club enquiries</h2>
           <p>For plan details, see the <a routerLink="/memberships">membership comparison</a>. Event listings show published registration information when available.</p>
           <a routerLink="/events" class="text-link">Browse events</a>
         </section>
-        <section class="panel fact">
+        <section class="panel fact" scxScrollReveal [revealDelay]="70">
           <h2>Draft an enquiry</h2>
           <form [formGroup]="form" (ngSubmit)="check()" novalidate>
             <label>Name <input class="control" autocomplete="name" formControlName="name" required maxlength="120"

@@ -4,6 +4,7 @@ import {
   CoachesCatalogue, EventsCatalogue, FacilitiesCatalogue, MembershipPlansCatalogue, SportsCatalogue,
 } from '../../data-access/state/published-catalogues';
 import { FadeContentComponent } from '../../shared/components/fade-content';
+import { ScrollReveal } from '../../shared/motion/scroll-reveal';
 import { Icon } from '../../shared/ui/icon';
 import { EventCard } from './event-card';
 import { LiveCatalogueData } from './live-catalogue-data';
@@ -18,7 +19,7 @@ import { FacilityCard } from './facility-card';
 @Component({
   selector: 'scx-live-public-catalogue',
   providers: [LiveCatalogueData, SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue, EventsCatalogue, MembershipPlansCatalogue],
-  imports: [RouterLink, Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, CoachCard, FacilityCard, FadeContentComponent],
+  imports: [RouterLink, Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, CoachCard, FacilityCard, FadeContentComponent, ScrollReveal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-public-catalogue.html',
   styles: [`

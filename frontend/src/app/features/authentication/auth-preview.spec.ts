@@ -9,7 +9,7 @@ import { routes } from '../../app.routes';
 import { AuthSession } from '../../core/auth/auth-session';
 import { DemoSession } from '../../core/auth/demo-session';
 import { sessionInterceptor } from '../../core/auth/session-interceptor';
-import { FRONTEND_ONLY } from '../../data-access/api/api-config';
+import { DEMO_ACCESS_ENABLED, FRONTEND_ONLY } from '../../data-access/api/api-config';
 import { GoogleSignIn } from './google-sign-in';
 
 describe('Standalone authentication preview', () => {
@@ -20,6 +20,7 @@ describe('Standalone authentication preview', () => {
         provideHttpClient(withInterceptors([sessionInterceptor])),
         provideHttpClientTesting(),
         { provide: FRONTEND_ONLY, useValue: true },
+        { provide: DEMO_ACCESS_ENABLED, useValue: true },
       ],
     });
     TestBed.inject(DemoSession).exitAll();

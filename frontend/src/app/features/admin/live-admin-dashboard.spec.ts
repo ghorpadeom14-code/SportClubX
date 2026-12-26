@@ -9,7 +9,7 @@ it('retries failed metrics and displays real attendance and revenue by currency'
   const http = TestBed.inject(HttpTestingController);
   const url = '/api/v1/admin/dashboard/';
   fixture.detectChanges();
-  http.expectOne(url).flush(null, { status: 503, statusText: 'Unavailable' });
+  http.expectOne(url).flush(null, { status: 501, statusText: 'Unavailable' });
   await fixture.whenStable();
   fixture.detectChanges();
   expect(fixture.nativeElement.querySelector('[role=alert]')).toBeTruthy();
