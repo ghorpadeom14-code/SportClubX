@@ -18,12 +18,14 @@ import { CoachPhoto } from '../public/coach-photo';
           [disabled]="busy()" (change)="choose(file)" aria-describedby="catalogue-photo-hint">
       </label>
       <p id="catalogue-photo-hint" class="muted">JPEG, PNG or WebP. Maximum 4 MB and 12 megapixels.</p>
-      @if (error()) { <p role="alert">{{ error() }}</p> }
+      @if (error()) {
+        <p role="alert">{{ error() }} @if (photo(); as selected) { Still selected: {{ selected.name }} }</p>
+      }
       @if (existing.error() && photo() === undefined) {
         <button type="button" class="button button--outline" (click)="existing.reload()">Retry photo preview</button>
       }
       @if (photo() !== null && (existingId() || photo())) {
-        <button type="button" class="button button--outline" [disabled]="busy()" (click)="photo.set(null); error.set('')">Remove photo</button>
+        <button type="button" class="button button--outline" [disabled]="busy()" (click)="remove(file)">Remove photo</button>
       }
     </fieldset>
   `,
@@ -62,13 +64,19 @@ export class CataloguePhotoEditor {
 
   protected choose(input: HTMLInputElement): void {
     const photo = input.files?.[0];
-    input.value = '';
     if (!photo) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 4 * 1024 * 1024) {
+      input.value = '';
       this.error.set('Choose a JPEG, PNG or WebP photo no larger than 4 MB.');
       return;
     }
     this.error.set('');
     this.photo.set(photo);
+  }
+
+  protected remove(input: HTMLInputElement): void {
+    input.value = '';
+    this.photo.set(null);
+    this.error.set('');
   }
 }

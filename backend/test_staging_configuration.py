@@ -158,6 +158,8 @@ class StagingConfigurationTests(TestCase):
         self.assertIn("identity-credentials-get", headers["Permissions-Policy"])
 
         csp = headers["Content-Security-Policy"]
+        directives = [directive.split() for directive in csp.split(";")]
+        self.assertEqual([directive[0] for directive in directives if "blob:" in directive], ["img-src"])
         self.assertIn("https://accounts.google.com/gsi/client", csp)
         self.assertIn("https://accounts.google.com/gsi/", csp)
         self.assertIn("https://lh3.googleusercontent.com", csp)
