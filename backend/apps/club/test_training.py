@@ -199,8 +199,9 @@ class TrainingRevisionMigrationTests(TransactionTestCase):
     def test_existing_enrollment_gets_revision_without_changing_status(self):
         before = ("club", "0014_adminauthority")
         after = ("club", "0015_enrollment_revision")
-        self.addCleanup(lambda: MigrationExecutor(connection).migrate([after]))
         executor = MigrationExecutor(connection)
+        latest = executor.loader.graph.leaf_nodes()
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(latest))
         executor.migrate([before])
         apps = executor.loader.project_state([before]).apps
         user = apps.get_model("club", "User").objects.create(email="legacy@example.invalid", username="legacy")

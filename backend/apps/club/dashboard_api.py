@@ -106,6 +106,10 @@ class StaffDashboard(APIView):
             membership__member__status=Member.Status.ACTIVE, membership__member__user__is_active=True,
             membership__starts_at__lte=now, membership__ends_at__gt=now, paid_total=F("total"),
         )
+        complimentary = Membership.objects.filter(
+            activation_kind=Membership.Kind.COMPLIMENTARY, status=Membership.Status.ACTIVE,
+            member__status=Member.Status.ACTIVE, member__user__is_active=True, starts_at__lte=now, ends_at__gt=now,
+        )
         events = published_events(Event.objects.all()).filter(
             status__in=(Event.Status.OPEN, Event.Status.CLOSED), starts_at__gte=now,
         )
@@ -120,7 +124,7 @@ class StaffDashboard(APIView):
             "asOf": now, "timezone": str(CLUB_TIME_ZONE),
             "totalMembers": Member.objects.count(),
             "activeMembers": Member.objects.filter(status=Member.Status.ACTIVE, user__is_active=True).count(),
-            "activeMemberships": memberships.count(),
+            "activeMemberships": memberships.count() + complimentary.count(),
             "todayBookings": bookings.filter(slot__starts_at__gte=today, slot__starts_at__lt=today + timedelta(days=1)).count(),
             "upcomingBookings": bookings.filter(slot__starts_at__gte=now).count(),
             "openFacilities": Facility.objects.filter(published=True, member_bookable=True, status=Facility.Status.OPEN).count(),

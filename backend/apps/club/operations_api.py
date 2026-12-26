@@ -14,11 +14,12 @@ from rest_framework.views import APIView
 from .admin_access_api import authority_for, eligible_admin_members
 from .api_common import ADMIN_GROUP, ClubAdmin, OwnMember, is_club_admin
 from .auth_api import SelfProfileSerializer
+from .booking_availability import BookingAvailability
 from .catalogue_api import date_filters, paginate, query_id
 from .finance import applied_payments, decide_payment, invoice_paid, record_payment, reverse_payment
 from .models import Booking, Facility, FacilityBlackout, Invoice, Member, Membership, Payment, Slot, Sport, User
 from .scheduling import CLUB_TIME_ZONE, add_blackout, active_blackouts, date_interval, held_bookings, operating_hours, overlapping, release_blackout, set_operating_hours, within_operating_hours
-from .services import add_slot, change_booking, change_membership, create_booking, issue_membership, renew_membership, reschedule_booking, set_slot_open
+from .services import activate_membership, add_slot, change_booking, change_membership, create_booking, issue_membership, renew_membership, reschedule_booking, set_slot_open
 
 
 def use_input(serializer, data):
@@ -52,6 +53,7 @@ def membership_data(term):
         "id": str(term.pk), "memberId": str(term.member_id), "planVersionId": str(term.plan_id),
         "planCode": term.plan.plan_code, "requestedAt": term.created_at, "startsAt": term.starts_at,
         "endsAt": term.ends_at, "effectiveStatus": term_state(term, timezone.now()),
+        "activationKind": term.activation_kind,
     }
 
 
@@ -229,10 +231,34 @@ class MembershipAction(serializers.Serializer):
         return values
 
 
+class CalendarInput(serializers.Serializer):
+    sportId = IdentityField(source="sport_id")
+    partySize = serializers.IntegerField(source="party_size", min_value=1)
+    durationMinutes = serializers.IntegerField(source="duration", min_value=1, max_value=1440)
+    rescheduleId = IdentityField(source="reschedule_id", required=False)
+    month = serializers.DateField(input_formats=["%Y-%m"], required=False)
+    date = serializers.DateField(required=False)
+
+    def validate(self, values):
+        month = values.get("month")
+        day = values.get("date")
+        if month and day:
+            raise serializers.ValidationError("Choose a month or a date.")
+        if (month and (month.year < 2 or month.year >= 9999)) or (day and (day.year < 2 or day.year >= 9999)):
+            raise serializers.ValidationError("Choose a supported calendar date.")
+        return values
+
+
 class Availability(APIView):
     permission_classes = [OwnMember]
 
     def get(self, request, pk):
+        if request.query_params.get("view") == "calendar" or "date" in request.query_params:
+            data = use_input(CalendarInput, request.query_params)
+            month = data.pop("month", None)
+            day = data.pop("date", None)
+            availability = BookingAvailability(request.user.member, pk, **data)
+            return Response(availability.date_slots(day) if day else availability.calendar(month))
         values = use_input(BoundsInput, {**request.query_params.dict(), "from_": request.query_params.get("from")})
         now = timezone.now()
         start, end = values["start"], values["end"]
@@ -569,6 +595,19 @@ def membership_list(request, qs):
     return list_data(request, qs, membership_data, {"-requestedAt": "-created_at"}, "-requestedAt")
 
 
+class MembershipActivationInput(serializers.Serializer):
+    planVersionId = IdentityField(source="plan_id")
+
+
+class MembershipActivation(APIView):
+    permission_classes = [OwnMember]
+
+    def post(self, request):
+        data = use_input(MembershipActivationInput, request.data)
+        term, replayed = activate_membership(request.user.member.pk, data["plan_id"], booking_request_key(request))
+        return replay_response(membership_data(term), replayed)
+
+
 class MemberPass(APIView):
     permission_classes = [OwnMember]
 
@@ -576,10 +615,16 @@ class MemberPass(APIView):
         member = request.user.member
         now = timezone.now()
         terms = Membership.objects.filter(member=member).select_related("plan")
-        term = terms.filter(status__in=[Membership.Status.ACTIVE, Membership.Status.SCHEDULED],
-                            starts_at__lte=now, ends_at__gt=now).first() or terms.order_by("-created_at").first()
+        term = (
+            terms.filter(status__in=(Membership.Status.ACTIVE, Membership.Status.SCHEDULED),
+                         starts_at__lte=now, ends_at__gt=now).order_by("-starts_at", "-pk").first()
+            or terms.filter(status__in=(Membership.Status.PENDING, Membership.Status.SCHEDULED),
+                            ends_at__gt=now).order_by("starts_at", "pk").first()
+            or terms.order_by("-created_at", "-pk").first()
+        )
         return Response({"memberNo": member.member_no, "displayName": member.display_name, "evaluatedAt": now,
                          "planCode": term.plan.plan_code if term else None, "validThrough": term.ends_at if term else None,
+                         "activationKind": term.activation_kind if term else None,
                          "effectiveStatus": term_state(term, now) if term else "NONE"})
 
 

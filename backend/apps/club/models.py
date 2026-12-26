@@ -202,8 +202,14 @@ class Membership(Stamped):
         EXPIRED = "EXPIRED"
         CANCELED = "CANCELED"
 
+    class Kind(models.TextChoices):
+        INVOICED = "INVOICED"
+        COMPLIMENTARY = "COMPLIMENTARY"
+
     member = models.ForeignKey(Member, on_delete=models.PROTECT)
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT)
+    activation_kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.INVOICED, editable=False)
+    activation_key = models.CharField(max_length=64, null=True, blank=True, editable=False)
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
@@ -213,7 +219,10 @@ class Membership(Stamped):
     advance_booking_days = models.PositiveIntegerField()
 
     class Meta:
-        constraints = [models.CheckConstraint(condition=Q(ends_at__gt=F("starts_at")), name="club_membership_valid_dates")]
+        constraints = [
+            models.CheckConstraint(condition=Q(ends_at__gt=F("starts_at")), name="club_membership_valid_dates"),
+            models.UniqueConstraint(fields=["member", "activation_key"], name="club_member_activation_key"),
+        ]
         indexes = [models.Index(fields=["member", "status", "starts_at"])]
 
 

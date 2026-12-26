@@ -11,16 +11,21 @@
         @let item = pass.value();
         <p>{{ item.displayName }} · {{ item.memberNo }}</p>
         <p>{{ item.planCode || 'No membership plan' }} · {{ item.effectiveStatus | titlecase }}</p>
-        @if (item.validThrough) { <p>Valid through {{ item.validThrough | date:'medium' }}</p> }
+        @if (item.activationKind === 'COMPLIMENTARY') { <p>Complimentary membership</p> }
+        @if (item.validThrough) { <p>Valid through {{ item.validThrough | date:'medium':'+0530' }} IST</p> }
+        @if (item.effectiveStatus === 'ACTIVE') {
+          <a class="text-link" routerLink="/member" [queryParams]="{ section: 'reservations' }">Find a facility booking</a>
+        }
       }
-      <p class="muted">Club staff manage new subscriptions and renewals.</p>
+      <p class="muted">Complimentary activation collects no payment. Displayed plan prices are the published rates.</p>
     </section>
     <section><h2>Subscription history</h2>
       <scx-live-catalogue-panel [catalogue]="terms" itemsLabel="subscriptions" emptyDescription="No subscription history is available.">
         @for (term of terms.rows(); track term.id) {
           <article class="panel member-card">
             <h3>{{ term.planCode | titlecase }}</h3><p>{{ term.effectiveStatus | titlecase }}</p>
-            @if (term.startsAt && term.endsAt) { <p>{{ term.startsAt | date:'mediumDate' }} – {{ term.endsAt | date:'mediumDate' }}</p> }
+            @if (term.activationKind === 'COMPLIMENTARY') { <p class="muted">Complimentary</p> }
+            @if (term.startsAt && term.endsAt) { <p>{{ term.startsAt | date:'mediumDate':'+0530' }} – {{ term.endsAt | date:'mediumDate':'+0530' }}</p> }
           </article>
         }
       </scx-live-catalogue-panel>
@@ -31,14 +36,21 @@
         <p role="alert">Membership plans could not be loaded.</p>
         <button type="button" class="button button--outline" (click)="plans.reload()">Retry plans</button>
       }
+      @if (pass.hasValue() && !canActivate()) {
+        <p role="status">A current or pending term is on your account. A second term cannot overlap it.</p>
+      }
       @if (plans.hasValue()) {
         <div class="three-grid">
-          @for (plan of plans.value().items; track plan.id) {
+          @for (plan of plans.value(); track plan.id) {
             <article class="panel member-card">
-              <h3>{{ plan.planName }}</h3><p>{{ plan.currency }} {{ plan.price }} · {{ plan.termMonths }} month(s)</p>
+              <h3>{{ plan.planName }}</h3><p>Published rate {{ plan.currency }} {{ plan.price }} · {{ plan.termMonths }} month(s)</p>
               @if (plan.benefits.includedBenefits?.length) {
                 <ul>@for (benefit of plan.benefits.includedBenefits; track $index) { <li>{{ benefit }}</li> }</ul>
               }
+              <button type="button" class="button button--primary" [disabled]="!canActivate() || activation.busy()"
+                (click)="selectPlan(plan, confirmation)" [attr.aria-label]="'Select ' + plan.planName">
+                Select plan
+              </button>
             </article>
           } @empty { <p>No plans are currently published.</p> }
         </div>
@@ -73,6 +85,14 @@
     </section>
   }
 </div>
+<scx-dialog #confirmation title="Confirm complimentary membership" (closed)="chosenPlan.set(null)">
+  @if (chosenPlan(); as plan) {
+    <p>Activate {{ plan.planName }} for {{ plan.termMonths }} month(s). No payment will be collected.</p>
+    @if (activation.error()) { <p role="alert" class="member-error">{{ activation.error() }}</p> }
+    <button type="button" class="button button--primary" [disabled]="!canActivate() || activation.busy()"
+      (click)="activatePlan(confirmation)">{{ activation.busy() ? 'Activating...' : 'Activate membership' }}</button>
+  }
+</scx-dialog>
 <scx-dialog #detail title="Invoice details" (closed)="invoiceId.set(undefined)">
   @if (invoice.isLoading()) { <p role="status">Loading invoice…</p> }
   @if (invoice.error()) {

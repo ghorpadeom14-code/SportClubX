@@ -62,6 +62,12 @@ class FacilitySerializer(PublicSportReferences, PhotoProjection):
     sport_ids = related(Sport.objects.all(), source="sports", many=True, required=False)
     capacity = serializers.IntegerField(min_value=1, max_value=2147483647)
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not getattr(self, "include_unpublished", False):
+            data["memberBookable"] = instance.member_bookable and instance.status == Facility.Status.OPEN
+        return data
+
     class Meta:
         model = Facility
         fields = ("id", "slug", "name", "kind", "capacity", "member_bookable", "sport_ids", "photo_url")

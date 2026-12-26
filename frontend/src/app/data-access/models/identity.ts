@@ -62,6 +62,7 @@ export interface AccountProfile {
 
 export interface MemberProfile extends Pick<Member, 'id' | 'memberNo' | 'status'>, AccountProfile {
   readonly currentMembership: {
+    readonly activationKind?: 'INVOICED' | 'COMPLIMENTARY';
     readonly id: EntityId;
     readonly planVersionId: EntityId;
     readonly planCode: string;

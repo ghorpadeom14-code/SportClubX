@@ -72,15 +72,10 @@ def reserve_slot(member, facility, sport_id, starts_at, ends_at, party_size, key
     ).exists():
         reject("The facility is closed during this interval.", "facility_unavailable")
 
-    term = Membership.objects.filter(
-        member=member, status__in=[Membership.Status.ACTIVE, Membership.Status.SCHEDULED],
-        starts_at__lte=now, ends_at__gte=ends_at,
-    ).select_related("invoice").first()
-    if member.status != Member.Status.ACTIVE or not member.user.is_active or term is None or invoice_paid(term.invoice) < term.invoice.total:
-        reject("An active paid membership is required.", "eligibility_changed")
-    if sport.enrollment_required and not Enrollment.objects.filter(
-        member=member, active=True, program__sport=sport, program__published=True,
-    ).exists():
+    term = booking_term(member, now, through=ends_at)
+    if term is None:
+        reject("An active eligible membership is required.", "eligibility_changed")
+    if not can_book_sport(member, sport):
         reject("An active program enrollment for this sport is required.", "eligibility_changed")
     if (timezone.localdate(starts_at, CLUB_TIME_ZONE) >=
             timezone.localdate(now, CLUB_TIME_ZONE) + timedelta(days=term.advance_booking_days)):
@@ -96,8 +91,7 @@ def reserve_slot(member, facility, sport_id, starts_at, ends_at, party_size, key
         confirmed = confirmed.exclude(pk=previous.pk)
     if confirmed.filter(slot__starts_at__lt=ends_at, slot__ends_at__gt=starts_at).exists():
         reject("You already have a booking in this interval.", "schedule_conflict")
-    week = timezone.localtime(starts_at, CLUB_TIME_ZONE).replace(hour=0, minute=0, second=0, microsecond=0)
-    week -= timedelta(days=week.weekday())
+    week = booking_week(starts_at)
     weekly = Booking.objects.filter(member=member, slot__starts_at__gte=week, slot__starts_at__lt=week + timedelta(days=7))
     if previous:
         weekly = weekly.exclude(pk=previous.pk)
@@ -182,6 +176,73 @@ def change_booking(booking_id, new_status, actor, reason="", member_id=None):
     return booking
 
 
+def booking_term(member, now, through=None):
+    if member.status != Member.Status.ACTIVE or not member.user.is_active:
+        return None
+    terms = Membership.objects.filter(
+        member=member, status__in=(Membership.Status.ACTIVE, Membership.Status.SCHEDULED),
+        starts_at__lte=now, ends_at__gt=now,
+    ).select_related("invoice").order_by("-starts_at", "-pk")
+    term = terms.first()
+    if term is None or (through is not None and term.ends_at < through):
+        return None
+    if term.activation_kind == Membership.Kind.COMPLIMENTARY:
+        return term
+    invoice = getattr(term, "invoice", None)
+    return term if invoice is not None and invoice_paid(invoice) >= invoice.total else None
+
+
+def can_book_sport(member, sport):
+    return not sport.enrollment_required or Enrollment.objects.filter(
+        member=member, active=True, program__sport=sport, program__published=True,
+    ).exists()
+
+
+def booking_week(value):
+    day = timezone.localtime(value, CLUB_TIME_ZONE).replace(hour=0, minute=0, second=0, microsecond=0)
+    return day - timedelta(days=day.weekday())
+
+
+def membership_end(starts_at, months, zone=None):
+    local_start = timezone.localtime(starts_at, zone)
+    year, month = divmod(local_start.year * 12 + local_start.month - 1 + months, 12)
+    if year > 9999:
+        raise serializers.ValidationError({"startsAt": "The start date is too late for this duration."})
+    return local_start.replace(year=year, month=month + 1, day=min(local_start.day, monthrange(year, month + 1)[1]))
+
+
+def create_term(member, plan, starts_at, ends_at, **fields):
+    if Membership.objects.filter(member=member, starts_at__lt=ends_at, ends_at__gt=starts_at).exclude(
+        status__in=(Membership.Status.EXPIRED, Membership.Status.CANCELED),
+    ).exists():
+        reject("The member already has an overlapping term.", "membership_conflict")
+    return Membership.objects.create(
+        member=member, plan=plan, starts_at=starts_at, ends_at=ends_at,
+        active_booking_limit=plan.active_booking_limit, weekly_booking_limit=plan.weekly_booking_limit,
+        advance_booking_days=plan.advance_booking_days, **fields,
+    )
+
+
+@transaction.atomic
+def activate_membership(member_id, plan_id, key):
+    member = get_object_or_404(Member.objects.select_for_update(), pk=member_id)
+    if member.status != Member.Status.ACTIVE or not member.user.is_active:
+        reject("Only active members can activate a membership.", "member_ineligible")
+    key = sha256(key.encode()).hexdigest()
+    previous = Membership.objects.filter(member=member, activation_key=key).select_related("plan").first()
+    if previous:
+        if previous.plan_id != plan_id:
+            reject("This key already identifies another membership plan.", "idempotency_key_reused")
+        return previous, True
+    plan = get_object_or_404(Plan.objects.select_for_update(), pk=plan_id, published=True)
+    starts_at = timezone.now()
+    term = create_term(member, plan, starts_at, membership_end(starts_at, plan.term_months, CLUB_TIME_ZONE),
+                       status=Membership.Status.ACTIVE, activation_kind=Membership.Kind.COMPLIMENTARY,
+                       activation_key=key)
+    notify(member.pk, Notification.Kind.MEMBERSHIP, "ACTIVATED", term.pk, "Your complimentary membership is active.")
+    return term, False
+
+
 @transaction.atomic
 def issue_membership(member_id, plan_id, starts_at, ends_at=None):
     member = get_object_or_404(Member.objects.select_for_update(), pk=member_id)
@@ -192,22 +253,10 @@ def issue_membership(member_id, plan_id, starts_at, ends_at=None):
     if not plan.published:
         reject("Publish the plan before issuing a term.", "plan_unavailable")
     if ends_at is None:
-        local_start = timezone.localtime(starts_at)
-        year, month = divmod(local_start.year * 12 + local_start.month - 1 + plan.term_months, 12)
-        if year > 9999:
-            raise serializers.ValidationError({"startsAt": "The start date is too late for this duration."})
-        ends_at = local_start.replace(year=year, month=month + 1,
-                                     day=min(local_start.day, monthrange(year, month + 1)[1]))
+        ends_at = membership_end(starts_at, plan.term_months)
     if ends_at <= starts_at or ends_at <= now:
         raise serializers.ValidationError({"endsAt": "Enter a valid future term end."})
-    overlapping = Membership.objects.filter(member=member, starts_at__lt=ends_at, ends_at__gt=starts_at)
-    if overlapping.exclude(status__in=[Membership.Status.EXPIRED, Membership.Status.CANCELED]).exists():
-        reject("The member already has an overlapping term.", "membership_conflict")
-    term = Membership.objects.create(
-        member=member, plan=plan, starts_at=starts_at, ends_at=ends_at,
-        active_booking_limit=plan.active_booking_limit, weekly_booking_limit=plan.weekly_booking_limit,
-        advance_booking_days=plan.advance_booking_days,
-    )
+    term = create_term(member, plan, starts_at, ends_at)
     Invoice.objects.create(membership=term, total=plan.price, currency=plan.currency)
     return term
 
@@ -219,6 +268,8 @@ def renew_membership(term_id, plan_id=None):
     term = Membership.objects.select_for_update().get(pk=term_id)
     if term.status not in (Membership.Status.ACTIVE, Membership.Status.SCHEDULED, Membership.Status.EXPIRED):
         reject("Only an approved or expired membership can be renewed.", "invalid_transition")
+    if term.activation_kind == Membership.Kind.COMPLIMENTARY:
+        reject("Complimentary memberships are activated by the member.", "invalid_transition")
     invoice = Invoice.objects.select_for_update().get(membership=term)
     if invoice_paid(invoice) != invoice.total:
         reject("Settle the outstanding balance before renewal.", "balance_outstanding")
@@ -230,9 +281,12 @@ def change_membership(term_id, action):
     target = get_object_or_404(Membership, pk=term_id)
     member = Member.objects.select_for_update().get(pk=target.member_id)
     term = Membership.objects.select_for_update().get(pk=term_id)
-    invoice = Invoice.objects.select_for_update().get(membership=term)
+    invoice = (Invoice.objects.select_for_update().get(membership=term)
+               if term.activation_kind == Membership.Kind.INVOICED else None)
     now = timezone.now()
     if action == "APPROVE":
+        if invoice is None:
+            reject("Complimentary memberships do not require approval.", "invalid_transition")
         if term.status in (Membership.Status.ACTIVE, Membership.Status.SCHEDULED):
             if term.ends_at <= now:
                 reject("Expired terms cannot be approved.", "invalid_transition")
@@ -251,7 +305,7 @@ def change_membership(term_id, action):
             return term
         if term.status not in (Membership.Status.PENDING, Membership.Status.SCHEDULED, Membership.Status.ACTIVE) or term.ends_at <= now:
             reject("Only unexpired terms can be canceled.", "invalid_transition")
-        if invoice_paid(invoice):
+        if invoice is not None and invoice_paid(invoice):
             reject("A term with payments cannot be canceled without a reversal workflow.", "invalid_transition")
         if term.starts_at <= now and term.status in (Membership.Status.SCHEDULED, Membership.Status.ACTIVE) and Booking.objects.filter(
             member=member, held_slot__isnull=False, slot__ends_at__gt=now, slot__starts_at__lt=term.ends_at,
