@@ -5,6 +5,9 @@
       <scx-live-catalogue-panel [catalogue]="programs" itemsLabel="programs" emptyDescription="No training programs are published.">
         @for (program of programs.rows(); track program.id) {
           <article class="panel member-card">
+            @if (originalPhoto('programs', program.slug); as photo) {
+              <scx-coach-photo class="member-catalogue-photo" [src]="photo" [name]="program.title" />
+            }
             <h3>{{ program.title }}</h3>
             <p>{{ program.sportName }} · {{ program.remainingSeats === null ? 'No seat limit' : program.remainingSeats + ' of ' + program.capacity + ' seats available' }}</p>
             @if (program.description) { <p>{{ program.description }}</p> }
@@ -58,6 +61,9 @@
       <scx-live-catalogue-panel [catalogue]="catalogue" itemsLabel="events" emptyDescription="No upcoming events have been published.">
         @for (row of catalogue.rows(); track row.id) {
           <article class="panel member-card">
+            @if (originalPhoto('events', row.slug); as photo) {
+              <scx-coach-photo class="member-catalogue-photo" [src]="photo" [name]="row.title" />
+            }
             <h3>{{ row.title }}</h3><p>{{ row.startsAt | date:'medium' }}</p>
             <div class="actions">
               @if (canRegister(row)) {

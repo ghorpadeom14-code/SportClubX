@@ -43,6 +43,7 @@ export interface TrainingEnrollment {
 }
 export interface MemberTrainingProgram {
   id: EntityId; title: string; description: string; sportName: string; requiresMembership: boolean;
+  slug?: string;
   capacity: number | null; remainingSeats: number | null;
   enrollmentBlocker: 'already_enrolled' | 'member_ineligible' | 'membership_required' | 'program_full' | null;
   enrollmentRevision: number;

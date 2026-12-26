@@ -2,17 +2,18 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { ImageFallback } from '../../shared/ui/image-fallback';
 import { Icon } from '../../shared/ui/icon';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import type { EventCardModel } from './public-preview';
 
 @Component({
   selector: 'scx-event-card',
-  imports: [DatePipe, Icon, ImageFallback],
+  imports: [DatePipe, Icon, ImageFallback, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="panel catalogue-card event">
-      @if (event().media; as media) {
-        <div class="event-media media-skeleton">
-          <img [src]="media.poster" [scxImageFallback]="media.poster" alt="" width="760" height="500" loading="lazy" decoding="async">
+      @if (event().photoUrl ?? event().media?.poster; as photo) {
+        <div class="event-media media-skeleton" [class.catalogue-photo]="event().photoUrl">
+          <img [src]="photo" [scxImageFallback]="photo" alt="" width="760" height="500" loading="lazy" decoding="async">
         </div>
       }
       <div class="event-body">
@@ -36,7 +37,9 @@ import type { EventCardModel } from './public-preview';
           @if (event().registrationClosesAt; as cutoff) { <p>Registration deadline {{ cutoff | date: 'medium' }}</p> }
           @if (event().capacity !== undefined) { <p>Published capacity {{ event().capacity }}</p> }
           @if (event().requiresMembership) { <p>Membership required.</p> }
-          <p>Online registration is unavailable.</p>
+          @if (event().registrationAvailable) {
+            <a [routerLink]="['/member']" [queryParams]="{ section: 'events' }">Register in the Member portal</a>
+          } @else { <p>Online registration is unavailable.</p> }
         </details>
       }
       @if (preview()) {
@@ -52,6 +55,7 @@ import type { EventCardModel } from './public-preview';
     :host { display: block; min-width: 0; }
     .event { overflow: hidden; display: flex; flex-direction: column; height: 100%; }
     .event-media { aspect-ratio: 2.15; }
+    .event-media.catalogue-photo { aspect-ratio: 1.5; }
     .event-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .event-body { flex: 1; display: flex; flex-direction: column; padding: clamp(1rem, 2vw, 1.5rem); }
     .event:focus-within { border-color: var(--accent-ink); box-shadow: var(--elevation-shadow); }

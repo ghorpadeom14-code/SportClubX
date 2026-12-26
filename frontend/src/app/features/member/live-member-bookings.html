@@ -28,6 +28,9 @@
           <label>Party size<input #party class="control" type="number" required min="1" value="1"></label>
           <button type="submit" class="button button--primary" [disabled]="action.busy()">Check availability</button>
         </form>
+        @if (facilityPhoto(); as photo) {
+          <scx-coach-photo class="member-catalogue-photo" [src]="photo" [name]="selectedFacility()?.name ?? ''" />
+        }
         <p class="muted">Dates and times are shown in your device’s time zone.</p>
       }
     }

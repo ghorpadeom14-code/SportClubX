@@ -46,6 +46,7 @@
           <h3>{{ facility.name }}</h3>
           <p class="muted">Capacity {{ facility.capacity }}</p>
           @if (facility.memberBookable) { <p class="muted">Listed for member booking</p> }
+          <a class="text-link" [routerLink]="['/facilities', facility.slug]">Explore facility <scx-icon name="arrow" /></a>
         </article>
       }
     </div>
@@ -84,6 +85,9 @@
     @if (data.plans.rows().length > 1) {
       <scx-membership-comparison [plans]="data.plans.rows()" label="Published plan benefits" />
     }
+    @if (selectedTier() && data.plans.rows().length) {
+      <a class="text-link" routerLink="/member" [queryParams]="{ section: 'membership' }">Open Member memberships <scx-icon name="arrow" /></a>
+    }
   </scx-live-catalogue-panel>
 </section>
 
@@ -91,7 +95,7 @@
   <h2 class="display-title" id="live-events-title">Club events</h2>
   <scx-live-catalogue-panel [catalogue]="data.events" itemsLabel="events">
     <div class="three-grid">
-      @for (event of data.events.rows(); track event.id) { <scx-event-card [event]="event" /> }
+      @for (event of data.events.rows(); track event.id) { <scx-event-card [event]="event" [showDetails]="true" /> }
     </div>
   </scx-live-catalogue-panel>
 </section>

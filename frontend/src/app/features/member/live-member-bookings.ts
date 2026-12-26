@@ -9,11 +9,13 @@ import type { Reservation, TimeRange } from '../../data-access/models/participat
 import { Dialog } from '../../shared/ui/dialog';
 import { collectPages } from '../public/directory-data';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
+import { CoachPhoto } from '../public/coach-photo';
+import { originalCataloguePhoto } from '../public/original-catalogue-photo';
 import { memberAction, memberList } from './live-member-data';
 
 @Component({
   selector: 'scx-live-member-bookings',
-  imports: [DatePipe, TitleCasePipe, Dialog, LiveCataloguePanel],
+  imports: [DatePipe, TitleCasePipe, Dialog, LiveCataloguePanel, CoachPhoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-member-bookings.html',
   styleUrl: './live-member.scss',
@@ -29,10 +31,11 @@ export class LiveMemberBookings {
   });
   protected readonly sports = rxResource({ stream: () => collectPages(cursor => this.sportsApi.list({ limit: 100, cursor })) });
   protected readonly chosenFacility = signal('');
-  protected readonly eligibleSports = computed(() => {
-    const facility = this.facilities.hasValue() ? this.facilities.value().find(row => row.id === this.chosenFacility()) : null;
-    return this.sports.hasValue() ? this.sports.value().filter(sport => facility?.sportIds.includes(sport.id)) : [];
-  });
+  protected readonly selectedFacility = computed(() =>
+    this.facilities.hasValue() ? this.facilities.value().find(row => row.id === this.chosenFacility()) : undefined);
+  protected readonly facilityPhoto = computed(() => originalCataloguePhoto('facilities', this.selectedFacility()?.slug));
+  protected readonly eligibleSports = computed(() => this.sports.hasValue()
+    ? this.sports.value().filter(sport => this.selectedFacility()?.sportIds.includes(sport.id)) : []);
   protected readonly query = signal<{ facilityId: string; bounds: AvailabilityQuery } | undefined>(undefined);
   protected readonly availability = rxResource({
     params: this.query, stream: ({ params }) => this.facilitiesApi.availability(params.facilityId, params.bounds),

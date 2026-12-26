@@ -19,6 +19,7 @@ import { Icon } from '../../shared/ui/icon';
   styles: `
     :host { display: block; overflow: hidden; aspect-ratio: 4 / 3; background: var(--surface-muted); }
     :host(:has(img[src^="images/coaches/demo-"])) { aspect-ratio: 1; }
+    :host(:has(img[src^="/images/originals/"][src$=".webp"])) { aspect-ratio: 1.5; }
     img, .fallback { display: block; inline-size: 100%; block-size: 100%; }
     img { object-fit: cover; object-position: center 36%; }
     img[src^="images/coaches/demo-"] { object-position: center top; }

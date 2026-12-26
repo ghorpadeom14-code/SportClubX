@@ -12,13 +12,14 @@ it('sends revisions and refreshes training availability and history after stale 
   const page = fixture.nativeElement as HTMLElement;
   const programs = '/api/v1/member/training-programs/';
   const enrollments = '/api/v1/member/program-enrollments/';
-  const program = { id: '7', title: 'Tennis drills', sportName: 'Tennis', capacity: 1,
+  const program = { id: '7', slug: 'badminton-skills-academy', title: 'Badminton drills', sportName: 'Badminton', capacity: 1,
     remainingSeats: 1, enrollmentBlocker: null, enrollmentRevision: 0 };
   const flush = (url: string, items: unknown[]) => http.expectOne(req => req.url === url).flush({ items, nextCursor: null });
   flush('/api/v1/member/event-attendance/', []);
   flush(enrollments, []);
   flush(programs, [program]);
   fixture.detectChanges();
+  expect(page.querySelector('scx-coach-photo img')?.getAttribute('src')).toBe('/images/originals/programs/badminton-skills-academy.webp');
   function enroll() {
     [...page.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Enroll')!.click();
     http.expectOne('/api/v1/auth/csrf/').flush(null);

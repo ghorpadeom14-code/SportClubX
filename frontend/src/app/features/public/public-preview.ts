@@ -61,6 +61,8 @@ export interface EventCardModel {
   readonly id: string;
   readonly title: string;
   readonly registration: string;
+  readonly photoUrl?: string;
+  readonly registrationAvailable?: boolean;
   readonly kind?: string;
   readonly media?: SportMedia;
   readonly description?: string;

@@ -58,7 +58,7 @@ class MemberTrainingPrograms(APIView):
             elif remaining == 0:
                 blocker = "program_full"
             return {
-                "id": str(program.pk), "title": program.title, "description": program.description,
+                "id": str(program.pk), "slug": program.slug, "title": program.title, "description": program.description,
                 "sportName": program.sport.name, "requiresMembership": program.requires_membership,
                 "capacity": program.enrollment_limit, "remainingSeats": remaining, "enrollmentBlocker": blocker,
                 "enrollmentRevision": program.own_revision or 0,

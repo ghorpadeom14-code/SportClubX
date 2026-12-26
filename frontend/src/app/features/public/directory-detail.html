@@ -41,10 +41,14 @@
                   @if (!isPreview) { <scx-coach-photo [src]="program.photoUrl ?? undefined" [alt]="program.title" [name]="program.title" /> }
                   <h3>{{ program.title }}</h3>
                   <p>{{ program.description }}</p>
+                  @if (program.enrollmentLimit; as limit) { <p>Capacity {{ limit }}</p> }
                   @if (program.requiresMembership) { <span class="status-badge">Membership required</span> }
                 </article>
               }
             </div>
+            @if (!isPreview) {
+              <a class="text-link" routerLink="/member" [queryParams]="{ section: 'training' }">Open Member training <scx-icon name="arrow" /></a>
+            }
           } @else { <p class="muted">No programs are published for this sport.</p> }
         }
       </section>
@@ -108,10 +112,15 @@
           </section>
           <section class="panel fact" aria-labelledby="booking-title">
             <h2 id="booking-title">Booking</h2>
-            @if (entry.memberBookable) { <p>This facility is listed for member booking.</p> }
-            @else if (entry.memberBookable === false) { <p>Member booking is unavailable for this facility.</p> }
-            <p class="muted">Booking times and availability are unavailable.</p>
-            <a class="button button--outline button--small" routerLink="/member">View member booking preview <scx-icon name="diagonal" /></a>
+            @if (!isPreview && entry.memberBookable) {
+              <p>Check current slots and eligibility in the Member portal.</p>
+              <a class="button button--outline button--small" routerLink="/member" [queryParams]="{ section: 'reservations' }">Check Member availability <scx-icon name="diagonal" /></a>
+            } @else {
+              <p class="muted">Booking times and availability are unavailable.</p>
+              @if (isPreview) {
+                <a class="button button--outline button--small" routerLink="/member">View member booking preview <scx-icon name="diagonal" /></a>
+              }
+            }
           </section>
         } @else {
           <section class="panel fact" aria-labelledby="qualifications-title">
