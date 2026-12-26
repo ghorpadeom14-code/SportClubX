@@ -47,6 +47,7 @@ urlpatterns += [
     path("member/reservations/<int:pk>/cancellation/", ops.MemberCancel.as_view()),
     path("member/reservations/<int:pk>/reschedule/", ops.MemberReschedule.as_view()),
     path("member/memberships/", ops.MembershipList.as_view()),
+    path("member/memberships/activation/", ops.MembershipActivation.as_view()),
     path("member/memberships/<int:pk>/", ops.MembershipList.as_view()),
     path("member/pass/", ops.MemberPass.as_view()),
     path("member/training-programs/", training.MemberTrainingPrograms.as_view()),

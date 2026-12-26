@@ -271,6 +271,7 @@ class SelfProfileSerializer(ProfileSerializer):
         return {
             "id": str(term.pk), "planVersionId": str(plan.pk), "planCode": plan.plan_code, "planName": plan.plan_name,
             "effectiveStatus": Membership.Status.ACTIVE, "startsAt": term.starts_at, "endsAt": term.ends_at,
+            "activationKind": term.activation_kind,
             "includedBenefits": [label for label in benefits if isinstance(label, str)] if isinstance(benefits, list) else [],
         }
 

@@ -1,11 +1,12 @@
 <div class="member-live">
   <section class="panel member-card" aria-labelledby="availability-heading">
     <h2 id="availability-heading">Find availability</h2>
+    <p class="muted">Club dates and times are shown in IST (Asia/Kolkata).</p>
     @if (move()) {
-      <p role="status">Choose a new slot to reschedule your reservation. Your current reservation remains held until the change succeeds.</p>
-      <button type="button" class="button button--outline button--small" (click)="move.set(null); query.set(undefined)">Stop rescheduling</button>
+      <p role="status">Choose a new slot. Your current reservation remains held until the change succeeds.</p>
+      <button type="button" class="button button--outline button--small" [disabled]="action.busy()" (click)="beginMove(null)">Stop rescheduling</button>
     }
-    @if (facilities.isLoading() || sports.isLoading()) { <p role="status">Loading facilities and sports…</p> }
+    @if (facilities.isLoading() || sports.isLoading()) { <p role="status">Loading facilities and sports...</p> }
     @if (facilities.error() || sports.error()) {
       <p role="alert">Facility and sport choices could not be loaded.</p>
       <button type="button" class="button button--outline" (click)="facilities.reload(); sports.reload()">Retry choices</button>
@@ -13,40 +14,96 @@
     @if (facilities.hasValue() && sports.hasValue()) {
       @if (!facilities.value().length) { <p>No published facilities are available for member booking.</p> }
       @else {
-        <form class="member-form" (input)="query.set(undefined)"
-          (submit)="$event.preventDefault(); search(facility.value, sport.value, day.value, minutes.valueAsNumber, party.valueAsNumber)">
-          <label>Facility<select #facility class="control" required (change)="chosenFacility.set(facility.value); query.set(undefined)">
+        <fieldset class="member-form booking-filters" [disabled]="action.busy()">
+          <legend class="sr-only">Booking preferences</legend>
+          <label>Facility<select #facility class="control" [value]="chosenFacility()" (change)="selectFacility(facility.value)">
             <option value="">Choose a facility</option>
             @for (row of facilities.value(); track row.id) { <option [value]="row.id">{{ row.name }} (capacity {{ row.capacity }})</option> }
           </select></label>
-          <label>Sport<select #sport class="control" required [disabled]="!eligibleSports().length">
-            <option value="">Choose a sport</option>
-            @for (row of eligibleSports(); track row.id) { <option [value]="row.id">{{ row.name }}</option> }
+          <label>Sport<select #sport class="control" [disabled]="!eligibleSports().length" (change)="changeSport(sport.value)">
+            <option value="" [selected]="!chosenSport()">Choose a sport</option>
+            @for (row of eligibleSports(); track row.id) { <option [value]="row.id" [selected]="row.id === chosenSport()">{{ row.name }}</option> }
           </select></label>
-          <label>Date<input #day class="control" type="date" required></label>
-          <label>Duration (minutes)<input #minutes class="control" type="number" required min="1" max="1440" value="60"></label>
-          <label>Party size<input #party class="control" type="number" required min="1" value="1"></label>
-          <button type="submit" class="button button--primary" [disabled]="action.busy()">Check availability</button>
-        </form>
+          <label>Party size<input #party class="control" type="number" min="1" [max]="selectedFacility()?.capacity ?? 1"
+            [value]="partySize()" (change)="changeParty(party.valueAsNumber)"></label>
+          @if (calendar.hasValue() && calendar.value().durations.length) {
+            <label>Duration<select #slotLength class="control"
+              (change)="changeDuration(+slotLength.value)">
+              @if (!calendar.value().durations.includes(duration())) { <option value="" disabled selected>Choose duration</option> }
+              @for (minutes of calendar.value().durations; track minutes) { <option [value]="minutes" [selected]="minutes === duration()">{{ minutes }} minutes</option> }
+            </select></label>
+          }
+        </fieldset>
+        @if (selectedFacility() && !eligibleSports().length) { <p>No published sports are bookable at this facility.</p> }
+        @if (selectedFacility() && !(partySize() >= 1 && partySize() <= selectedFacility()!.capacity && partySize() % 1 === 0)) {
+          <p role="alert">Choose a whole party size within the facility capacity.</p>
+        }
         @if (facilityPhoto(); as photo) {
           <scx-coach-photo class="member-catalogue-photo" [src]="photo" [name]="selectedFacility()?.name ?? ''" />
         }
-        <p class="muted">Club dates and times are shown in Asia/Kolkata (IST).</p>
       }
     }
-    @if (availability.isLoading()) { <p role="status">Checking available slots…</p> }
+    @if (calendar.isLoading()) { <p role="status">Loading booking dates...</p> }
+    @if (calendar.error(); as failure) {
+      <p role="alert">{{ availabilityError(failure) }}</p>
+      <button type="button" class="button button--outline" (click)="calendar.reload()">Retry calendar</button>
+    }
+    @if (calendar.hasValue()) {
+      @let data = calendar.value();
+      @if (data.message) {
+        <p role="status">{{ data.message }}</p>
+        <a class="text-link" routerLink="/member" [queryParams]="{ section: 'membership' }">View membership</a>
+      } @else {
+        @if (data.earliestDate) {
+          <p>Bookable dates from <strong>{{ data.earliestDate | date:'mediumDate' }}</strong>
+            through <strong>{{ data.latestDate | date:'mediumDate' }}</strong>.
+            Next available: {{ data.earliestDate | date:'mediumDate' }}.</p>
+        } @else {
+          <p role="status">No bookable dates match these choices. Try another facility, duration, or party size.</p>
+        }
+        @if (data.earliestDate || data.days.length) {
+          <div class="booking-calendar-header">
+            <button type="button" class="button button--outline button--small" [disabled]="!data.previousMonth || action.busy()"
+              (click)="changeMonth(data.previousMonth)">Previous month</button>
+            <h3 aria-live="polite">{{ data.month + '-01' | date:'MMMM yyyy' }}</h3>
+            <button type="button" class="button button--outline button--small" [disabled]="!data.nextMonth || action.busy()"
+              (click)="changeMonth(data.nextMonth)">Next month</button>
+          </div>
+          @if (!calendar.isLoading()) {
+            <div class="booking-days" aria-label="Dates in the selected month">
+              @for (day of days(); track day.date) {
+                <button type="button" class="button button--outline booking-day"
+                  [attr.aria-pressed]="date() === day.date" [disabled]="!day.availableSlots || action.busy()"
+                  (click)="chooseDate(day.date, day.availableSlots)">
+                  <span>{{ day.date | date:'EEE d' }}</span>
+                  <small>{{ day.availableSlots ? day.availableSlots + ' available' : statusLabels[day.status] }}</small>
+                  @if (day.date === data.earliestDate) { <small>Next available</small> }
+                </button>
+              }
+            </div>
+          }
+        }
+      }
+    }
+    @if (date(); as selectedDate) { <h3>Time slots for {{ selectedDate | date:'mediumDate' }}</h3> }
+    @if (availability.isLoading()) { <p role="status">Checking available slots...</p> }
     @if (availability.error(); as failure) {
       <p role="alert">{{ availabilityError(failure) }}</p>
       <button type="button" class="button button--outline" (click)="availability.reload()">Retry availability</button>
     }
-    @if (availability.hasValue()) {
-      <div class="actions">
-        @for (slot of availability.value().slots; track slot.startsAt) {
-          <button type="button" class="button button--outline" [disabled]="action.busy()" (click)="reserve(slot)">
-            {{ move() ? 'Move to' : 'Book' }} {{ slot.startsAt | date:'shortTime':'+0530' }} – {{ slot.endsAt | date:'shortTime':'+0530' }}
+    @if (availability.hasValue() && !availability.isLoading()) {
+      <div class="actions" aria-label="Available time slots">
+        @for (slot of availability.value().slots; track slot.startsAt + slot.endsAt) {
+          <button type="button" class="button button--outline" [disabled]="action.busy()"
+            [attr.aria-pressed]="selectedSlot()?.startsAt === slot.startsAt" (click)="selectedSlot.set(slot)">
+            {{ slot.startsAt | date:'shortTime':'+0530' }} to {{ slot.endsAt | date:'shortTime':'+0530' }}
           </button>
-        } @empty { <p>No matching slots. Try another date or duration.</p> }
+        } @empty { <p>No matching slots remain on this date. Choose another available date.</p> }
       </div>
+      @if (availability.value().slots.length) {
+        <button type="button" class="button button--primary booking-confirm" [disabled]="!selectedSlot() || action.busy()"
+          (click)="reserve()">{{ action.busy() ? 'Saving...' : move() ? 'Confirm reschedule' : 'Confirm booking' }}</button>
+      }
     }
     @if (action.error() && !cancel()) { <p class="member-error" role="alert">{{ action.error() }}</p> }
   </section>

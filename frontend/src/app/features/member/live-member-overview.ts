@@ -32,7 +32,8 @@ export class LiveMemberOverview {
       quickActions: [{ section: 'reservations', label: 'Find a booking' }, { section: 'membership', label: 'View membership' },
         { section: 'events', label: 'Browse events' }, { section: 'payments', label: 'View invoices' }],
       metrics: data ? [
-        { label: 'Membership', icon: 'card', detail: membership ? 'Active membership' : 'View membership history',
+        { label: 'Membership', icon: 'card', detail: membership?.activationKind === 'COMPLIMENTARY' ? 'Active complimentary membership' :
+          membership ? 'Active membership' : 'View membership history',
           reading: { state: 'ready', value: membership?.planName ?? 'None' } },
         { label: 'Upcoming bookings', icon: 'calendar', detail: 'Shown in this summary',
           reading: { state: 'ready', value: data.upcomingBookings?.length ?? 0 } },

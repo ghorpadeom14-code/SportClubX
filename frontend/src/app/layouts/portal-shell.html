@@ -97,7 +97,7 @@
           @case ('reservations') { <scx-live-member-bookings /> }
           @case ('events') { <scx-live-member-events /> }
           @case ('training') { <scx-live-member-events [training]="true" /> }
-          @case ('membership') { <scx-live-member-finance [membership]="true" /> }
+          @case ('membership') { <scx-live-member-finance [membership]="true" (activated)="profileStore()?.reload()" /> }
           @case ('payments') { <scx-live-member-finance /> }
           @case ('notifications') { <scx-live-member-inbox /> }
         }

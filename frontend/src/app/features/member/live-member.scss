@@ -9,3 +9,10 @@
 .member-form .control { width: 100%; min-width: 0; }
 .member-form button { align-self: end; justify-self: start; }
 .member-error { color: var(--danger); }
+.booking-filters { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.booking-calendar-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.booking-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: .4rem; }
+.booking-day { display: grid; justify-items: start; align-content: start; gap: .15rem; padding: .45rem; min-height: 3.65rem; }
+.booking-day small { font-weight: 500; text-align: start; }
+.member-live button[aria-pressed='true'] { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.booking-confirm { justify-self: start; }

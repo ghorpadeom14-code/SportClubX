@@ -36,6 +36,24 @@ export interface FacilityAvailability {
   readonly slots: readonly TimeRange[];
 }
 
+export interface BookingCalendarDay {
+  readonly date: string;
+  readonly status: 'AVAILABLE' | 'FULLY_BOOKED' | 'UNAVAILABLE';
+  readonly availableSlots: number;
+}
+
+export interface BookingCalendar {
+  readonly timezone: string;
+  readonly month: string;
+  readonly earliestDate: string | null;
+  readonly latestDate: string | null;
+  readonly previousMonth: string | null;
+  readonly nextMonth: string | null;
+  readonly days: readonly BookingCalendarDay[];
+  readonly durations: readonly number[];
+  readonly message: string | null;
+}
+
 export type ScheduleResource = 'FACILITY' | 'COACH';
 export type ScheduleBlockState = 'ACTIVE' | 'RELEASED';
 

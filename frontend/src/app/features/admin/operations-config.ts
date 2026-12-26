@@ -66,7 +66,7 @@ const eventFields = [
 ];
 
 export const columns: Record<OperationTab, readonly [string, string][]> = {
-  subscriptions: [['memberId', 'Member ID'], ['planCode', 'Plan'], ['effectiveStatus', 'Status'], ['startsAt', 'Starts'], ['endsAt', 'Ends']],
+  subscriptions: [['memberId', 'Member ID'], ['planCode', 'Plan'], ['activationKind', 'Activation'], ['effectiveStatus', 'Status'], ['startsAt', 'Starts'], ['endsAt', 'Ends']],
   plans: [['planName', 'Plan'], ['planCode', 'Code'], ['price', 'Price'], ['currency', 'Currency'], ['published', 'Published']],
   slots: [['facilityId', 'Facility ID'], ['startsAt', 'Starts'], ['endsAt', 'Ends'], ['isOpen', 'Open']],
   hours: [],
@@ -118,7 +118,8 @@ export function rowCommands(tab: OperationTab, scope: string, row: OperationRow)
       if (['PENDING', 'SCHEDULED', 'ACTIVE'].includes(String(row['effectiveStatus']))) actions.push(
         { label: 'Cancel subscription', method: 'POST', path: [...path, 'actions'], fixed: { action: 'CANCEL' } },
       );
-      if (['SCHEDULED', 'ACTIVE', 'EXPIRED'].includes(String(row['effectiveStatus']))) actions.push(
+      if (row['activationKind'] !== 'COMPLIMENTARY' &&
+          ['SCHEDULED', 'ACTIVE', 'EXPIRED'].includes(String(row['effectiveStatus']))) actions.push(
         { label: 'Renew subscription', method: 'POST', path: [...path, 'actions'], fixed: { action: 'RENEW' },
           fields: [text('planVersionId', 'Replacement plan ID (optional)', true)] },
       );

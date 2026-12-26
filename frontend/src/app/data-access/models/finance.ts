@@ -18,11 +18,14 @@ export interface PlanVersion {
 
 export type MembershipStatus = 'PENDING' | 'SCHEDULED' | 'ACTIVE' | 'EXPIRED' | 'CANCELED' | 'SUSPENDED';
 
+export type MembershipKind = 'INVOICED' | 'COMPLIMENTARY';
+
 export interface Membership {
   readonly id: EntityId;
   readonly memberId: EntityId;
   readonly planVersionId: EntityId;
   readonly planCode: PlanCode;
+  readonly activationKind?: MembershipKind;
   readonly priorTermId?: EntityId | null;
   readonly startsAt?: Timestamp | null;
   readonly endsAt?: Timestamp | null;
@@ -36,6 +39,7 @@ export interface MemberPass {
   readonly displayName: string;
   readonly planCode?: PlanCode | null;
   readonly effectiveStatus: MembershipStatus | 'NONE';
+  readonly activationKind?: MembershipKind | null;
   readonly validThrough?: Timestamp | null;
   readonly evaluatedAt: Timestamp;
 }
