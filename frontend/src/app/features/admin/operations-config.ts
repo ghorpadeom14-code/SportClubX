@@ -71,7 +71,7 @@ export const columns: Record<OperationTab, readonly [string, string][]> = {
   slots: [['facilityId', 'Facility ID'], ['startsAt', 'Starts'], ['endsAt', 'Ends'], ['isOpen', 'Open']],
   hours: [],
   blackouts: [['startsAt', 'Starts'], ['endsAt', 'Ends'], ['reason', 'Reason'], ['releasedAt', 'Released']],
-  reservations: [['memberId', 'Member ID'], ['facilityId', 'Facility ID'], ['startsAt', 'Starts'], ['status', 'Status']],
+  reservations: [['memberName', 'Member'], ['facilityName', 'Facility'], ['startsAt', 'Starts'], ['status', 'Status']],
   events: [['title', 'Event'], ['startsAt', 'Starts'], ['status', 'Status'], ['capacity', 'Capacity'], ['published', 'Published']],
   registrations: [['memberNo', 'Member'], ['memberName', 'Name'], ['status', 'Status'], ['attendance', 'Attendance']],
   invoices: [['invoiceNo', 'Invoice'], ['memberId', 'Member ID'], ['chargeTotal', 'Total'], ['outstanding', 'Outstanding'], ['currency', 'Currency']],

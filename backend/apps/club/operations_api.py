@@ -336,7 +336,7 @@ def list_data(request, qs, project, sorts, default):
     return paginate(request, qs, lambda items, many: DataListSerializer(items, project), sorts, default)
 
 
-def booking_list(request, qs):
+def booking_list(request, qs, project=booking_data):
     for parameter, field in (("facilityId", "slot__facility_id"), ("memberId", "member_id")):
         if parameter in request.query_params:
             qs = qs.filter(**{field: query_id(request.query_params[parameter])})
@@ -345,19 +345,28 @@ def booking_list(request, qs):
         qs = qs.filter(status=status)
     qs = date_filters(request, qs, "slot__starts_at")
     qs = qs.annotate(slot_start=F("slot__starts_at"))
-    return list_data(request, qs, booking_data, {"startsAt": "slot_start", "-startsAt": "-slot_start"}, "-startsAt")
+    return list_data(request, qs, project, {"startsAt": "slot_start", "-startsAt": "-slot_start"}, "-startsAt")
 
 
 class StaffBookings(APIView):
     permission_classes = [ClubAdmin]
 
     def get(self, request):
-        qs = Booking.objects.select_related("slot")
+        qs = Booking.objects.select_related("slot__facility", "member__user")
         search = request.query_params.get("q", "").strip()
         if search:
             number = search.removeprefix("M")
             qs = qs.filter(Q(pk=query_id(number)) | Q(member_id=query_id(number))) if number.isascii() and number.isdigit() else qs.none()
-        return booking_list(request, qs)
+        return booking_list(request, qs, staff_booking_data)
+
+
+def staff_booking_data(booking):
+    member = getattr(booking, "member", None)
+    facility = getattr(booking.slot, "facility", None)
+    return booking_data(booking) | {
+        "memberName": (member.display_name.strip() or member.user.get_full_name().strip() or None) if member else None,
+        "facilityName": (facility.name.strip() or None) if facility else None,
+    }
 
 
 class StaffBookingAction(APIView):

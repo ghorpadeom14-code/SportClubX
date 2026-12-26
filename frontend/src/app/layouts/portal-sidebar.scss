@@ -1,0 +1,42 @@
+.sidebar {
+  position: sticky; inset-block-start: 0; align-self: start; block-size: 100dvh; min-block-size: 0;
+  padding: 1.15rem .75rem .65rem; display: flex; flex-direction: column; gap: .45rem;
+  background: #102a2a; color: var(--ink);
+}
+.member .sidebar { background: #123832; }
+.super .sidebar { background: var(--midnight-forest); }
+.sidebar-brand { display: inline-flex; align-self: flex-start; flex: none; margin: .05rem .55rem .55rem; }
+.desktop-links { min-block-size: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; padding: .18rem; }
+.nav-group { display: grid; gap: .125rem; }
+.nav-group + .nav-group { margin-block-start: .65rem; padding-block-start: .65rem; border-block-start: 1px solid var(--border); }
+.nav-heading {
+  padding: .12rem .65rem .23rem; color: var(--ink-muted); font-size: .68rem; font-weight: 800;
+  letter-spacing: .055em; text-transform: uppercase;
+}
+.side-links button, .side-links a, .sidebar-exit {
+  width: 100%; display: flex; align-items: center; gap: .65rem; min-height: 38px; border: 0; padding: .42rem .65rem;
+  background: transparent; color: var(--ink); font-size: .85rem; text-align: start; text-decoration: none;
+  font-weight: 700; border-radius: var(--radius-sm); transition: background-color var(--motion-duration-fast);
+}
+.side-links button:hover, .side-links a:hover, .sidebar-exit:hover { background: var(--hover-surface); }
+.side-links .current { color: var(--accent-ink); background: var(--surface-muted); }
+.side-links scx-icon, .sidebar-exit scx-icon { flex: 0 0 1.05rem; inline-size: 1.05rem; block-size: 1.05rem; }
+.side-links :focus-visible, .sidebar-exit:focus-visible, .sidebar-brand:focus-visible {
+  outline: 2px solid var(--accent-ink); outline-offset: -2px;
+}
+.sidebar-exit { margin-top: auto; flex: none; border-block-start: 1px solid var(--border); color: var(--ink-muted); }
+.mobile-links > a { margin-block-start: .75rem; }
+.mobile-links button, .mobile-links a { min-height: 46px; }
+@media (min-width: 901px) {
+  .compact .sidebar { padding-inline: .4rem; }
+  .compact .sidebar-brand { align-self: center; margin-inline: 0; }
+  .compact .nav-heading { display: none; }
+  .compact .side-links a, .compact .sidebar-exit { justify-content: center; }
+}
+.mobile-links .current { background: var(--surface-muted); color: var(--accent-ink); }
+
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .drawer-toggle { display: inline-flex; }
+  .desktop-toggle { display: none; }
+}

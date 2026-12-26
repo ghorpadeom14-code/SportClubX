@@ -70,6 +70,20 @@ describe('Live Admin operations', () => {
     read(test.path).flush(envelope(test.row));
   });
 
+  it('shows booking names and reserves numeric IDs for record details', () => {
+    const ui = mount('reservations');
+    read('reservations/').flush(envelope({
+      id: '8', memberId: '27', facilityId: '19', memberName: 'Named Member', facilityName: 'North Court', status: 'CONFIRMED',
+    }));
+    ui.fixture.detectChanges();
+    expect(ui.page.querySelector('table')?.textContent).toContain('Named Member');
+    expect(ui.page.querySelector('table')?.textContent).toContain('North Court');
+    ui.click('View details');
+    ui.fixture.detectChanges();
+    expect(ui.page.querySelector('dialog')?.textContent).toContain('Member ID27');
+    expect(ui.page.querySelector('dialog')?.textContent).toContain('Facility ID19');
+  });
+
   it('shows financial conflicts and refreshes only when the server succeeds', () => {
     const ui = mount('payments');
     read('payments/').flush(envelope({ id: '8', verificationStatus: 'PENDING' }));

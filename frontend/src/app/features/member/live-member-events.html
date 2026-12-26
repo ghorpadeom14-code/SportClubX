@@ -35,14 +35,7 @@
         }
       </scx-live-catalogue-panel>
     </section>
-    <section><h2>Event attendance</h2>
-      <scx-live-catalogue-panel [catalogue]="attendance" itemsLabel="attendance records" emptyDescription="No event attendance has been recorded.">
-        @for (row of attendance.rows(); track row.id) {
-          <article class="panel member-card"><h3>{{ row.eventTitle }}</h3><p>{{ row.status | titlecase }} · {{ row.markedAt | date:'medium' }}</p></article>
-        }
-      </scx-live-catalogue-panel>
-    </section>
-  } @else {
+  } @else if (!attendanceOnly()) {
     @if (action.error() && !withdrawal()) { <p role="alert" class="member-error">{{ action.error() }}</p> }
     <section><h2>Your event registrations</h2>
       <scx-live-catalogue-panel [catalogue]="registrations" itemsLabel="registrations" emptyDescription="You have no event registrations.">
@@ -74,6 +67,15 @@
               }
             </div>
           </article>
+        }
+      </scx-live-catalogue-panel>
+    </section>
+  }
+  @if (training() || attendanceOnly()) {
+    <section><h2>Event attendance</h2>
+      <scx-live-catalogue-panel [catalogue]="attendance" itemsLabel="attendance records" emptyDescription="No event attendance has been recorded.">
+        @for (row of attendance.rows(); track row.id) {
+          <article class="panel member-card"><h3>{{ row.eventTitle }}</h3><p>{{ row.status | titlecase }} · {{ row.markedAt | date:'medium' }}</p></article>
         }
       </scx-live-catalogue-panel>
     </section>

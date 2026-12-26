@@ -1,27 +1,17 @@
 <div class="portal" [class.member]="portalKind() === 'member'" [class.super]="portalKind() === 'super-admin'" [class.compact]="demoActive() && collapsed()">
   <aside id="portal-sidebar" class="sidebar forest-dark">
     <a routerLink="/" class="sidebar-brand" aria-label="SportClubX home"><scx-brand [onDark]="true" [symbol]="demoActive() && collapsed()" /></a>
-    <p class="sidebar-label">{{ config().section }}</p>
-    <nav class="side-links" [attr.aria-label]="config().title + ' navigation'">
-      @for (item of config().items; track item.id) {
-        @if (demoActive()) {
-          <a routerLink="/member" [queryParams]="item.id === 'overview' ? {} : { section: item.id }"
-            [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null" [title]="item.label">
-            <scx-icon [name]="item.icon" /><span [class.sr-only]="collapsed()">{{ item.label }}</span>
-          </a>
-        } @else {
-          <button type="button" [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null"
-            (click)="choose(item.id)"><scx-icon [name]="item.icon" /> {{ item.label }}</button>
-        }
-      }
+    <nav class="side-links desktop-links" [attr.aria-label]="config().title + ' navigation'">
+      <ng-container [ngTemplateOutlet]="navGroups" />
     </nav>
-    <a routerLink="/" class="sidebar-exit"><scx-icon name="diagonal" /> <span [class.sr-only]="demoActive() && collapsed()">Club website</span></a>
+    <a routerLink="/" class="sidebar-exit"><scx-icon name="diagonal" /> <span [class.sr-only]="demoActive() && collapsed()">Club Website</span></a>
   </aside>
 
   <div class="workspace">
     <header class="workspace-header">
       <div class="workspace-header-start">
-        <button class="icon-button drawer-toggle" type="button" aria-label="Open portal navigation" (click)="drawer.open()"><scx-icon name="menu" /></button>
+        <button class="icon-button drawer-toggle" type="button" aria-label="Open portal navigation" aria-controls="portal-mobile-nav"
+          [attr.aria-expanded]="drawerOpen()" (click)="drawer.open(); drawerOpen.set(true)"><scx-icon name="menu" /></button>
         @if (demoActive()) {
           <button class="icon-button desktop-toggle" type="button" aria-controls="portal-sidebar"
             [attr.aria-expanded]="!collapsed()" [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
@@ -97,6 +87,7 @@
           @case ('reservations') { <scx-live-member-bookings /> }
           @case ('events') { <scx-live-member-events /> }
           @case ('training') { <scx-live-member-events [training]="true" /> }
+          @case ('attendance') { <scx-live-member-events [attendanceOnly]="true" /> }
           @case ('membership') { <scx-live-member-finance [membership]="true" (activated)="profileStore()?.reload()" /> }
           @case ('payments') { <scx-live-member-finance /> }
           @case ('notifications') { <scx-live-member-inbox /> }
@@ -138,13 +129,29 @@
   </div>
 </div>
 
-<scx-dialog #drawer [title]="config().title" [drawer]="true">
-  <nav class="side-links mobile-links" aria-label="Portal navigation">
-    @for (item of config().items; track item.id) {
-      <button type="button" [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null"
-        (click)="choose(item.id); drawer.close()"><scx-icon [name]="item.icon" /> {{ item.label }}</button>
-    }
-    <a routerLink="/" (click)="drawer.close()">Club website <scx-icon name="diagonal" /></a>
+<ng-template #navGroups let-mobile="mobile">
+  @for (group of navigation(); track group.heading) {
+    <div class="nav-group" role="group" [attr.aria-label]="group.heading">
+      <p class="nav-heading" aria-hidden="true">{{ group.heading }}</p>
+      @for (item of group.items; track item.id) {
+        @if (demoActive() && !mobile) {
+          <a routerLink="/member" [queryParams]="item.id === 'overview' ? {} : { section: item.id }"
+            [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null" [title]="item.label">
+            <scx-icon [name]="item.icon" /><span [class.sr-only]="collapsed()">{{ item.label }}</span>
+          </a>
+        } @else {
+          <button type="button" [class.current]="item.id === sectionId()" [attr.aria-current]="item.id === sectionId() ? 'page' : null"
+            (click)="mobile && drawer.close(); choose(item.id, true)"><scx-icon [name]="item.icon" /><span>{{ item.label }}</span></button>
+        }
+      }
+    </div>
+  }
+</ng-template>
+
+<scx-dialog #drawer [title]="config().title" [drawer]="true" (closed)="drawerOpen.set(false)">
+  <nav id="portal-mobile-nav" class="side-links mobile-links" [attr.aria-label]="config().title + ' navigation'">
+    <ng-container [ngTemplateOutlet]="navGroups" [ngTemplateOutletContext]="{ mobile: true }" />
+    <a routerLink="/" (click)="drawer.close()"><scx-icon name="diagonal" /> Club Website</a>
   </nav>
 </scx-dialog>
 

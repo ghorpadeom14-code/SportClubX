@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { CATALOGUE_MODE } from '../data-access/catalogue-mode';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -37,11 +38,31 @@ import { FacilitiesTablePreview } from './facilities-table-preview';
 import { PortalProfile } from './portal-profile';
 import { PortalKind, portalPreviews, type PortalPreview } from './portal-previews';
 
+const portalGroups = {
+  admin: [
+    ['Dashboard', ['overview']],
+    ['Club Management', ['members', 'sports', 'facilities', 'coaches', 'programs']],
+    ['Operations', ['schedule', 'bookings', 'events', 'memberships', 'finance']],
+    ['Administration', ['admin-management', 'account', 'settings']],
+  ],
+  member: [
+    ['Dashboard', ['overview']],
+    ['My Activities', ['reservations', 'training', 'events', 'attendance', 'sports']],
+    ['Membership & Billing', ['membership', 'payments']],
+    ['My Account', ['notifications', 'account', 'settings']],
+  ],
+} as const;
+
+const memberLabels: Record<string, string> = {
+  reservations: 'My Bookings', training: 'Training & Sessions', events: 'Events',
+  membership: 'My Membership', payments: 'Payments & Invoices',
+};
+
 @Component({
   selector: 'scx-portal-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, BrandLogo, Dialog, Icon, PreviewState, ThemeControl, PortalProfile,
+    RouterLink, NgTemplateOutlet, BrandLogo, Dialog, Icon, PreviewState, ThemeControl, PortalProfile,
     DashboardFeed, PortalDashboard, FacilitiesTablePreview, AnalyticsPreview, StaffAccessPreview,
     DemoActivities, DemoAccount, DemoInbox, DemoFinance, MemberProfilePage, LiveCoaches, LiveAdminDashboard, LiveCatalogueAdmin, LiveMembers,
     LiveMemberOverview, LiveMemberBookings, LiveMemberEvents, LiveMemberFinance, LiveMemberInbox,
@@ -49,7 +70,7 @@ import { PortalKind, portalPreviews, type PortalPreview } from './portal-preview
   ],
   providers: [MemberProfileStore],
   templateUrl: './portal-shell.html',
-  styleUrl: './portal-shell.scss',
+  styleUrls: ['./portal-shell.scss', './portal-sidebar.scss'],
 })
 export class PortalShell {
   readonly portalKind = input.required<PortalKind>();
@@ -77,6 +98,7 @@ export class PortalShell {
   private readonly injector = inject(Injector);
   protected readonly collapsed = signal(false);
   protected readonly liveInboxOpen = signal(false);
+  protected readonly drawerOpen = signal(false);
   protected readonly demoStore = computed(() => this.demoActive() ? this.injector.get(MemberDemoStore) : null);
   protected readonly demoName = computed(() => this.demoStore()?.data().profile.name ?? '');
   protected readonly demoInitials = computed(() => this.demoName().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase());
@@ -89,9 +111,22 @@ export class PortalShell {
         description: 'Manage access to club administration.' }] : []),
     ] };
     return this.liveMember() ? {
-      ...view, items: [...view.items, { id: 'notifications', label: 'Notifications', icon: 'bell' as const,
-        description: 'Read updates about your club activity.' }],
+      ...view, items: [...view.items,
+        { id: 'notifications', label: 'Notifications', icon: 'bell' as const, description: 'Read club activity updates.' },
+        { id: 'attendance', label: 'Attendance', icon: 'check' as const, description: 'Review your event attendance.' },
+      ],
     } : view;
+  });
+  protected readonly navigation = computed(() => {
+    const kind = this.portalKind();
+    const items = this.config().items;
+    if (kind === 'super-admin') return [{ heading: this.config().section, items }];
+    const titles = kind === 'member' && !this.demoActive() ? memberLabels : { finance: 'Invoices & Payments' } as Record<string, string>;
+    const links = new Map(items.map(item => [item.id, { ...item, label: titles[item.id] ?? item.label }]));
+    return portalGroups[kind].map(([heading, ids]) => ({
+      heading,
+      items: ids.flatMap(id => links.has(id) ? [links.get(id)!] : []),
+    })).filter(group => group.items.length);
   });
   protected readonly sectionId = computed(() => {
     if (!this.demoActive() && !this.liveAdmin() && !this.profileStore()) return this.localSection();

@@ -162,6 +162,8 @@ class StageOneTests(TestCase):
             return next(row for row in response.json()["items"] if row["id"] == booking_id)
 
         self.assertEqual(staff_booking()["status"], "CONFIRMED")
+        self.assertEqual(staff_booking()["memberName"], self.member.display_name)
+        self.assertEqual(staff_booking()["facilityName"], self.facility.name)
         self.assertEqual(self.client.get(BOOK).json()["items"][0]["id"], booking_id)
         self.assertEqual(self.client.get(ROOT + "member/dashboard/").json()["upcomingBookings"][0]["id"], booking_id)
         self.assertEqual(self.client.post(BOOK + booking_id + "/cancellation/").status_code, 200)

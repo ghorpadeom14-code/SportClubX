@@ -19,6 +19,7 @@ import { memberAction, memberList } from './live-member-data';
 })
 export class LiveMemberEvents {
   readonly training = input(false);
+  readonly attendanceOnly = input(false);
   protected readonly originalPhoto = originalCataloguePhoto;
   private readonly events = inject(EventsApi);
   private readonly bookings = inject(BookingsApi);
@@ -42,8 +43,10 @@ export class LiveMemberEvents {
   constructor() {
     effect(() => {
       const training = this.training();
+      const attendanceOnly = this.attendanceOnly();
       untracked(() => {
-        if (training) { this.attendance.load(); this.enrollments.load(); this.programs.load(); }
+        if (attendanceOnly) this.attendance.load();
+        else if (training) { this.attendance.load(); this.enrollments.load(); this.programs.load(); }
         else { this.registrations.load(); this.catalogue.load(); }
       });
     });

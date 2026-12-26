@@ -66,6 +66,9 @@ export class LiveOperationTable {
   ngOnInit(): void { if (this.view() !== 'hours') this.list.load(); }
 
   protected format(value: unknown, key: string): string | number {
+    if ((key === 'memberName' || key === 'facilityName') && (typeof value !== 'string' || !value.trim())) {
+      return 'Name unavailable';
+    }
     if (value === null || value === undefined || value === '') return '—';
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';
     if (key === 'attendance' && typeof value === 'object' && 'status' in value) return String(value.status);

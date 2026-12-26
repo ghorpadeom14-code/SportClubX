@@ -1,18 +1,4 @@
 .portal { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100svh; }
-.sidebar { padding: 1.25rem .9rem; display: flex; flex-direction: column; background: #102a2a; color: var(--ink); }
-.member .sidebar { background: #123832; }
-.super .sidebar { background: var(--midnight-forest); }
-.sidebar-brand { display: inline-flex; align-self: flex-start; margin: .05rem .55rem 2rem; }
-.sidebar-label { margin: 0 .7rem .6rem; color: var(--ink-muted); font-size: .69rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-.side-links { display: grid; gap: .25rem; }
-.side-links button, .side-links a, .sidebar-exit {
-  width: 100%; display: flex; align-items: center; gap: .62rem; min-height: 46px; border: 0; padding: .55rem .7rem;
-  background: transparent; color: var(--ink); font-size: .85rem; text-align: start; text-decoration: none;
-  font-weight: 700; border-radius: var(--radius-sm); transition: background-color var(--motion-duration-fast);
-}
-.side-links button:hover, .side-links a:hover, .sidebar-exit:hover { background: var(--hover-surface); }
-.side-links .current { color: var(--accent-ink); background: var(--surface-muted); }
-.sidebar-exit { margin-top: auto; color: var(--ink-muted); }
 .workspace { min-width: 0; }
 .workspace-header { min-height: 69px; display: flex; align-items: center; gap: .5rem; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--surface); padding-inline: clamp(.85rem, 3vw, 2.25rem); transition: background-color var(--motion-duration-standard); }
 .workspace-header-start, .workspace-actions, .breadcrumbs { display: flex; align-items: center; }
@@ -45,18 +31,9 @@ h1 { font: 800 clamp(2.6rem, 6.2vw, 5.25rem) / .92 var(--font-display); text-tra
 }
 @media (min-width: 901px) {
   .portal.compact { grid-template-columns: 4.65rem minmax(0, 1fr); }
-  .compact .sidebar { padding-inline: .4rem; }
-  .compact .sidebar-brand { align-self: center; margin-inline: 0; }
-  .compact .sidebar-label { visibility: hidden; }
-  .compact .side-links a, .compact .sidebar-exit { justify-content: center; }
 }
-.mobile-links .current { background: var(--surface-muted); color: var(--accent-ink); }
-
 @media (max-width: 900px) {
   .portal { grid-template-columns: 1fr; }
-  .sidebar { display: none; }
-  .drawer-toggle { display: inline-flex; }
-  .desktop-toggle { display: none; }
 }
 @media (max-width: 550px) {
   .breadcrumbs a, .breadcrumbs > span[aria-hidden] { display: none; }

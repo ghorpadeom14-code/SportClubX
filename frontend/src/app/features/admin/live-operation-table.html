@@ -81,6 +81,10 @@
     <div class="admin-details">
       <dl>
         <div><dt>ID</dt><dd>{{ row.id }}</dd></div>
+        @if (view() === 'reservations') {
+          <div><dt>Member ID</dt><dd>{{ format(row['memberId'], 'memberId') }}</dd></div>
+          <div><dt>Facility ID</dt><dd>{{ format(row['facilityId'], 'facilityId') }}</dd></div>
+        }
         @for (column of tableColumns(); track column.id) { <div><dt>{{ column.label }}</dt><dd>{{ column.value(row) }}</dd></div> }
       </dl>
       @if (view() === 'invoices') {
