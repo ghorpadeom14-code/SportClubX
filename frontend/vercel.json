@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "feature/admin-management": false, "feature/admin-manager-promotion": false } },
+  "git": { "deploymentEnabled": { "feature/admin-management": false, "feature/admin-manager-promotion": false, "feature/member-training-enrollment": false } },
   "buildCommand": "SPORTCLUBX_DATA_MODE=live npm run build",
   "outputDirectory": "dist/sportclubx/browser",
   "rewrites": [

@@ -7,7 +7,9 @@ import type { ApiQuery } from './api-url';
 import type { Facility, FacilityStatus, Program, Sport } from '../models/catalogue';
 
 export type ManagedCatalogue = 'sports' | 'facilities' | 'programs';
-export type ManagedCatalogueRow = (Sport | (Facility & { status: FacilityStatus }) | Program) & { published: boolean };
+export type ManagedCatalogueRow = (Sport | (Facility & { status: FacilityStatus }) | Program) & {
+  published: boolean; activeEnrollmentCount?: number; remainingSeats?: number | null;
+};
 export type CatalogueWrite = Record<string, string | number | boolean | string[] | null>;
 
 @Injectable({ providedIn: 'root' })

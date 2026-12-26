@@ -277,6 +277,12 @@ class StaffList(CatalogueMixin, generics.ListCreateAPIView):
     include_unpublished = True
     permission_classes = [ClubAdmin]
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if queryset.model is Program:
+            return queryset.annotate(active_enrollment_count=Count("enrollment", filter=Q(enrollment__active=True), distinct=True))
+        return queryset
+
     def perform_create(self, serializer):
         try:
             with transaction.atomic():
@@ -370,6 +376,15 @@ def staff_serializer(public, model):
         return StaffFacilitySerializer
     if model is Program:
         class StaffProgramSerializer(StaffSerializer):
+            def to_representation(self, instance):
+                count = getattr(instance, "active_enrollment_count", None)
+                if count is None:
+                    count = instance.enrollment_set.filter(active=True).count()
+                return super().to_representation(instance) | {
+                    "activeEnrollmentCount": count,
+                    "remainingSeats": None if instance.enrollment_limit is None else max(0, instance.enrollment_limit - count),
+                }
+
             def validate(self, values):
                 if self.instance is not None:
                     enrollments = self.instance.enrollment_set.all()

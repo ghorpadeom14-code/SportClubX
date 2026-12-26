@@ -36,6 +36,10 @@ export class LiveMemberOverview {
           reading: { state: 'ready', value: membership?.planName ?? 'None' } },
         { label: 'Upcoming bookings', icon: 'calendar', detail: 'Shown in this summary',
           reading: { state: 'ready', value: data.upcomingBookings?.length ?? 0 } },
+        ...(data.activeTrainingEnrollments === undefined ? [] : [{
+          label: 'Training enrollments', icon: 'award' as const, detail: 'Active programs',
+          reading: { state: 'ready' as const, value: data.activeTrainingEnrollments },
+        }]),
         { label: 'Event attendance', icon: 'check', detail: 'Marked present',
           reading: { state: 'ready', value: data.attendance?.present ?? 0 } },
         { label: 'Notifications', icon: 'bell', detail: 'Unread', reading: { state: 'ready', value: data.unreadNotifications ?? 0 } },

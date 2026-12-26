@@ -1,7 +1,7 @@
 import { DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, type Observable } from 'rxjs';
-import { normalizeApiError } from '../../data-access/api/api-error';
+import { normalizeApiError, type ApiError } from '../../data-access/api/api-error';
 import type { ApiQuery } from '../../data-access/api/api-url';
 import type { CursorQuery, Page } from '../../data-access/contracts/pagination';
 import { createCursorCatalogue } from '../../data-access/state/cursor-catalogue';
@@ -23,7 +23,7 @@ export function memberAction() {
   const error = signal('');
   return {
     busy, error,
-    run<T>(request: Observable<T>, message: string, done: (result: T) => void) {
+    run<T>(request: Observable<T>, message: string, done: (result: T) => void, failed?: (error: ApiError) => void) {
       if (busy()) return;
       busy.set(true);
       error.set('');
@@ -32,6 +32,7 @@ export function memberAction() {
         error: cause => {
           const failure = normalizeApiError(cause);
           error.set(Object.values(failure.details.fields ?? {}).flat().join(' ') || failure.message);
+          failed?.(failure);
         },
       });
     },

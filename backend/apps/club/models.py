@@ -127,6 +127,7 @@ class Enrollment(Stamped):
     member = models.ForeignKey(Member, on_delete=models.PROTECT)
     program = models.ForeignKey(Program, on_delete=models.PROTECT)
     active = models.BooleanField(default=True)
+    revision = models.PositiveIntegerField(default=1, editable=False)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["member", "program"], name="club_member_program_unique")]

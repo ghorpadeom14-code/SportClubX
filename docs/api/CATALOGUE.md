@@ -54,3 +54,12 @@ Use the [shared API conventions](../API.md). Paths below are relative to `/api/v
 | Programs | `sportId`; admin also `visibility`; `q` title prefix | `title`, `-title` |
 | Plans | Fixed business order Silver, Gold, Platinum | Fixed |
 | Public events | `sportId`, `kind`, `from` inclusive and `to` exclusive on start, max 366 days; `q` title prefix | `startsAt`, `-startsAt`, `title` |
+## Member training enrollment
+
+- `GET /api/v1/member/training-programs/` lists published programs with a published sport, available seats, eligibility, and the member’s `enrollmentRevision`. The revision is `0` until the first enrollment.
+- `GET /api/v1/member/program-enrollments/` lists the member’s records and their `revision`. Use `status=ACTIVE` or `status=WITHDRAWN` to filter. `POST` on the same path takes `programId` and `expectedRevision` from the training program response.
+- `POST /api/v1/member/program-enrollments/{id}/withdrawal/` takes `expectedRevision` from the enrollment response. It releases the seat and keeps the enrollment record, including for unpublished programs.
+- Enrollment and withdrawal increment the revision when the state changes. Requests with an older revision return `409 stale_enrollment`. Refresh enrollment and program data before submitting another decision. Migration `club.0015_enrollment_revision` initializes existing enrollments at revision `1`.
+- `GET /api/v1/admin/programs/{id}/enrollments/` returns a paginated roster for Club Admins. Admin program responses include active enrollment counts and remaining seats.
+
+Programs currently have no coach assignment or session dates. Enrollment status describes the seat assignment. A program requiring membership checks for a current paid term at enrollment. The workflow uses the existing program and enrollment tables.

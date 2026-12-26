@@ -1,5 +1,6 @@
 from functools import wraps
 
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin, UserAdmin
 from django.contrib.auth.models import Group
@@ -95,6 +96,40 @@ class HistoryAdmin(admin.ModelAdmin):
         return False
 
 
-admin.site.register([Sport, Program, Enrollment, Coach, Event])
+class ProgramAdminForm(forms.ModelForm):
+    def clean(self):
+        values = super().clean()
+        if self.instance.pk:
+            enrollments = self.instance.enrollment_set.all()
+            limit = values.get("enrollment_limit")
+            if limit is not None and enrollments.filter(active=True).count() > limit:
+                self.add_error("enrollment_limit", "The limit is below current active enrollment.")
+            sport = values.get("sport")
+            if sport and sport.pk != self.instance.sport_id and enrollments.exists():
+                self.add_error("sport", "A program with enrollment history cannot change sports.")
+        return values
+
+
+@admin.register(Program)
+class ProgramAdmin(admin.ModelAdmin):
+    form = ProgramAdminForm
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        if getattr(request, "_lock_program_for_change", False):
+            return queryset.select_for_update()
+        return queryset
+
+    @transaction.atomic
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        # Lock the row selected by Django's own lookup before the form reads capacity.
+        request._lock_program_for_change = request.method == "POST" and object_id is not None
+        try:
+            return super().changeform_view(request, object_id, form_url, extra_context)
+        finally:
+            del request._lock_program_for_change
+
+
+admin.site.register([Sport, Coach, Event])
 admin.site.register([Facility, Plan], HistoryAdmin)
-admin.site.register([Slot, Booking, Membership, Invoice, Payment], HistoryAdmin)
+admin.site.register([Slot, Booking, Membership, Invoice, Payment, Enrollment], HistoryAdmin)
