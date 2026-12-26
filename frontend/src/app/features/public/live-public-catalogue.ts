@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   CoachesCatalogue, EventsCatalogue, FacilitiesCatalogue, MembershipPlansCatalogue, SportsCatalogue,
@@ -12,12 +12,13 @@ import { MembershipCard } from './membership-card';
 import { MembershipComparison } from './membership-comparison';
 import type { MembershipTier, SportCardModel } from './public-preview';
 import { SportCard } from './sport-card';
-import { CoachPhoto } from './coach-photo';
+import { CoachCard } from './coach-card';
+import { FacilityCard } from './facility-card';
 
 @Component({
   selector: 'scx-live-public-catalogue',
   providers: [LiveCatalogueData, SportsCatalogue, FacilitiesCatalogue, CoachesCatalogue, EventsCatalogue, MembershipPlansCatalogue],
-  imports: [RouterLink, Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, CoachPhoto, FadeContentComponent],
+  imports: [RouterLink, Icon, EventCard, LiveCataloguePanel, MembershipCard, MembershipComparison, SportCard, CoachCard, FacilityCard, FadeContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-public-catalogue.html',
   styles: [`
@@ -36,6 +37,7 @@ export class LivePublicCatalogue {
 
   protected readonly data = inject(LiveCatalogueData);
   protected readonly selectedTier = signal<MembershipTier | null>(null);
+  protected readonly sports = computed(() => this.data.sports.rows().map(sport => ({ id: sport.id, name: sport.name })));
 
   protected sortSports(value: string): void {
     const sports = this.data.sports;

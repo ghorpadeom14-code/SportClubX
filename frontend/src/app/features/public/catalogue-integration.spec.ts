@@ -117,7 +117,7 @@ describe('public catalogue data integration', () => {
 
     expect(sportsNames(page)).toEqual(['Published tennis', 'Climbing']);
     expect(page.querySelectorAll('#sports scx-sport-card img')).toHaveLength(1);
-    expect(page.querySelector('#sports img')?.getAttribute('src')).toBe('images/sports/tennis.jpg');
+    expect(page.querySelector('#sports img')?.getAttribute('src')).toBe('/images/originals/sports/tennis.png');
     expect(page.querySelector('#facilities')?.textContent).toContain('East Court');
     expect(page.querySelector('#coaches')?.textContent).toContain('Level 2');
     expect(page.querySelector('#membership')?.textContent).toContain('INR 1200.50');

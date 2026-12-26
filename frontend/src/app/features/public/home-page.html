@@ -140,7 +140,7 @@
           [mobilePosition]="media.mobilePosition" [autoplay]="autoPlaySport()" [defer]="true" />
       }
       @if (!sport.media && sport.photoUrl) {
-        <scx-coach-photo class="sport-dialog-media" [src]="sport.photoUrl" [alt]="sport.name" [name]="sport.name" />
+        <scx-coach-photo class="sport-dialog-media" frame="landscape" [src]="sport.photoUrl" [alt]="sport.name" [name]="sport.name" />
       }
       <p class="dialog-meta"><scx-icon name="mapPin" /> {{ sport.type }} @if (sport.surface) { · {{ sport.surface }} }</p>
       @if (sport.detail || sport.tagline) { <p class="muted">{{ sport.detail ?? sport.tagline }}</p> }

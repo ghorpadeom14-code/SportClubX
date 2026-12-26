@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { facilityKinds, type FacilityEntry } from './directory-data';
 import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
 import { Icon } from '../../shared/ui/icon';
 import { EditorialCard, EditorialPreview } from './editorial-card';
+import type { SportEntry } from './directory-data';
 
 export interface FacilityPreview extends EditorialPreview {
   readonly name: string;
@@ -21,7 +22,7 @@ export interface FacilityPreview extends EditorialPreview {
       <article class="panel catalogue-card directory-card" scxSpotlightCard>
         @if (!failed() && item.image; as image) {
           <div class="card-media media-skeleton">
-            <img [src]="image.src" [alt]="image.alt" width="760" height="500" loading="lazy" decoding="async" (error)="failed.set(true)">
+            <img [src]="image.src" [alt]="image.alt" width="1200" height="800" loading="lazy" decoding="async" (error)="failed.set(true)">
           </div>
         } @else {
           <div class="card-media facility-placeholder" aria-hidden="true"><scx-icon name="court" /></div>
@@ -29,10 +30,19 @@ export interface FacilityPreview extends EditorialPreview {
         <div class="card-content">
           <p class="kicker">{{ kinds[item.facilityKind] }}</p>
           <h3>{{ item.name }}</h3>
+          @if (sportNames()) { <p class="related-sports">{{ sportNames() }}</p> }
           @if (item.description) { <p class="muted">{{ item.description }}</p> }
           @if (item.capacity !== undefined) { <p class="muted">Capacity {{ item.capacity }}</p> }
           @if (item.amenities?.length) { <p class="muted">{{ item.amenities?.join(' · ') }}</p> }
-          <a class="button button--outline button--small" [routerLink]="['/facilities', item.slug]">Explore facility <scx-icon name="arrow" /></a>
+          @if (item.memberBookable) { <span class="status-badge bookable-badge">Member booking</span> }
+          <div class="facility-actions">
+            <a class="button button--outline button--small" [routerLink]="['/facilities', item.slug]">View details <scx-icon name="arrow" /></a>
+            @if (item.memberBookable) {
+              <a class="button button--primary button--small" routerLink="/member" [queryParams]="{ section: 'reservations' }">
+                Book facility <scx-icon name="diagonal" />
+              </a>
+            }
+          </div>
         </div>
       </article>
     } @else if (facility(); as model) {
@@ -55,16 +65,18 @@ export interface FacilityPreview extends EditorialPreview {
   `,
   styles: [`
     :host { display: block; min-inline-size: 0; }
-    .directory-card { height: 100%; overflow: hidden; display: flex; flex-direction: column; }
-    .card-media { overflow: hidden; aspect-ratio: 1.8; }
-    .card-media:has(img[src^="/images/originals/facilities/"]) { aspect-ratio: 1.5; }
-    .facility-placeholder { display: grid; place-items: center; background: var(--surface-muted); color: var(--accent-ink); }
+    .directory-card { min-inline-size: 0; height: 100%; overflow: hidden; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); align-items: stretch; }
+    .card-media { min-inline-size: 0; overflow: hidden; aspect-ratio: 3 / 2; background: var(--surface-muted); }
+    .facility-placeholder { display: grid; place-items: center; min-block-size: 12rem; background: var(--surface-muted); color: var(--accent-ink); }
     .facility-placeholder scx-icon { inline-size: 2.5rem; block-size: 2.5rem; }
     .directory-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .card-content { flex: 1; display: flex; flex-direction: column; align-items: start; gap: .5rem; padding: clamp(1rem, 2vw, 1.35rem); }
-    .card-content .button { margin-top: auto; }
+    .card-content { min-inline-size: 0; display: flex; flex-direction: column; align-items: start; gap: .5rem; padding: clamp(.9rem, 1.8vw, 1.35rem); }
+    .card-content .facility-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-block-start: auto; padding-block-start: .4rem; }
+    .facility-actions .button { flex: 1 1 auto; }
     .card-content h3 { font: 700 1.85rem / 1.05 var(--font-display); }
     .card-content .muted { font-size: .86rem; }
+    .related-sports { color: var(--accent-ink); font-size: .78rem; font-weight: 750; }
+    .bookable-badge { font-size: .68rem; }
     .facility-specs { margin-top: 1.1rem; padding: .9rem 1rem; display: grid; gap: .65rem; }
     .facility-header { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: .5rem .75rem; }
     h3 { font-size: 1rem; }
@@ -72,11 +84,21 @@ export interface FacilityPreview extends EditorialPreview {
     ul { display: flex; flex-wrap: wrap; gap: .45rem .9rem; list-style: none; padding: 0; font-size: .82rem; }
     li { display: inline-flex; align-items: center; gap: .35rem; }
     li scx-icon { color: var(--accent-ink); }
+    @media (max-width: 640px) {
+      .directory-card { grid-template-columns: minmax(0, 1fr); }
+      .card-content { padding: 1rem; }
+      .card-media { inline-size: 100%; }
+    }
   `],
 })
 export class FacilityCard {
   protected readonly failed = linkedSignal({ source: () => this.entry()?.image?.src, computation: () => false });
   readonly entry = input<FacilityEntry>();
   readonly facility = input<FacilityPreview>();
+  readonly sports = input<readonly Pick<SportEntry, 'id' | 'name'>[]>([]);
   protected readonly kinds = facilityKinds;
+  protected readonly sportNames = computed(() => {
+    const item = this.entry();
+    return item ? this.sports().filter(sport => item.sportIds.includes(sport.id)).map(sport => sport.name).join(' · ') : '';
+  });
 }

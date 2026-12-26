@@ -14,7 +14,7 @@ import { CoachPhoto } from './coach-photo';
     <article class="panel catalogue-card" scxSpotlightCard>
       <div class="picture">
         @if (sport().photoUrl; as photo) {
-          <scx-coach-photo [src]="photo" [alt]="sport().name" [name]="sport().name" />
+          <scx-coach-photo frame="landscape" [src]="photo" [alt]="sport().name" [name]="sport().name" />
         } @else if (sport().media; as media) {
           <img [src]="media.poster" [scxImageFallback]="media.poster" [alt]="media.posterAlt"
             width="760" height="500" loading="lazy" decoding="async">
@@ -52,7 +52,7 @@ import { CoachPhoto } from './coach-photo';
     :host { display: block; min-width: 0; }
     article { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
     .picture {
-      position: relative; overflow: hidden; aspect-ratio: 1.58;
+      position: relative; overflow: hidden; aspect-ratio: 16 / 9;
       background: linear-gradient(145deg, var(--graphite-green), var(--midnight-forest));
     }
     .picture::after {

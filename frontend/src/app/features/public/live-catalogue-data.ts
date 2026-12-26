@@ -7,7 +7,7 @@ import type { FacilityKind } from '../../data-access/models/catalogue';
 import type { PublicEvent } from '../../data-access/models/events';
 import type { PlanCode, PlanVersion } from '../../data-access/models/finance';
 import type { ResultsState } from '../../shared/ui/catalogue-state';
-import { publishedFacility, publishedSportCard } from './directory-data';
+import { publishedCoach, publishedFacility, publishedSportCard } from './directory-data';
 import { originalCataloguePhoto } from './original-catalogue-photo';
 import type { EventCardModel, MembershipCardModel, MembershipTier } from './public-preview';
 
@@ -67,14 +67,9 @@ export class LiveCatalogueData {
 
   readonly sports = { ...this.sportsStore, ...projectCatalogue(this.sportsStore, publishedSportCard) };
 
-  readonly facilities = projectCatalogue(inject(FacilitiesCatalogue).catalogue, facility => ({
-    id: facility.id, slug: facility.slug, name: facility.name, kind: facilityKinds[facility.kind], capacity: facility.capacity,
-    memberBookable: facility.memberBookable, photoUrl: publishedFacility(facility).image?.src,
-  }));
+  readonly facilities = projectCatalogue(inject(FacilitiesCatalogue).catalogue, publishedFacility);
 
-  readonly coaching = projectCatalogue(inject(CoachesCatalogue).catalogue, coach => ({
-    id: coach.id, name: coach.displayName, biography: coach.biography, qualifications: coach.qualificationLabels,
-  }));
+  readonly coaching = projectCatalogue(inject(CoachesCatalogue).catalogue, publishedCoach);
 
   readonly plans = projectCatalogue(inject(MembershipPlansCatalogue).catalogue, publishedPlan);
   readonly events = projectCatalogue(inject(EventsCatalogue).catalogue, publishedEvent);

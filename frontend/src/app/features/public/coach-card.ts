@@ -21,17 +21,26 @@ export interface CoachPreview extends EditorialPreview {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entry(); as item) {
-      <article class="panel catalogue-card directory-card" scxSpotlightCard>
-        <scx-coach-photo [src]="item.image?.src" [alt]="item.image?.alt ?? ''" [name]="item.name" />
-        <div>
-          @if (sportNames()) { <p class="sports">{{ sportNames() }}</p> }
-          <h3>{{ item.name }}</h3>
-          @if (item.specialization || item.description) { <p class="muted">{{ item.specialization ?? item.description }}</p> }
-          @if (item.experience) { <p class="muted">{{ item.experience }}</p> }
-          @if (item.qualifications.length) {
-            <ul class="credentials">@for (label of item.qualifications.slice(0, 2); track $index) { <li>{{ label }}</li> }</ul>
-          }
-          <a class="button button--outline button--small" [routerLink]="['/coaches', item.slug]">View profile <scx-icon name="arrow" /></a>
+      <article class="panel catalogue-card directory-card coach-profile-card" scxSpotlightCard>
+        <scx-coach-photo frame="portrait" [src]="item.image?.src" [alt]="item.image?.alt ?? ''" [name]="item.name" />
+        <div class="coach-content">
+          <div class="coach-identity">
+            @if (sportNames()) { <p class="sports-badge">{{ sportNames() }}</p> }
+            @if (item.specialization) { <p class="specialization-badge">{{ item.specialization }}</p> }
+            <h3>{{ item.name }}</h3>
+          </div>
+          @if (item.description) { <p class="biography">{{ item.description }}</p> }
+          <div class="coach-highlights">
+            @if (item.experience) { <p class="experience"><span>Experience</span>{{ item.experience }}</p> }
+            @if (item.qualifications.length) {
+              <ul class="credentials" aria-label="Published qualifications">
+                @for (label of item.qualifications.slice(0, 2); track $index) { <li>{{ label }}</li> }
+              </ul>
+            }
+          </div>
+          <a class="button button--primary button--small profile-link" [routerLink]="['/coaches', item.slug]">
+            View Profile <scx-icon name="arrow" />
+          </a>
         </div>
       </article>
     } @else if (coach(); as model) {
@@ -61,17 +70,28 @@ export interface CoachPreview extends EditorialPreview {
   `,
   styles: [`
     :host { display: block; min-inline-size: 0; }
-    .directory-card { height: 100%; display: flex; flex-direction: column; overflow: hidden; transition: border-color .2s, transform .2s; }
+    .directory-card { min-inline-size: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; transition: border-color .2s, transform .2s; }
     .directory-card:is(:hover, :focus-within) { border-color: var(--accent-ink); transform: translateY(-3px); }
-    .directory-card > div { min-inline-size: 0; flex: 1; display: flex; flex-direction: column; gap: .55rem; padding: clamp(1rem, 2vw, 1.5rem); overflow-wrap: anywhere; }
-    .directory-card h3 { font: 800 clamp(1.35rem, 3vw, 1.9rem) / 1.12 var(--font-display); }
-    .directory-card p { font-size: .9rem; }
-    .directory-card .sports { color: var(--accent-ink); font-weight: 750; font-size: .78rem; }
-    .directory-card .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    .coach-profile-card { display: grid; grid-template-columns: minmax(7.5rem, .78fr) minmax(0, 1.42fr); align-items: stretch; }
+    .coach-profile-card scx-coach-photo { inline-size: 100%; block-size: 100%; min-block-size: 13rem; }
+    .coach-content { min-inline-size: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; padding: clamp(.85rem, 1.7vw, 1.25rem); overflow-wrap: anywhere; }
+    .coach-identity { display: grid; gap: .4rem; inline-size: 100%; }
+    .coach-identity h3 { font: 800 clamp(1.25rem, 2vw, 1.7rem) / 1.06 var(--font-display); }
+    .sports-badge, .specialization-badge { width: fit-content; max-inline-size: 100%; color: var(--accent-ink); font-weight: 750; font-size: .73rem; }
+    .specialization-badge { border: 1px solid var(--border); border-radius: 999px; padding: .18rem .5rem; }
+    .biography { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: .82rem; line-height: 1.48; }
+    .coach-highlights { display: grid; gap: .5rem; inline-size: 100%; }
+    .experience { display: grid; gap: .08rem; font-size: .76rem; color: var(--ink-muted); }
+    .experience span { color: var(--accent-ink); font-size: .67rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
     .credentials { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin: 0; list-style: none; }
     .credentials li { padding: .3rem .55rem; border-radius: var(--radius-sm); background: var(--surface-muted); font-size: .73rem; }
-    .directory-card a { align-self: flex-start; margin-top: auto; }
+    .profile-link { margin-block-start: auto; }
     @media (prefers-reduced-motion: reduce) { .directory-card { transition: none; } .directory-card:is(:hover, :focus-within) { transform: none; } }
+    @media (max-width: 640px) {
+      .coach-profile-card { grid-template-columns: minmax(0, 1fr); }
+      .coach-profile-card scx-coach-photo { inline-size: 100%; block-size: auto; min-block-size: 0; max-block-size: 27rem; }
+      .coach-content { padding: 1rem; }
+    }
     .profile { display: flex; align-items: center; gap: .8rem; padding: .95rem; margin-top: 1.1rem; }
     .profile-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-muted); color: var(--accent-ink); }
     h3 { font-size: .98rem; }
@@ -84,6 +104,6 @@ export interface CoachPreview extends EditorialPreview {
 export class CoachCard {
   readonly entry = input<CoachEntry>();
   readonly coach = input<CoachPreview>();
-  readonly sports = input<readonly SportEntry[]>([]);
+  readonly sports = input<readonly Pick<SportEntry, 'id' | 'name'>[]>([]);
   protected readonly sportNames = computed(() => this.sports().filter(sport => this.entry()?.sportIds.includes(sport.id)).map(sport => sport.name).join(' · '));
 }

@@ -3,9 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { signal, type Signal } from '@angular/core';
 import { routes } from '../../app.routes';
 import { AdminDemoStore } from '../../data-access/demo/demo-club-store';
 import { CATALOGUE_MODE, type CatalogueMode } from '../../data-access/catalogue-mode';
+import { CatalogueAdminApi } from '../../data-access/api/catalogue-admin-api';
 import { publishedCoach as projectCoach, publishedSportCard } from './directory-data';
 import { originalCataloguePhoto } from './original-catalogue-photo';
 
@@ -62,14 +64,16 @@ const publishedCoach = {
   id: '23', slug: 'coach-profile', displayName: 'Published Coach', biography: 'Published profile biography.',
   sportIds: ['82'], qualificationLabels: ['Published qualification'],
 };
+const emptyPage = { items: [], nextCursor: null };
 
 describe('public directory routes', () => {
-  function setup(mode: CatalogueMode) {
+  function setup(mode: CatalogueMode, revision?: Signal<number>) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(), provideHttpClientTesting(),
         { provide: CATALOGUE_MODE, useValue: mode },
+        ...(revision ? [{ provide: CatalogueAdminApi, useValue: { revision } }] : []),
       ],
     });
     return TestBed.inject(HttpTestingController);
@@ -102,6 +106,10 @@ describe('public directory routes', () => {
     control.value = value;
     control.dispatchEvent(new Event(type));
     harness.detectChanges();
+  }
+
+  function sportsNames(page: HTMLElement): readonly string[] {
+    return [...page.querySelectorAll('scx-sport-card h3')].map(heading => heading.textContent?.trim() ?? '');
   }
 
   afterEach(() => vi.useRealTimers());
@@ -263,6 +271,7 @@ describe('public directory routes', () => {
   it('shows live list failures and retries without a preview fallback', async () => {
     const http = setup('live');
     const harness = await open('/sports');
+    http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
     http.expectOne(api + 'sports/').flush({ code: 'temporarily_unavailable', message: 'Catalogue temporarily unavailable.', requestId: 'r1' },
       { status: 503, statusText: 'Service Unavailable' });
     harness.detectChanges();
@@ -271,10 +280,10 @@ describe('public directory routes', () => {
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions > button')!.click();
     http.expectOne(api + 'sports/').flush({ items: [publishedSport], nextCursor: 'cursor+page' });
     harness.detectChanges();
+    await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.querySelector('scx-sport-card h3')?.textContent).toContain('Published tennis');
-    for (const selector of ['scx-sport-card scx-coach-photo img', 'scx-accordion-gallery img']) {
-      expectOriginal(harness, selector, '/images/originals/sports/tennis.png');
-    }
+    expectOriginal(harness, 'scx-sport-card scx-coach-photo img', '/images/originals/sports/tennis.png');
+    expectOriginal(harness, 'scx-accordion-gallery img', '/images/originals/sports/tennis.png');
     expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3')?.textContent).toContain('Published tennis');
     expect(harness.routeNativeElement?.querySelector('.sport-filters')?.textContent).toContain('Court');
 
@@ -295,12 +304,100 @@ describe('public directory routes', () => {
     const http = setup('live');
     const harness = await open('/sports');
     const initial = http.expectOne(api + 'sports/');
+    http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
     update(harness, 'main input[type=search]', 'tennis');
     expect(initial.cancelled).toBe(true);
     await vi.waitFor(() => http.expectOne(request => request.url === api + 'sports/' && request.params.get('q') === 'tennis')
       .flush({ items: [publishedSport], nextCursor: null }));
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3')?.textContent).toContain('Published tennis');
+    http.verify();
+  });
+
+  it('makes every cursor-paged published sport reachable in the expanding explorer and catalogue', async () => {
+    const http = setup('live');
+    const harness = await open('/sports');
+    const cataloguePage = http.expectOne(api + 'sports/');
+    const featuredPage = http.expectOne(api + 'sports/?limit=100');
+    const firstFive = Array.from({ length: 5 }, (_, index) => ({
+      ...publishedSport, id: String(index + 1), slug: 'sport-' + (index + 1), name: 'Published sport ' + (index + 1),
+    }));
+    const finalThree = Array.from({ length: 3 }, (_, index) => ({
+      ...publishedSport, id: String(index + 6), slug: 'sport-' + (index + 6), name: 'Published sport ' + (index + 6),
+    }));
+    cataloguePage.flush({ items: firstFive, nextCursor: 'catalogue-next' });
+    featuredPage.flush({ items: firstFive, nextCursor: 'all-next' });
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(api + 'sports/?limit=100&cursor=all-next')
+        .flush({ items: finalThree, nextCursor: null });
+    });
+    harness.detectChanges();
+
+    const galleryLabels = () => [...harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>(
+      'scx-accordion-gallery h3 button',
+    )].map(button => button.textContent!.trim());
+    const reachable = new Set(galleryLabels());
+    expect(harness.routeNativeElement?.querySelector('.featured-controls [role=status]')?.textContent)
+      .toContain('1–3 of 8');
+
+    const nextFeatured = harness.routeNativeElement!.querySelector<HTMLButtonElement>(
+      '.featured-controls button[aria-label="Show more sports"]',
+    )!;
+    while (!nextFeatured.disabled) {
+      nextFeatured.click();
+      harness.detectChanges();
+      galleryLabels().forEach(label => reachable.add(label));
+    }
+    const allPublishedNames = [...firstFive, ...finalThree].map(sport => sport.name);
+    expect([...reachable]).toEqual(expect.arrayContaining(allPublishedNames));
+    expect(reachable.size).toBe(allPublishedNames.length);
+    expect(galleryLabels()).toEqual(['Published sport 6', 'Published sport 7', 'Published sport 8']);
+    expect(harness.routeNativeElement?.querySelector<HTMLButtonElement>(
+      '.featured-controls button[aria-label="Show more sports"]',
+    )?.disabled).toBe(true);
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.catalogue-actions nav button:last-child')!.click();
+    http.expectOne(request => request.url === api + 'sports/' && request.params.get('cursor') === 'catalogue-next')
+      .flush({ items: finalThree, nextCursor: null });
+    harness.detectChanges();
+    expect(sportsNames(harness.routeNativeElement!)).toEqual(finalThree.map(sport => sport.name));
+    http.verify();
+  });
+
+  it('refreshes featured sports after catalogue publication and unpublication revisions', async () => {
+    const revision = signal(0);
+    const http = setup('live', revision.asReadonly());
+    const harness = await open('/sports');
+    const firstCatalogue = http.expectOne(api + 'sports/');
+    const firstFeatured = http.expectOne(api + 'sports/?limit=100');
+    firstCatalogue.flush({ items: [publishedSport], nextCursor: null });
+    firstFeatured.flush({ items: [publishedSport], nextCursor: null });
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3 button')?.textContent).toContain('Published tennis');
+
+    revision.set(1);
+    harness.detectChanges();
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(api + 'sports/').flush(emptyPage);
+      http.expectOne(api + 'sports/?limit=100').flush(emptyPage);
+    });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery')).toBeNull();
+
+    const newlyPublished = { ...publishedSport, id: '90', slug: 'new-sport', name: 'Newly published sport' };
+    revision.set(2);
+    harness.detectChanges();
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(api + 'sports/').flush({ items: [newlyPublished], nextCursor: null });
+      http.expectOne(api + 'sports/?limit=100').flush({ items: [newlyPublished], nextCursor: null });
+    });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3 button')?.textContent)
+      .toContain('Newly published sport');
     http.verify();
   });
 
@@ -419,6 +516,55 @@ describe('public directory routes', () => {
     await harness.fixture.whenStable();
     expectOriginal(harness, 'scx-coach-card:first-of-type img', '/images/originals/coaches/kabir-malhotra.png');
     expect(harness.routeNativeElement?.querySelectorAll('scx-coach-card .fallback')).toHaveLength(2);
+    http.verify();
+  });
+
+  it('shows coach profiles with optional real fields omitted and keeps the profile link', async () => {
+    const http = setup('live');
+    const harness = await open('/coaches');
+    const sparseCoach = {
+      id: '44', slug: 'coach-without-highlights', displayName: 'Coach With No Highlights',
+      biography: null, specialization: null, sportIds: [], qualificationLabels: [],
+    };
+    http.expectOne(api + 'coaches/').flush({ items: [sparseCoach], nextCursor: null });
+    http.expectOne(api + 'sports/?limit=100').flush({ items: [], nextCursor: null });
+    await harness.fixture.whenStable();
+    const card = harness.routeNativeElement!.querySelector('scx-coach-card')!;
+    expect(card.textContent).toContain('Coach With No Highlights');
+    expect(card.textContent).not.toContain('Experience');
+    expect(card.textContent).not.toContain('Qualification');
+    expect(card.querySelector('a[href="/coaches/coach-without-highlights"]')?.textContent).toContain('View Profile');
+    http.verify();
+  });
+
+  it('binds original and API facility images, sport associations, and eligible booking navigation', async () => {
+    const http = setup('live');
+    const harness = await open('/facilities');
+    const currentFacility = {
+      ...publishedFacility,
+      slug: 'badminton-court-01',
+      name: 'Original Badminton Court',
+      memberBookable: false,
+      photoUrl: '/api/v1/public/facilities/18/photo/?v=' + 'c'.repeat(32),
+    };
+    const futureFacility = {
+      ...publishedFacility,
+      id: '19',
+      slug: 'new-facility',
+      name: 'New Bookable Facility',
+      memberBookable: true,
+      photoUrl: '/api/v1/public/facilities/19/photo/?v=' + 'd'.repeat(32),
+    };
+    http.expectOne(api + 'facilities/').flush({ items: [currentFacility, futureFacility], nextCursor: null });
+    http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
+    await harness.fixture.whenStable();
+    const cards = harness.routeNativeElement!.querySelectorAll('scx-facility-card');
+    expect(cards[0].querySelector('img')?.getAttribute('src')).toBe('/images/originals/facilities/badminton-court-01.webp');
+    expect(cards[1].querySelector('img')?.getAttribute('src')).toBe(futureFacility.photoUrl);
+    expect(cards[1].textContent).toContain('Published tennis');
+    expect(cards[1].querySelector('a[href="/member?section=reservations"]')?.textContent).toContain('Book facility');
+    expect(cards[0].querySelector('a[href="/member?section=reservations"]')).toBeNull();
+    expect(cards[1].querySelector('a[href="/facilities/new-facility"]')).toBeTruthy();
     http.verify();
   });
 });

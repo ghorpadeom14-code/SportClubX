@@ -29,6 +29,16 @@
 .featured-placeholder {
   margin-block-end: clamp(1.65rem, 4vw, 3.25rem);
 }
+.featured-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem 1rem;
+  margin-block: -.65rem clamp(1.65rem, 4vw, 3.25rem);
+}
+.featured-controls p { color: var(--ink-muted); font-size: .82rem; text-align: center; }
+.featured-error { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block-end: 1.5rem; }
 .featured-placeholder span {
   display: block;
   inline-size: min(100%, 18rem);
@@ -50,6 +60,8 @@
   .featured-placeholder > div { grid-template-columns: 1fr; }
   .featured-placeholder i { min-block-size: 4.25rem; }
   .featured-placeholder i:first-child { min-block-size: 15.25rem; }
+  .featured-controls { justify-content: space-between; }
+  .featured-controls p { order: -1; flex-basis: 100%; }
 }
 .directory-controls, .count { margin-block: .8rem; }
 .directory-controls { gap: .75rem; }
@@ -69,5 +81,8 @@
 .fact-list { padding-inline-start: 1.15rem; }
 .relationship-list { list-style: none; padding: 0; }
 .detail-image { overflow: hidden; border-radius: var(--radius-md); }
+.detail-image--portrait scx-coach-photo { aspect-ratio: 3 / 4; }
+.detail-image--landscape scx-coach-photo { aspect-ratio: 16 / 9; }
+.detail-image--facility scx-coach-photo { aspect-ratio: 3 / 2; }
 .detail-image img { display: block; width: 100%; aspect-ratio: 1.55; object-fit: cover; }
 .detail-image figcaption { background: var(--surface); color: var(--ink-muted); padding: .4rem .65rem; font-size: .78rem; }

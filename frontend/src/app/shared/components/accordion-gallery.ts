@@ -18,7 +18,7 @@ export interface AccordionItem {
   imports: [RouterLink, Icon, ImageFallback, FadeContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section [attr.aria-labelledby]="idPrefix() + '-heading'" scxFadeContent>
+    <section [id]="idPrefix() + '-gallery'" [attr.aria-labelledby]="idPrefix() + '-heading'" scxFadeContent>
       <h2 [id]="idPrefix() + '-heading'">{{ heading() }}</h2>
       <div class="gallery" [style.--gallery-grow]="grow()">
         @for (item of items(); track item.id; let index = $index) {

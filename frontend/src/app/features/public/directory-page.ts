@@ -29,6 +29,7 @@ interface DirectoryCriteria {
 }
 
 const defaults: DirectoryCriteria = { q: '', type: '', sportId: '', sort: 'name' };
+const featuredWindowSize = 3;
 
 function liveDirectory(kind: DirectoryKind, sportId: string) {
   if (kind === 'sports') {
@@ -105,7 +106,7 @@ export class DirectoryPage {
   }) : null;
 
   protected readonly choices = rxResource({
-    params: () => this.kind === 'sports' ? undefined : this.data.catalogueRevision(),
+    params: () => this.data.catalogueRevision(),
     stream: () => this.data.sportsIndex(),
   });
   protected readonly sportsChoices = computed(() => this.choices.hasValue() ? this.choices.value() : []);
@@ -119,28 +120,31 @@ export class DirectoryPage {
     return !!(value.q.trim() || value.type || value.sportId || value.sort !== defaults.sort);
   });
 
-  private readonly previewSports = computed(() => this.data.previewRows('sports').filter(entry => entry.kind === 'sports'));
-  protected readonly featured = linkedSignal({
-    source: () => ({
-      sports: this.kind === 'sports' ? this.rows().filter(entry => entry.kind === 'sports') : [],
-      unfilteredFirstPage: !!this.live && !this.active() && this.live.pageNumber() === 1,
-      status: this.live?.status().kind,
-    }),
-    computation: ({ sports, status, unfilteredFirstPage }, previous): readonly SportEntry[] => {
-      if (this.kind !== 'sports') return [];
-      if (this.isPreview) return this.previewSports().slice(0, 3);
-      if (unfilteredFirstPage && (status === 'success' || status === 'empty')) return sports.slice(0, 3);
-      if (status === 'success' && !previous?.value.length) return sports.slice(0, 3);
-      return previous?.value ?? [];
-    },
+  private readonly previewSports = computed(() => this.data.previewRows('sports').filter((entry): entry is SportEntry => entry.kind === 'sports'));
+  private readonly featuredSports = computed(() => {
+    if (this.kind !== 'sports') return [];
+    if (this.isPreview) return this.previewSports();
+    return this.choices.hasValue()
+      ? this.choices.value().filter((entry): entry is SportEntry => entry.kind === 'sports')
+      : [];
   });
+  private readonly featuredOffset = linkedSignal<readonly SportEntry[], number>({
+    source: () => this.featuredSports(),
+    computation: (sports, previous) => Math.min(previous?.value ?? 0, Math.max(0, sports.length - featuredWindowSize)),
+  });
+  protected readonly featured = computed(() => this.featuredSports().slice(this.featuredOffset(), this.featuredOffset() + featuredWindowSize));
+  protected readonly featuredStart = computed(() => this.featuredSports().length ? this.featuredOffset() + 1 : 0);
+  protected readonly featuredEnd = computed(() => Math.min(this.featuredOffset() + featuredWindowSize, this.featuredSports().length));
+  protected readonly featuredCount = computed(() => this.featuredSports().length);
+  protected readonly canShowPreviousFeatured = computed(() => this.featuredOffset() > 0);
+  protected readonly canShowNextFeatured = computed(() => this.featuredEnd() < this.featuredCount());
   protected readonly featuredPanels = computed(() => this.featured().map(sport => ({
     id: sport.id, label: sport.name, route: ['/sports', sport.slug],
     image: sport.card.photoUrl ?? sport.card.media?.poster, category: sport.card.type,
     description: sport.card.tagline || sport.description,
   })));
-  protected readonly featuredLoading = computed(() => this.kind === 'sports' && !this.active() &&
-    this.live?.status().kind === 'loading' && !this.featured().length);
+  protected readonly featuredLoading = computed(() => this.kind === 'sports' && !this.isPreview &&
+    this.choices.isLoading() && !this.featuredCount());
   protected readonly categories = linkedSignal<string[], readonly string[]>({
     source: () => this.rows().flatMap(entry => entry.kind === 'sports' && entry.card.type ? [entry.card.type] : []),
     computation: (categories, previous) => [...new Set(this.isPreview
@@ -166,6 +170,15 @@ export class DirectoryPage {
 
   protected setSort(value: string): void {
     if (value === 'name' || value === '-name') this.update({ sort: value });
+  }
+
+  protected moveFeatured(direction: -1 | 1): void {
+    const lastStart = Math.max(0, this.featuredCount() - featuredWindowSize);
+    this.featuredOffset.update(current => Math.max(0, Math.min(lastStart, current + direction)));
+  }
+
+  protected retryFeatured(): void {
+    this.choices.reload();
   }
 
   protected reset(): void {

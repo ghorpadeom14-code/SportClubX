@@ -1,33 +1,33 @@
-@let sports = data.sports;
+@let catalogue = data.sports;
 <section class="container section" id="sports" aria-labelledby="live-sports-title" scxFadeContent>
   <p class="kicker">Club catalogue</p>
   <h2 class="display-title" id="live-sports-title">Find your game.</h2>
   <div class="catalogue-controls">
     <label class="filter search-filter">
       Search sports
-      <input class="control" type="search" #search maxlength="100" [value]="sports.criteria().q ?? ''"
-        (input)="sports.setCriteria({ ...sports.criteria(), q: search.value })">
+      <input class="control" type="search" #search maxlength="100" [value]="catalogue.criteria().q ?? ''"
+        (input)="catalogue.setCriteria({ ...catalogue.criteria(), q: search.value })">
     </label>
     <label class="filter">
       Sport category
-      <input class="control" type="text" #category [value]="sports.criteria().category ?? ''"
-        (input)="sports.setCriteria({ ...sports.criteria(), category: category.value || undefined })">
+      <input class="control" type="text" #category [value]="catalogue.criteria().category ?? ''"
+        (input)="catalogue.setCriteria({ ...catalogue.criteria(), category: category.value || undefined })">
     </label>
     <label class="filter">
       Sort by
-      <select class="control" #sort [value]="sports.criteria().sort ?? ''" (change)="sortSports(sort.value)">
+      <select class="control" #sort [value]="catalogue.criteria().sort ?? ''" (change)="sortSports(sort.value)">
         <option value="">Club order</option>
         <option value="name">Name (A–Z)</option>
         <option value="-name">Name (Z–A)</option>
       </select>
     </label>
-    @if (sports.hasActiveCriteria()) {
-      <button class="button button--ghost button--small" type="button" (click)="sports.reset(); search.focus()">Reset filters</button>
+    @if (catalogue.hasActiveCriteria()) {
+      <button class="button button--ghost button--small" type="button" (click)="catalogue.reset(); search.focus()">Reset filters</button>
     }
   </div>
-  <scx-live-catalogue-panel [catalogue]="sports" itemsLabel="sports" emptyDescription="Try adjusting the search or category.">
+  <scx-live-catalogue-panel [catalogue]="catalogue" itemsLabel="sports" emptyDescription="Try adjusting the search or category.">
     <div class="three-grid">
-      @for (sport of sports.rows(); track sport.id) {
+      @for (sport of catalogue.rows(); track sport.id) {
         <scx-sport-card [sport]="sport" (inspect)="inspect.emit($event)" (play)="play.emit($event)" />
       }
     </div>
@@ -40,14 +40,7 @@
   <scx-live-catalogue-panel [catalogue]="data.facilities" itemsLabel="facilities">
     <div class="three-grid">
       @for (facility of data.facilities.rows(); track facility.id) {
-        <article class="panel live-card">
-          @if (facility.photoUrl; as photo) { <scx-coach-photo [src]="photo" [alt]="facility.name" [name]="facility.name" /> }
-          <p class="kicker">{{ facility.kind }}</p>
-          <h3>{{ facility.name }}</h3>
-          <p class="muted">Capacity {{ facility.capacity }}</p>
-          @if (facility.memberBookable) { <p class="muted">Listed for member booking</p> }
-          <a class="text-link" [routerLink]="['/facilities', facility.slug]">Explore facility <scx-icon name="arrow" /></a>
-        </article>
+        <scx-facility-card [entry]="facility" [sports]="sports()" />
       }
     </div>
   </scx-live-catalogue-panel>
@@ -58,16 +51,7 @@
   <scx-live-catalogue-panel [catalogue]="data.coaching" itemsLabel="coaches">
     <div class="three-grid">
       @for (coach of data.coaching.rows(); track coach.id) {
-        <article class="panel live-card">
-          <scx-icon name="team" />
-          <h3>{{ coach.name }}</h3>
-          @if (coach.biography) { <p class="muted">{{ coach.biography }}</p> }
-          @if (coach.qualifications.length) {
-            <ul aria-label="Qualifications">
-              @for (qualification of coach.qualifications; track $index) { <li>{{ qualification }}</li> }
-            </ul>
-          }
-        </article>
+        <scx-coach-card [entry]="coach" [sports]="sports()" />
       }
     </div>
   </scx-live-catalogue-panel>

@@ -30,7 +30,7 @@ h2 {
 .sport-panel img, .sport-panel::after { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .sport-panel img {
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center center;
   z-index: -2;
   filter: saturate(.77) brightness(.86);
   transition: filter var(--gallery-duration) var(--motion-ease),

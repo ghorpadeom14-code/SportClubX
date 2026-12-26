@@ -14,10 +14,24 @@
 
   @if (kind === 'sports' && featured().length) {
     <scx-accordion-gallery [items]="featuredPanels()" heading="Featured Sports Explorer" [expandRatio]=".56" idPrefix="featured" actionLabel="Explore Sport" />
+    @if (featuredCount() > 1) {
+      <nav class="featured-controls" aria-label="Featured sports navigation" aria-controls="featured-gallery">
+        <button class="button button--outline button--small" type="button" aria-label="Show previous sports"
+          [disabled]="!canShowPreviousFeatured()" (click)="moveFeatured(-1)">Previous</button>
+        <p role="status" aria-live="polite">Showing {{ featuredStart() }}–{{ featuredEnd() }} of {{ featuredCount() }} published sports</p>
+        <button class="button button--outline button--small" type="button" aria-label="Show more sports"
+          [disabled]="!canShowNextFeatured()" (click)="moveFeatured(1)">Next</button>
+      </nav>
+    }
   } @else if (featuredLoading()) {
     <div class="featured-placeholder" aria-hidden="true">
       <span></span>
       <div><i class="media-skeleton"></i><i class="media-skeleton"></i><i class="media-skeleton"></i></div>
+    </div>
+  } @else if (kind === 'sports' && !isPreview && choices.error()) {
+    <div class="featured-error" role="alert">
+    <p>All published sports could not be loaded for the Featured Sports Explorer.</p>
+    <button class="button button--outline button--small" type="button" (click)="retryFeatured()">Retry featured sports</button>
     </div>
   }
 
@@ -98,7 +112,7 @@
       @for (entry of rows(); track entry.id) {
         @switch (entry.kind) {
           @case ('sports') { <scx-sport-card [sport]="entry.card" [detailPath]="['/sports', entry.slug]" /> }
-          @case ('facilities') { <scx-facility-card [entry]="entry" /> }
+          @case ('facilities') { <scx-facility-card [entry]="entry" [sports]="sportsChoices()" /> }
           @case ('coaches') { <scx-coach-card [entry]="entry" [sports]="sportsChoices()" /> }
         }
       }
