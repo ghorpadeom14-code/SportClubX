@@ -39,12 +39,13 @@ export type ScheduleBlocksQuery = CursorQuery & {
 export type AttendanceQuery = CursorQuery & TimeFilters & { readonly status?: AttendanceStatus };
 export interface TrainingEnrollment {
   id: EntityId; programId: EntityId; programTitle: string; sportName: string;
-  status: 'ACTIVE' | 'WITHDRAWN'; joinedAt: Timestamp; changedAt: Timestamp; canWithdraw: boolean;
+  status: 'ACTIVE' | 'WITHDRAWN'; joinedAt: Timestamp; changedAt: Timestamp; canWithdraw: boolean; revision: number;
 }
 export interface MemberTrainingProgram {
   id: EntityId; title: string; description: string; sportName: string; requiresMembership: boolean;
   capacity: number | null; remainingSeats: number | null;
   enrollmentBlocker: 'already_enrolled' | 'member_ineligible' | 'membership_required' | 'program_full' | null;
+  enrollmentRevision: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -73,14 +74,16 @@ export class BookingsApi {
     return this.api.getPage<MemberTrainingProgram>(['member', 'training-programs'], query);
   }
 
-  enrollInTraining(programId: EntityId) {
+  enrollInTraining(programId: EntityId, expectedRevision: number) {
     return this.accounts.bootstrapCsrf().pipe(switchMap(() =>
-      this.api.post<TrainingEnrollment, { programId: EntityId }>(['member', 'program-enrollments'], { programId })));
+      this.api.post<TrainingEnrollment, { programId: EntityId; expectedRevision: number }>(
+        ['member', 'program-enrollments'], { programId, expectedRevision })));
   }
 
-  withdrawTraining(id: EntityId) {
+  withdrawTraining(id: EntityId, expectedRevision: number) {
     return this.accounts.bootstrapCsrf().pipe(switchMap(() =>
-      this.api.post<TrainingEnrollment, object>(['member', 'program-enrollments', id, 'withdrawal'], {})));
+      this.api.post<TrainingEnrollment, { expectedRevision: number }>(
+        ['member', 'program-enrollments', id, 'withdrawal'], { expectedRevision })));
   }
 
   listTrainingRoster(programId: EntityId, query?: CursorQuery) {

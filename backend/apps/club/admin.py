@@ -4,7 +4,6 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin, UserAdmin
 from django.contrib.auth.models import Group
-from django.contrib.admin.utils import unquote
 from django.db import transaction
 from django.db.models import Q
 
@@ -115,12 +114,20 @@ class ProgramAdminForm(forms.ModelForm):
 class ProgramAdmin(admin.ModelAdmin):
     form = ProgramAdminForm
 
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        if getattr(request, "_lock_program_for_change", False):
+            return queryset.select_for_update()
+        return queryset
+
     @transaction.atomic
     def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
-        key = unquote(object_id) if object_id else ""
-        if request.method == "POST" and key.isascii() and key.isdecimal() and len(key) < 20:
-            Program.objects.select_for_update().filter(pk=int(key)).first()
-        return super().changeform_view(request, object_id, form_url, extra_context)
+        # Lock the row selected by Django's own lookup before the form reads capacity.
+        request._lock_program_for_change = request.method == "POST" and object_id is not None
+        try:
+            return super().changeform_view(request, object_id, form_url, extra_context)
+        finally:
+            del request._lock_program_for_change
 
 
 admin.site.register([Sport, Coach, Event])

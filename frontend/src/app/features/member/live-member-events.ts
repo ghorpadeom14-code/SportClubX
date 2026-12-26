@@ -1,7 +1,8 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { EventsApi, type EventAttendance } from '../../data-access/api/events-api';
-import { BookingsApi, type TrainingEnrollment } from '../../data-access/api/bookings-api';
+import { BookingsApi, type MemberTrainingProgram, type TrainingEnrollment } from '../../data-access/api/bookings-api';
+import type { ApiError } from '../../data-access/api/api-error';
 import type { EventRegistration, PublicEvent } from '../../data-access/models/events';
 import { Dialog } from '../../shared/ui/dialog';
 import { LiveCataloguePanel } from '../public/live-catalogue-panel';
@@ -50,17 +51,25 @@ export class LiveMemberEvents {
       !this.registrations.rows().some(row => row.eventId === event.id);
   }
 
-  protected enroll(programId: string) {
-    this.action.run(this.bookings.enrollInTraining(programId), 'Training enrollment confirmed.', () => this.refreshTraining());
+  protected enroll(program: MemberTrainingProgram) {
+    this.action.run(this.bookings.enrollInTraining(program.id, program.enrollmentRevision),
+      'Training enrollment confirmed.', () => this.refreshTraining(), error => this.refreshStaleTraining(error));
   }
 
   protected withdrawTraining(dialog: Dialog) {
     const row = this.trainingWithdrawal();
-    if (row) this.action.run(this.bookings.withdrawTraining(row.id), 'Training enrollment withdrawn.', () => {
+    if (row) this.action.run(this.bookings.withdrawTraining(row.id, row.revision), 'Training enrollment withdrawn.', () => {
       dialog.close();
       this.trainingWithdrawal.set(null);
       this.refreshTraining();
-    });
+    }, error => this.refreshStaleTraining(error, dialog));
+  }
+
+  private refreshStaleTraining(error: ApiError, dialog?: Dialog) {
+    if (error.details.code !== 'stale_enrollment') return;
+    dialog?.close();
+    this.trainingWithdrawal.set(null);
+    this.refreshTraining();
   }
 
   private refreshTraining() {
