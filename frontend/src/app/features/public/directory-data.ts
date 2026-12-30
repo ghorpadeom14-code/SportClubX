@@ -1,5 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { EMPTY, expand, map, of, reduce, throwError, type Observable } from 'rxjs';
+import { EMPTY, defer, expand, map, of, reduce, throwError, type Observable } from 'rxjs';
 import { ApiError } from '../../data-access/api/api-error';
 import { CoachesApi } from '../../data-access/api/coaches-api';
 import { CatalogueAdminApi } from '../../data-access/api/catalogue-admin-api';
@@ -110,17 +110,19 @@ const demoCoachImages: Readonly<Record<string, DirectoryImage>> = {
 };
 
 export function collectPages<Row>(read: (cursor?: string) => Observable<Page<Row>>) {
-  const seen = new Set<string>();
-  return read().pipe(
-    expand(page => {
-      const cursor = page.nextCursor;
-      if (cursor === null) return EMPTY;
-      if (seen.has(cursor)) return throwError(() => new ApiError('invalid-response'));
-      seen.add(cursor);
-      return read(cursor);
-    }),
-    reduce((items, page) => items.concat(page.items), [] as readonly Row[]),
-  );
+  return defer(() => {
+    const seen = new Set<string>();
+    return read().pipe(
+      expand(page => {
+        const cursor = page.nextCursor;
+        if (cursor === null) return EMPTY;
+        if (seen.has(cursor)) return throwError(() => new ApiError('invalid-response'));
+        seen.add(cursor);
+        return read(cursor);
+      }),
+      reduce((items, page) => items.concat(page.items), [] as readonly Row[]),
+    );
+  });
 }
 
 @Injectable()
@@ -169,7 +171,7 @@ export class PublicDirectoryData {
   sportsIndex() {
     if (this.mode === 'preview') return this.demoChanges.pipe(map(directory => directory.sports));
     const api = this.sportApi!;
-    return collectPages(cursor => api.list({ limit: 100, cursor })).pipe(map(items => items.map(publishedSport)));
+    return collectPages(cursor => api.list({ limit: 100, cursor }, this.catalogueRevision())).pipe(map(items => items.map(publishedSport)));
   }
 
   programs(sportId: string) {

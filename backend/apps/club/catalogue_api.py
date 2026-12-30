@@ -54,7 +54,7 @@ class PublicSportReferences:
     def to_representation(self, instance):
         data = super().to_representation(instance)
         if not getattr(self, "include_unpublished", False):
-            data["sportIds"] = [str(pk) for pk in instance.sports.filter(published=True).values_list("pk", flat=True)]
+            data["sportIds"] = [str(sport.pk) for sport in instance.sports.all() if sport.published]
         return data
 
 
@@ -269,7 +269,10 @@ class PublicList(CatalogueMixin, generics.ListAPIView):
     authentication_classes = []
 
     def get_queryset(self):
-        return public_catalogue(self.queryset)
+        queryset = public_catalogue(self.queryset)
+        if queryset.model in (Facility, Coach):
+            return queryset.prefetch_related("sports")
+        return queryset
 
 
 class PublicDetail(PublicList, generics.RetrieveAPIView):
@@ -287,6 +290,8 @@ class StaffList(CatalogueMixin, generics.ListCreateAPIView):
         queryset = super().get_queryset()
         if queryset.model is Program:
             return queryset.annotate(active_enrollment_count=Count("enrollment", filter=Q(enrollment__active=True), distinct=True))
+        if queryset.model in (Facility, Coach):
+            return queryset.prefetch_related("sports")
         return queryset
 
     def perform_create(self, serializer):

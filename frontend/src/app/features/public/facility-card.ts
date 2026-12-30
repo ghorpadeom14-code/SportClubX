@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { facilityKinds, type FacilityEntry } from './directory-data';
-import { SpotlightCardComponent } from '../../shared/components/spotlight-card';
 import { Icon } from '../../shared/ui/icon';
 import { EditorialCard, EditorialPreview } from './editorial-card';
 import type { SportEntry } from './directory-data';
@@ -15,11 +14,11 @@ export interface FacilityPreview extends EditorialPreview {
 
 @Component({
   selector: 'scx-facility-card',
-  imports: [RouterLink, Icon, EditorialCard, SpotlightCardComponent],
+  imports: [RouterLink, Icon, EditorialCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (entry(); as item) {
-      <article class="panel catalogue-card directory-card" scxSpotlightCard>
+      <article class="panel catalogue-card directory-card">
         @if (!failed() && item.image; as image) {
           <div class="card-media media-skeleton">
             <img [src]="image.src" [alt]="image.alt" width="1200" height="800" loading="lazy" decoding="async" (error)="failed.set(true)">

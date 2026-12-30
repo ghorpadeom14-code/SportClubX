@@ -404,6 +404,8 @@ describe('public directory routes', () => {
   it('hydrates published sport details, cursor-paged programs and related catalogue entries', async () => {
     const http = setup('live');
     const harness = await open('/sports/tennis');
+    expect(harness.routeNativeElement?.querySelector('.detail-loading')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('main h1')).toBeNull();
     http.expectOne(api + 'sports/tennis/').flush(publishedSport);
     const photoUrl = '/api/v1/public/programs/43/photo/?v=' + 'd'.repeat(32);
     const program = { id: '43', sportId: '82', slug: 'practice', title: 'Published practice', description: 'Club program details.', requiresMembership: true, photoUrl };
@@ -442,11 +444,8 @@ describe('public directory routes', () => {
     await harness.navigateByUrl('/facilities/main-court');
     TestBed.tick();
     http.expectOne(api + 'facilities/main-court/').flush(publishedFacility);
-    await vi.waitFor(() => {
-      TestBed.tick();
-      http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
-    });
     await harness.fixture.whenStable();
+    http.expectNone(api + 'sports/?limit=100');
     expect(text(harness)).toContain('Published capacity 12');
     expect(harness.routeNativeElement?.querySelector('scx-coach-photo img')?.getAttribute('src')).toBe(publishedFacility.photoUrl);
     expect(text(harness)).toContain('Booking times and availability are unavailable');
@@ -559,6 +558,7 @@ describe('public directory routes', () => {
     http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
     await harness.fixture.whenStable();
     const cards = harness.routeNativeElement!.querySelectorAll('scx-facility-card');
+    expect(cards[1].querySelector('article')?.classList.contains('catalogue-spotlight')).toBe(false);
     expect(cards[0].querySelector('img')?.getAttribute('src')).toBe('/images/originals/facilities/badminton-court-01.webp');
     expect(cards[1].querySelector('img')?.getAttribute('src')).toBe(futureFacility.photoUrl);
     expect(cards[1].textContent).toContain('Published tennis');

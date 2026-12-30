@@ -16,6 +16,13 @@ import { PublicDirectoryData, directoryLabels, facilityKinds, type DirectoryKind
   providers: [PublicDirectoryData],
   templateUrl: './directory-detail.html',
   styleUrl: './directory.scss',
+  styles: [`
+    .detail-loading { min-block-size: min(76svh, 40rem); }
+    .detail-skeleton { display: block; border-radius: var(--radius-md); background: var(--surface-muted); }
+    .detail-skeleton--title { inline-size: min(75%, 25rem); block-size: clamp(2.6rem, 6vw, 4.3rem); }
+    .detail-skeleton--line { inline-size: min(90%, 33rem); block-size: .85rem; margin-block-start: .85rem; }
+    .detail-skeleton--line:last-child { inline-size: min(65%, 24rem); }
+  `],
 })
 export class DirectoryDetail {
   private readonly route = inject(ActivatedRoute);

@@ -1,4 +1,4 @@
-.auth-layout { display: grid; grid-template-columns: 1fr minmax(25rem, .88fr); min-height: 100svh; background: var(--surface); }
+.auth-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(25rem, .88fr); min-height: 100svh; background: var(--surface); }
 .visual {
   --media-position: 74% center;
   --media-overlay: linear-gradient(0deg, #091918 1%, rgb(9 25 24 / 54%) 38%, transparent 77%), linear-gradient(90deg, rgb(9 25 24 / 40%), transparent);
@@ -7,7 +7,7 @@
 .visual-copy { position: absolute; inset: auto clamp(1rem, 6vw, 6rem) clamp(2rem, 9vh, 6rem); }
 .visual-copy p { color: var(--mist-white); font: 800 clamp(4rem, 8vw, 8.3rem) / .81 var(--font-display); letter-spacing: -.015em; text-transform: uppercase; }
 .visual-copy em { font-style: normal; color: var(--electric-lime); }
-.auth-main { min-width: 0; display: grid; grid-template-rows: auto 1fr; }
+.auth-main { min-width: 0; display: grid; grid-template: auto 1fr / minmax(0, 1fr); }
 .auth-header { display: flex; min-height: 73px; padding-inline: clamp(1rem, 3vw, 2.2rem); justify-content: space-between; align-items: center; gap: .6rem; }
 .auth-header a { display: flex; }
 .auth-header-actions { display: flex; align-items: center; gap: .85rem; }
@@ -43,7 +43,7 @@ form { display: grid; gap: .82rem; }
 .demo-entry scx-icon { color: var(--accent-ink); }
 .demo-icon { font-size: 1.1rem; }
 @media (max-width: 800px), (max-height: 500px) and (pointer: coarse) {
-  .auth-layout { grid-template-columns: 1fr; }
+  .auth-layout { grid-template-columns: minmax(0, 1fr); }
   .visual { min-height: clamp(9.2rem, 27vw, 14.5rem); --media-position: 70% 42%; }
   .visual-copy { inset: auto 1.2rem 1.1rem; }
   .visual-copy p { font-size: clamp(2.7rem, 9vw, 4.4rem); }

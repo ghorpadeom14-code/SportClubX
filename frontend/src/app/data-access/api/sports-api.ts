@@ -11,8 +11,8 @@ export type ProgramsQuery = SearchQuery<'title' | '-title'> & { readonly sportId
 export class SportsApi {
   private readonly api = inject(ApiClient);
 
-  list(query?: SportsQuery) {
-    return this.api.getPage<Sport>(['public', 'sports'], query);
+  list(query?: SportsQuery, catalogueRevision = 0) {
+    return this.api.getPage<Sport>(['public', 'sports'], query, catalogueRevision);
   }
 
   get(slug: string) {

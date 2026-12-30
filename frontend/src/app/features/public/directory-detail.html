@@ -158,11 +158,10 @@
       </div>
     }
   } @else {
-    <header class="directory-header">
-      <h1 class="display-title">{{ missing() ? labels.singular + ' not found' : labels.singular + ' details' }}</h1>
-    </header>
-    @if (detail.isLoading()) { <p role="status" class="muted">Loading {{ labels.singular.toLowerCase() }}…</p> }
-    @else if (error(); as failure) {
+    @if (error(); as failure) {
+      <header class="directory-header">
+        <h1 class="display-title">{{ missing() ? labels.singular + ' not found' : labels.singular + ' details unavailable' }}</h1>
+      </header>
       <div [attr.role]="missing() ? null : 'alert'">
         <scx-preview-state [tone]="missing() ? 'empty' : 'error'" [title]="missing() ? 'This entry is unavailable' : 'Could not load this entry'"
           [description]="missing() ? 'Browse the catalogue for available entries.' : failure.message" />
@@ -170,6 +169,16 @@
       <div class="directory-controls">
         <a class="button button--outline button--small" [routerLink]="['/', kind]">Back to {{ labels.title.toLowerCase() }}</a>
         @if (!missing()) { <button class="button button--ghost button--small" type="button" (click)="detail.reload()">Retry</button> }
+      </div>
+    } @else {
+      <p class="sr-only" role="status">Loading {{ labels.singular.toLowerCase() }} details</p>
+      <div class="detail-loading" aria-hidden="true">
+        <div class="directory-header">
+          <span class="detail-skeleton detail-skeleton--title"></span>
+          <span class="detail-skeleton detail-skeleton--line"></span>
+          <span class="detail-skeleton detail-skeleton--line"></span>
+        </div>
+        <div class="detail-media detail-skeleton"></div>
       </div>
     }
   }

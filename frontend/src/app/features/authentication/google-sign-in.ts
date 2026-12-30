@@ -24,6 +24,8 @@ export class GoogleIdentityService {
         onReady: () => void, onError: () => void): () => void {
     const state = 'sportclubx-google-' + ++this.sequence;
     this.callbacks.set(state, onCredential);
+    let observer: ResizeObserver | undefined;
+    let renderedWidth = 0;
     this.load().then(sdk => {
       if (!this.callbacks.has(state)) return;
       if (!this.initialized) {
@@ -35,13 +37,30 @@ export class GoogleIdentityService {
         });
         this.initialized = true;
       }
-      const width = Math.min(400, Math.floor(host.clientWidth));
-      sdk.renderButton(host, { type: 'standard', theme: 'outline', size: 'large', width, text, state });
-      onReady();
+      const render = () => {
+        if (!this.callbacks.has(state)) return;
+        const width = Math.min(400, host.clientWidth);
+        if (!width || width === renderedWidth) return;
+        renderedWidth = width;
+        host.replaceChildren();
+        try {
+          sdk.renderButton(host, { type: 'standard', theme: 'outline', size: 'large', width, text, state });
+          onReady();
+        } catch {
+          host.replaceChildren();
+          onError();
+        }
+      };
+      render();
+      if (typeof ResizeObserver !== 'undefined') {
+        observer = new ResizeObserver(render);
+        observer.observe(host);
+      }
     }).catch(() => {
       if (this.callbacks.has(state)) onError();
     });
     return () => {
+      observer?.disconnect();
       this.callbacks.delete(state);
       host.replaceChildren();
     };
@@ -94,7 +113,10 @@ export class GoogleIdentityService {
       <p class="muted">Google Sign-In is unavailable. Use your email to continue.</p>
     }
   `,
-  styles: [':host { display: block; } .google-button { display: grid; justify-items: center; min-width: 0; }'],
+  styles: [`
+    :host { display: block; min-inline-size: 0; }
+    .google-button { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; inline-size: 100%; }
+  `],
 })
 export class GoogleSignIn {
   readonly disabled = input(false);

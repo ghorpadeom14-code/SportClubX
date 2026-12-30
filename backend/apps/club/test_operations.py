@@ -11,7 +11,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .api_common import ADMIN_GROUP, Conflict
-from .models import Booking, Enrollment, Event, Facility, Invoice, Member, Membership, Payment, Plan, Program, Slot, Sport, User
+from .models import Booking, Coach, Enrollment, Event, Facility, Invoice, Member, Membership, Payment, Plan, Program, Slot, Sport, User
 from .scheduling import CLUB_TIME_ZONE, within_operating_hours
 from .services import add_slot, change_membership, create_booking, issue_membership, reschedule_booking
 
@@ -78,6 +78,59 @@ class OperationTests(TestCase):
         self.assertEqual(self.client.get(path + "hidden/").status_code, 404)
         detail = self.client.get(self.root + "public/facilities/court/")
         self.assertEqual(detail.json()["sportIds"], [str(self.sport.id)])
+
+    def test_public_facility_and_coach_pages_prefetch_visible_sport_references(self):
+        hidden = Sport.objects.create(slug="draft-sport", name="Draft sport", category="Court")
+        other = Sport.objects.create(slug="badminton", name="Badminton", category="Court", published=True)
+        for resource, model, name_field, fields in (
+            ("facilities", Facility, "name", {"kind": "COURT", "capacity": 2}),
+            ("coaches", Coach, "display_name", {}),
+        ):
+            with self.subTest(resource=resource):
+                model.objects.bulk_create([
+                    model(slug=f"qa-{index:03}", published=index < 100,
+                          **{name_field: f"Entry {index // 2:03}", **fields})
+                    for index in range(101)
+                ])
+                entries = list(model.objects.filter(slug__startswith="qa-").order_by(name_field, "pk"))
+                expected = {}
+                links = []
+                for index, entry in enumerate(entries):
+                    visible = ((), (self.sport.pk,), (self.sport.pk, other.pk))[index % 3]
+                    expected[str(entry.pk)] = {str(pk) for pk in visible}
+                    links.extend(model.sports.through(sport_id=sport_id, **{f"{model._meta.model_name}_id": entry.pk})
+                                 for sport_id in (hidden.pk, *visible))
+                model.sports.through.objects.bulk_create(links)
+
+                url = self.root + f"public/{resource}/"
+                visible_entries = [str(entry.pk) for entry in entries if entry.published]
+                for limit in (50, 100):
+                    with self.assertNumQueries(2):
+                        response = self.client.get(url, {"q": "Entry", "limit": limit})
+                    self.assertEqual(response.status_code, 200, response.content)
+                    page = response.json()
+                    self.assertEqual([item["id"] for item in page["items"]], visible_entries[:limit])
+                    for item in page["items"]:
+                        self.assertCountEqual(item["sportIds"], expected[item["id"]])
+                    if limit == 50:
+                        self.assertIsNotNone(page["nextCursor"])
+                        second = self.client.get(url, {"q": "Entry", "limit": limit, "cursor": page["nextCursor"]}).json()
+                        self.assertEqual([item["id"] for item in second["items"]], visible_entries[limit:])
+                        self.assertIsNone(second["nextCursor"])
+                    else:
+                        self.assertIsNone(page["nextCursor"])
+
+                self.assertEqual(self.client.get(url + entries[-1].slug + "/").status_code, 404)
+                self.assertEqual(self.client.get(url + entries[0].slug + "/").json()["sportIds"], [])
+                self.assertEqual(self.client.get(url, {"sportId": hidden.pk}).json()["items"], [])
+                filtered = self.client.get(url, {"sportId": other.pk, "limit": 100}).json()
+                self.assertEqual([item["id"] for item in filtered["items"]],
+                                 [pk for pk in visible_entries if str(other.pk) in expected[pk]])
+
+        self.admin_login()
+        for resource in ("facilities", "coaches"):
+            staff_items = self.client.get(self.root + f"admin/{resource}/", {"q": "Entry"}).json()["items"]
+            self.assertCountEqual(staff_items[2]["sportIds"], [str(self.sport.pk), str(other.pk), str(hidden.pk)])
 
     def test_admin_crud_and_role_boundaries(self):
         payload = {"name": "Squash", "slug": "squash", "category": "Court", "published": True}
