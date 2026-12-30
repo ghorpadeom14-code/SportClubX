@@ -14,7 +14,8 @@ import { portalPreviews, type PortalPreview } from '../../layouts/portal-preview
       <p role="alert">Your dashboard could not be loaded.</p>
       <button type="button" class="button button--outline" (click)="summary.reload()">Retry dashboard</button>
     }
-    <scx-portal-dashboard [config]="view()" [showExamples]="false" [(selectedTab)]="tab" (navigate)="navigate.emit($event)" />
+    <scx-portal-dashboard [config]="view()" [showExamples]="false" [compactMemberOverview]="true"
+      [(selectedTab)]="tab" (navigate)="navigate.emit($event)" />
   `,
 })
 export class LiveMemberOverview {

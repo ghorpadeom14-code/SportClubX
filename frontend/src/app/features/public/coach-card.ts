@@ -88,9 +88,10 @@ export interface CoachPreview extends EditorialPreview {
     .profile-link { margin-block-start: auto; }
     @media (prefers-reduced-motion: reduce) { .directory-card { transition: none; } .directory-card:is(:hover, :focus-within) { transform: none; } }
     @media (max-width: 640px) {
-      .coach-profile-card { grid-template-columns: minmax(0, 1fr); }
-      .coach-profile-card scx-coach-photo { inline-size: 100%; block-size: auto; min-block-size: 0; max-block-size: 27rem; }
-      .coach-content { padding: 1rem; }
+      .coach-profile-card { grid-template-columns: minmax(5.25rem, 29%) minmax(0, 1fr); align-items: start; }
+      .coach-profile-card scx-coach-photo { inline-size: calc(100% - .55rem); block-size: auto; min-block-size: 0; margin: .65rem 0 .65rem .55rem; border-radius: var(--radius-sm); }
+      .coach-content { padding: .7rem; gap: .45rem; }
+      .coach-identity { gap: .25rem; }
     }
     .profile { display: flex; align-items: center; gap: .8rem; padding: .95rem; margin-top: 1.1rem; }
     .profile-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-muted); color: var(--accent-ink); }

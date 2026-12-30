@@ -49,8 +49,12 @@
       @if (demoStore()?.storageWarning(); as warning) {
         <p class="storage-warning" role="status">{{ warning }}</p>
       }
-      <div class="workspace-title">
-        <div><p class="kicker">{{ demoActive() ? 'Member demo' : authenticatedAdmin() ? 'Club administration' : liveMember() ? 'My club' : 'Dashboard preview' }}</p><h1>{{ config().title }}</h1></div>
+      <div class="workspace-title" [class.member-overview-title]="liveMember() && sectionId() === 'overview'">
+        @if (liveMember() && sectionId() === 'overview') {
+          <div><p class="kicker">My club</p><h1>Member overview</h1><p class="muted overview-description">Your membership, reservations and club activity.</p></div>
+        } @else {
+          <div><p class="kicker">{{ demoActive() ? 'Member demo' : authenticatedAdmin() ? 'Club administration' : liveMember() ? 'My club' : 'Dashboard preview' }}</p><h1>{{ config().title }}</h1></div>
+        }
         @if (sectionId() !== 'overview') { <span class="section-name">{{ selected().label }}</span> }
       </div>
 

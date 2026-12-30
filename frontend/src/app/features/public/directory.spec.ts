@@ -423,6 +423,9 @@ describe('public directory routes', () => {
     expectOriginal(harness, 'scx-video-background img', '/images/originals/sports/tennis.png');
     expect(harness.routeNativeElement?.querySelector('scx-video-background img')?.getAttribute('loading')).toBe('eager');
     expect(harness.routeNativeElement?.querySelector('#programs img')?.getAttribute('src')).toBe(photoUrl);
+    const card = harness.routeNativeElement?.querySelector('#programs .program-card--media');
+    expect(card?.querySelector('.program-copy h3')?.textContent).toContain('Published practice');
+    expect(card?.querySelector('.program-meta')?.textContent).toContain('Membership required');
     expect(harness.routeNativeElement?.querySelector('a[href="/facilities/main-court"]')).toBeTruthy();
     expect(harness.routeNativeElement?.querySelector('a[href="/coaches/coach-profile"]')).toBeTruthy();
     expect(harness.routeNativeElement?.querySelector('a[href="/member?section=training"]')).toBeTruthy();

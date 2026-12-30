@@ -65,7 +65,7 @@ export interface FacilityPreview extends EditorialPreview {
   styles: [`
     :host { display: block; min-inline-size: 0; }
     .directory-card { min-inline-size: 0; height: 100%; overflow: hidden; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); align-items: stretch; }
-    .card-media { min-inline-size: 0; overflow: hidden; aspect-ratio: 3 / 2; background: var(--surface-muted); }
+    .card-media { inline-size: 100%; min-inline-size: 0; overflow: hidden; aspect-ratio: 3 / 2; background: var(--surface-muted); }
     .facility-placeholder { display: grid; place-items: center; min-block-size: 12rem; background: var(--surface-muted); color: var(--accent-ink); }
     .facility-placeholder scx-icon { inline-size: 2.5rem; block-size: 2.5rem; }
     .directory-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -85,8 +85,14 @@ export interface FacilityPreview extends EditorialPreview {
     li scx-icon { color: var(--accent-ink); }
     @media (max-width: 900px) {
       .directory-card { grid-template-columns: minmax(0, 1fr); }
-      .card-content { padding: 1rem; }
-      .card-media { inline-size: 100%; }
+      .card-content { padding: .85rem; }
+    }
+    @media (max-width: 640px) {
+      .card-media { aspect-ratio: 16 / 9; max-block-size: 11rem; }
+      .facility-placeholder { min-block-size: 0; }
+      .card-content { gap: .35rem; }
+      .card-content h3 { font-size: 1.55rem; }
+      .facility-actions { inline-size: 100%; }
     }
   `],
 })

@@ -1,4 +1,4 @@
-<main id="main-content" tabindex="-1" class="container directory">
+<main id="main-content" tabindex="-1" class="container directory directory-detail-page">
   <nav class="crumbs" aria-label="Breadcrumb">
     <a routerLink="/">Home</a><span aria-hidden="true">/</span>
     <a [routerLink]="['/', kind]">{{ labels.title }}</a>
@@ -35,14 +35,20 @@
         } @else if (programs.hasValue()) {
           @if (programs.value().length) {
             @if (isPreview) { <p class="muted">Example training formats. Session dates and fees haven’t been published.</p> }
-            <div class="detail-grid">
+            <div class="program-grid">
               @for (program of programs.value(); track program.id) {
-                <article class="panel fact">
-                  @if (!isPreview) { <scx-coach-photo [src]="program.photoUrl ?? undefined" [alt]="program.title" [name]="program.title" /> }
-                  <h3>{{ program.title }}</h3>
-                  <p>{{ program.description }}</p>
-                  @if (program.enrollmentLimit; as limit) { <p>Capacity {{ limit }}</p> }
-                  @if (program.requiresMembership) { <span class="status-badge">Membership required</span> }
+                <article class="panel program-card" [class.program-card--media]="!isPreview">
+                  @if (!isPreview) { <scx-coach-photo frame="landscape" [src]="program.photoUrl ?? undefined" [alt]="program.title" [name]="program.title" /> }
+                  <div class="program-copy">
+                    <h3>{{ program.title }}</h3>
+                    <p>{{ program.description }}</p>
+                    @if (program.enrollmentLimit || program.requiresMembership) {
+                      <div class="program-meta">
+                        @if (program.enrollmentLimit; as limit) { <span class="status-badge">Capacity {{ limit }}</span> }
+                        @if (program.requiresMembership) { <span class="status-badge">Membership required</span> }
+                      </div>
+                    }
+                  </div>
                 </article>
               }
             </div>
@@ -86,7 +92,7 @@
         </section>
       </div>
     } @else {
-      <div class="detail-grid detail-section">
+      <div class="detail-grid detail-section" [class.profile-grid]="entry.kind === 'coaches'" [class.facility-detail-grid]="entry.kind === 'facilities'">
         @if (entry.kind === 'coaches') {
           <figure class="detail-image detail-image--portrait">
             <scx-coach-photo frame="portrait" [src]="entry.image?.src" [alt]="entry.image?.alt ?? ''" [name]="entry.name" [eager]="true" />

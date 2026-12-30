@@ -1,19 +1,26 @@
 @let view = config();
-<section class="workspace-banner forest-dark" aria-labelledby="workspace-intro">
-  <h2 id="workspace-intro">{{ view.headline }}</h2>
-  <p>{{ view.description }}</p>
-</section>
+@if (!compactMemberOverview()) {
+  <section class="workspace-banner forest-dark" aria-labelledby="workspace-intro">
+    <h2 id="workspace-intro">{{ view.headline }}</h2>
+    <p>{{ view.description }}</p>
+  </section>
+}
 
-<section class="dashboard-metrics" aria-label="Key metrics">
-  <h2>{{ view.summaryTitle }}</h2>
-  <div class="metrics">
-    @for (metric of view.metrics; track metric.label) { <scx-stat [metric]="metric" /> }
-  </div>
-</section>
+@if (!compactMemberOverview() || view.metrics.length) {
+  <section class="dashboard-metrics" aria-label="Key metrics">
+    <h2>{{ view.summaryTitle }}</h2>
+    <div class="metrics">
+      @for (metric of view.metrics; track metric.label) { <scx-stat [metric]="metric" /> }
+    </div>
+  </section>
+}
 
 <ng-content select="[dashboard-insights]" />
 
 <div class="dashboard-content">
+  @if (compactMemberOverview()) {
+    <ng-container [ngTemplateOutlet]="actions" />
+  }
   <div class="dashboard-main">
     <div class="overview-tab">
       <scx-tabs label="Dashboard panels" group="workspace" [options]="tabs"
@@ -29,7 +36,15 @@
     </div>
   </div>
 
-  <div class="dashboard-aside">
+  @if (!compactMemberOverview()) {
+    <div class="dashboard-aside">
+      <ng-container [ngTemplateOutlet]="actions" />
+      @if (view.chart ?? (showExamples() ? view.exampleChart : undefined); as chart) { <scx-dashboard-chart [chart]="chart" /> }
+    </div>
+  }
+</div>
+
+<ng-template #actions>
     <nav class="quick-actions panel" aria-label="Quick actions">
       <h2>Quick actions</h2>
       @for (action of view.quickActions; track action.section) {
@@ -43,6 +58,4 @@
         </a>
       }
     </nav>
-    @if (view.chart ?? (showExamples() ? view.exampleChart : undefined); as chart) { <scx-dashboard-chart [chart]="chart" /> }
-  </div>
-</div>
+</ng-template>

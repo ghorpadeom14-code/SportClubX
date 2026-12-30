@@ -68,3 +68,27 @@ it('shows Member activity groups and loads real attendance from its bookmarked s
   expect(element.querySelector('main')?.textContent).toContain('Court open day');
   http.verify();
 });
+
+it('renders real overview data alongside quick actions without the decorative Member banner', async () => {
+  const { http } = setup('member');
+  const harness = await RouterTestingHarness.create('/member');
+  const page = harness.routeNativeElement!;
+  http.expectOne('/api/v1/member/dashboard/').flush({
+    activeMembership: { planName: 'Silver', activationKind: 'COMPLIMENTARY' },
+    upcomingBookings: [{ id: '3', facilityName: 'Badminton Court 01', startsAt: '2099-02-02T14:00:00Z' }],
+    activeTrainingEnrollments: 2, registeredEvents: [], attendance: { present: 3 }, recentPayments: [], unreadNotifications: 1,
+  });
+  for (const request of http.match(request => request.url.endsWith('/profile/'))) {
+    request.flush({ userId: '1', email: 'portal@example.invalid', memberNo: 'M1', roles: ['member'] });
+  }
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+  const overview = page.querySelector('scx-live-member-overview')!;
+  expect(page.querySelector('main h1')?.textContent).toBe('Member overview');
+  expect(overview.querySelector('.workspace-banner')).toBeNull();
+  expect(overview.textContent).toContain('Silver');
+  expect(overview.textContent).toContain('Badminton Court 01');
+  expect(overview.textContent).toContain('No upcoming registered events.');
+  expect(overview.querySelector('nav[aria-label="Quick actions"]')?.textContent).toContain('Find a booking');
+  http.verify();
+});

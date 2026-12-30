@@ -11,6 +11,10 @@
 .workspace-main { padding: clamp(1.35rem, 4vw, 3.5rem); max-width: 100rem; margin-inline: auto; }
 .workspace-title { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.1rem; }
 h1 { font: 800 clamp(2.6rem, 6.2vw, 5.25rem) / .92 var(--font-display); text-transform: uppercase; margin-top: .3rem; }
+.workspace-main:has(.member-overview-title) { padding: clamp(.95rem, 2.5vw, 2.4rem); max-inline-size: 80rem; }
+.member-overview-title { margin-bottom: clamp(.85rem, 2vw, 1.4rem); }
+.member-overview-title h1 { font-size: clamp(1.95rem, 3.5vw, 3.2rem); line-height: 1; }
+.overview-description { font-size: .88rem; margin-block-start: .4rem; }
 .section-name { color: var(--ink-muted); font-size: .82rem; }
 .member scx-portal-dashboard { --banner-surface: #123832; }
 .super scx-portal-dashboard { --banner-surface: var(--midnight-forest); }

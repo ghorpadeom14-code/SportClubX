@@ -89,20 +89,23 @@ describe('Google Identity Services button', () => {
     });
     let deliver!: (response: { state: string; credential: string }) => void;
     const initialize = vi.fn((options: { callback: typeof deliver }) => { deliver = options.callback; });
-    const renderButton = vi.fn((target: HTMLElement, _options: { width: number; state: string }) => {
-      target.append(document.createElement('iframe'));
+    const renderButton = vi.fn((target: HTMLElement, options: { width: string; state: string }) => {
+      const frame = document.createElement('iframe');
+      frame.width = String(Number(options.width) + 20);
+      target.append(frame);
     });
     vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
     const credential = vi.fn();
     const remove = TestBed.inject(GoogleIdentityService).mount(host, 'signup_with', credential, vi.fn(), vi.fn());
     try {
       await vi.waitFor(() => expect(renderButton).toHaveBeenCalledTimes(1));
-      expect(renderButton.mock.calls[0][1].width).toBe(288);
+      expect(renderButton.mock.calls[0][1].width).toBe('268');
+      expect(host.querySelector('iframe')?.width).toBe('288');
       resize();
       expect(renderButton).toHaveBeenCalledTimes(1);
       Object.defineProperty(host, 'clientWidth', { configurable: true, value: 420 });
       resize();
-      expect(renderButton.mock.calls[1][1]).toMatchObject({ width: 400, state: renderButton.mock.calls[0][1].state });
+      expect(renderButton.mock.calls[1][1]).toMatchObject({ width: '400', state: renderButton.mock.calls[0][1].state });
       Object.defineProperty(host, 'clientWidth', { configurable: true, value: 450 });
       resize();
       expect(renderButton).toHaveBeenCalledTimes(2);

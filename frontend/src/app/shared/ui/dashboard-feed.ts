@@ -57,7 +57,7 @@ export interface DashboardFeedModel {
   `,
   styles: [`
     :host { display: block; min-inline-size: 0; }
-    section { height: 100%; padding: 1rem; overflow-wrap: anywhere; }
+    section { height: 100%; padding: var(--feed-padding, 1rem); overflow-wrap: anywhere; }
     h3 { display: flex; align-items: start; gap: .5rem; font-size: .98rem; }
     scx-icon { flex: none; color: var(--accent-ink); }
     ul { list-style: none; padding: 0; margin-top: .6rem; }

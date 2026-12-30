@@ -19,6 +19,20 @@
 .quick-actions :is(a, button) { min-inline-size: 0; text-align: start; justify-content: space-between; }
 .quick-actions scx-icon { flex: none; color: var(--accent-ink); }
 
+:host(.member-overview) .dashboard-metrics { margin-block: 0 .85rem; }
+:host(.member-overview) .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+:host(.member-overview) .dashboard-content { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+:host(.member-overview) .quick-actions {
+  display: flex;
+  align-items: stretch;
+  gap: .45rem;
+  padding: .75rem;
+  background: var(--surface-muted);
+}
+:host(.member-overview) .quick-actions :is(a, button) { flex: 1 1 8rem; }
+:host(.member-overview) .feeds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
+:host(.member-overview) { --stat-padding: .75rem; --stat-reading-size: 1.9rem; --feed-padding: .8rem; }
+
 @container (min-width: 44rem) {
   .dashboard-content { grid-template-columns: minmax(0, 1.7fr) minmax(13rem, 1fr); }
   .quick-actions { display: grid; }

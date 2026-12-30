@@ -5,11 +5,13 @@ interface CredentialResponse { credential?: string; state?: string }
 interface GoogleIdentity {
   initialize(options: { client_id: string; callback: (response: CredentialResponse) => void; ux_mode: 'popup' }): void;
   renderButton(host: HTMLElement, options: {
-    type: 'standard'; theme: 'outline'; size: 'large'; width: number;
+    type: 'standard'; theme: 'outline'; size: 'large'; width: string;
     text: 'signin_with' | 'signup_with'; state: string;
   }): void;
 }
 type GoogleWindow = Window & { google?: { accounts?: { id?: GoogleIdentity } } };
+// The rendered GIS iframe extends 10px beyond each edge of the requested button.
+const googleFrameAllowance = 20;
 
 @Injectable({ providedIn: 'root' })
 export class GoogleIdentityService {
@@ -39,12 +41,12 @@ export class GoogleIdentityService {
       }
       const render = () => {
         if (!this.callbacks.has(state)) return;
-        const width = Math.min(400, host.clientWidth);
-        if (!width || width === renderedWidth) return;
+        const width = Math.min(400, host.clientWidth - googleFrameAllowance);
+        if (width <= 0 || width === renderedWidth) return;
         renderedWidth = width;
         host.replaceChildren();
         try {
-          sdk.renderButton(host, { type: 'standard', theme: 'outline', size: 'large', width, text, state });
+          sdk.renderButton(host, { type: 'standard', theme: 'outline', size: 'large', width: String(width), text, state });
           onReady();
         } catch {
           host.replaceChildren();

@@ -42,8 +42,8 @@ const windowSize = 3;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: .55rem 1rem;
-      margin-block: -.65rem 1.5rem;
+      gap: .4rem .85rem;
+      margin-block: .1rem 1rem;
     }
     .featured-controls p { color: var(--ink-muted); font-size: .82rem; text-align: center; }
     .featured-refresh-error { margin-block: -.9rem 1.25rem; color: var(--ink-muted); font-size: .8rem; }
@@ -59,7 +59,7 @@ const windowSize = 3;
       .featured-placeholder > div { grid-template-columns: 1fr; }
       .featured-placeholder i { min-block-size: 4.25rem; }
       .featured-placeholder i:first-child { min-block-size: 15.25rem; }
-      .featured-controls { justify-content: space-between; }
+      .featured-controls { justify-content: space-between; gap: .35rem; }
       .featured-controls p { order: -1; flex-basis: 100%; }
     }
   `],

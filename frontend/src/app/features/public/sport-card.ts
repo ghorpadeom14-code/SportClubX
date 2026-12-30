@@ -75,6 +75,12 @@ import { CoachPhoto } from './coach-photo';
     .surface-note scx-icon { color: var(--accent-ink); }
     .card-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
     .card-actions .button { flex: 1 1 6.5rem; }
+    @media (max-width: 640px) {
+      .picture { aspect-ratio: 2 / 1; }
+      .card-body { padding: .75rem; gap: .65rem; }
+      h3 { font-size: 1.6rem; }
+      .card-copy > p { margin-top: .3rem; }
+    }
     article:focus-within { box-shadow: var(--elevation-shadow); border-color: var(--accent-ink); }
   `],
 })

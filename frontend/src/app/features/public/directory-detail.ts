@@ -17,6 +17,38 @@ import { PublicDirectoryData, directoryLabels, facilityKinds, type DirectoryKind
   templateUrl: './directory-detail.html',
   styleUrl: './directory.scss',
   styles: [`
+    .detail-section > .muted + .program-grid { margin-block-start: .75rem; }
+    .program-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+      gap: .8rem; max-inline-size: 66rem; align-items: start;
+    }
+    .program-card { min-inline-size: 0; overflow: hidden; }
+    .program-card:only-child { inline-size: min(100%, 42rem); }
+    .program-card scx-coach-photo { max-block-size: 12rem; background: var(--surface-muted); }
+    .program-copy { display: grid; gap: .45rem; padding: clamp(.8rem, 2vw, 1.15rem); min-inline-size: 0; }
+    .program-copy h3 { font-size: clamp(1rem, 1.65vw, 1.25rem); line-height: 1.25; }
+    .program-copy p { color: var(--ink-muted); font-size: .88rem; }
+    .program-meta { display: flex; flex-wrap: wrap; gap: .35rem; margin-block-start: .15rem; }
+    #programs > .text-link { margin-block-start: .5rem; }
+    @media (min-width: 600px) {
+      .program-card--media { display: grid; grid-template-columns: minmax(8rem, 2fr) minmax(0, 3fr); align-items: center; }
+      .program-card scx-coach-photo { align-self: start; max-block-size: none; aspect-ratio: 4 / 3; }
+    }
+    @media (max-width: 640px) {
+      .directory-detail-page { padding-block: .75rem 2rem; }
+      .directory-detail-page .directory-header { margin-block: .2rem 1rem; padding: .9rem; }
+      .directory-detail-page .directory-header h1 { margin-block: .15rem .4rem; font-size: clamp(2rem, 9vw, 2.8rem); }
+      .directory-detail-page .directory-header .button { margin-block-start: .5rem; }
+      .detail-section { margin-block-start: 1.1rem; }
+      .detail-media { min-block-size: 0; }
+      .detail-grid { gap: .6rem; }
+      .detail-grid .fact { padding: .8rem; }
+      .profile-grid .detail-image--portrait {
+        inline-size: min(100%, clamp(10.5rem, 52vw, 14rem)); justify-self: center;
+      }
+      .facility-detail-grid .detail-image--facility { inline-size: min(100%, 22rem); justify-self: center; }
+      .facility-detail-grid .detail-image--facility scx-coach-photo { aspect-ratio: 16 / 9; }
+    }
     .detail-loading { min-block-size: min(76svh, 40rem); }
     .detail-skeleton { display: block; border-radius: var(--radius-md); background: var(--surface-muted); }
     .detail-skeleton--title { inline-size: min(75%, 25rem); block-size: clamp(2.6rem, 6vw, 4.3rem); }

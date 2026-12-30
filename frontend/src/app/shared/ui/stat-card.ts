@@ -56,13 +56,13 @@ export interface DashboardMetric {
   `,
   styles: [`
     :host { display: block; min-inline-size: 0; }
-    article { height: 100%; padding: clamp(.9rem, 2vw, 1.18rem); overflow-wrap: anywhere; }
+    article { height: 100%; padding: var(--stat-padding, clamp(.9rem, 2vw, 1.18rem)); overflow-wrap: anywhere; }
     .top { display: flex; gap: .5rem; align-items: flex-start; justify-content: space-between; }
     h3 { font-size: .9rem; }
     scx-icon { flex: none; color: var(--accent-ink); }
     .reading, .state, .skeleton { margin-block: .55rem .25rem; }
     .reading { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .35rem; }
-    strong { font: 700 2.35rem / 1 var(--font-display); font-variant-numeric: tabular-nums; }
+    strong { font: 700 var(--stat-reading-size, 2.35rem) / 1 var(--font-display); font-variant-numeric: tabular-nums; }
     .unit, .detail { font-size: .8rem; }
     .state { font-size: .92rem; font-weight: 800; }
     .comparison { margin-block: .1rem .35rem; gap: .25rem; }
