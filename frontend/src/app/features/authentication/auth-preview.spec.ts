@@ -50,6 +50,7 @@ describe('Standalone authentication preview', () => {
 
     expect(page.querySelector('h1')!.textContent).toBe(title);
     expect(page.querySelector('scx-video-background')).toBeTruthy();
+    expect(page.querySelector('scx-video-background img')?.getAttribute('loading')).toBe('eager');
     submit();
     expect(page.textContent).toContain(signup ? 'Enter your name.' : 'Enter your email address.');
     fill('email', 'preview@example.invalid');

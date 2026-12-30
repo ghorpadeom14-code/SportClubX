@@ -22,7 +22,7 @@ export interface CoachPreview extends EditorialPreview {
   template: `
     @if (entry(); as item) {
       <article class="panel catalogue-card directory-card coach-profile-card" scxSpotlightCard>
-        <scx-coach-photo frame="portrait" [src]="item.image?.src" [alt]="item.image?.alt ?? ''" [name]="item.name" />
+        <scx-coach-photo frame="portrait" [src]="item.image?.src" [alt]="item.image?.alt ?? ''" [name]="item.name" [eager]="priority()" />
         <div class="coach-content">
           <div class="coach-identity">
             @if (sportNames()) { <p class="sports-badge">{{ sportNames() }}</p> }
@@ -105,5 +105,6 @@ export class CoachCard {
   readonly entry = input<CoachEntry>();
   readonly coach = input<CoachPreview>();
   readonly sports = input<readonly Pick<SportEntry, 'id' | 'name'>[]>([]);
+  readonly priority = input(false);
   protected readonly sportNames = computed(() => this.sports().filter(sport => this.entry()?.sportIds.includes(sport.id)).map(sport => sport.name).join(' · '));
 }

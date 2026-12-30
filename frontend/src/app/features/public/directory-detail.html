@@ -19,11 +19,11 @@
 
     @if (entry.kind === 'sports') {
       @if (entry.card.media; as media) {
-        <scx-video-background class="detail-media forest-dark" [poster]="entry.card.photoUrl ?? media.poster" [sources]="media.desktop"
+        <scx-video-background class="detail-media forest-dark" [poster]="entry.card.photoUrl ?? media.poster" [priority]="true" [sources]="media.desktop"
           [mobileSources]="media.mobile" [description]="media.description" [desktopPosition]="media.desktopPosition"
           [mobilePosition]="media.mobilePosition" [autoplay]="false" [defer]="true" />
       } @else if (entry.card.photoUrl; as photo) {
-        <figure class="detail-image"><scx-coach-photo frame="landscape" [src]="photo" [alt]="entry.name" [name]="entry.name" [eager]="true" /></figure>
+        <figure class="detail-image detail-image--sport"><scx-coach-photo frame="landscape" [src]="photo" [alt]="entry.name" [name]="entry.name" [eager]="true" /></figure>
       }
       <section id="programs" class="detail-section" tabindex="-1" aria-labelledby="programs-title">
         <h2 id="programs-title">Programs</h2>
@@ -98,7 +98,7 @@
           </figure>
         } @else if (entry.image; as image) {
           <figure class="detail-image media-skeleton">
-            <img [src]="image.src" [alt]="image.alt" width="760" height="500" decoding="async">
+            <img [src]="image.src" [alt]="image.alt" width="760" height="500" decoding="async" loading="eager">
             <figcaption>Illustrative {{ entry.kind === 'facilities' ? 'facility' : 'training' }} image</figcaption>
           </figure>
         }

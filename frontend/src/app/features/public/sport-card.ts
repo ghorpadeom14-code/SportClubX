@@ -14,10 +14,10 @@ import { CoachPhoto } from './coach-photo';
     <article class="panel catalogue-card" scxSpotlightCard>
       <div class="picture">
         @if (sport().photoUrl; as photo) {
-          <scx-coach-photo frame="landscape" [src]="photo" [alt]="sport().name" [name]="sport().name" />
+          <scx-coach-photo frame="landscape" [src]="photo" [alt]="sport().name" [name]="sport().name" [eager]="priority()" />
         } @else if (sport().media; as media) {
           <img [src]="media.poster" [scxImageFallback]="media.poster" [alt]="media.posterAlt"
-            width="760" height="500" loading="lazy" decoding="async">
+            width="760" height="500" [attr.loading]="priority() ? 'eager' : 'lazy'" decoding="async">
         }
         @if (sport().type) { <span class="status-badge type-badge">{{ sport().type }}</span> }
       </div>
@@ -81,6 +81,7 @@ import { CoachPhoto } from './coach-photo';
 export class SportCard {
   readonly detailPath = input<readonly string[]>();
   readonly sport = input.required<SportCardModel>();
+  readonly priority = input(false);
   readonly inspect = output<SportCardModel>();
   readonly play = output<SportCardModel>();
 }

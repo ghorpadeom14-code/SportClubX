@@ -216,45 +216,46 @@ describe('SportClubX routes', () => {
   });
 
   it('filters, searches, sorts, and resets the sports catalogue', async () => {
-    const harness = await RouterTestingHarness.create('/');
+    const harness = await RouterTestingHarness.create('/sports');
     const page = harness.routeNativeElement!;
 
+    expect(page.querySelectorAll('scx-featured-sports-explorer')).toHaveLength(1);
     expect(page.querySelectorAll('scx-sport-card').length).toBe(3);
 
-    const search = page.querySelector<HTMLInputElement>('#sports input[type="search"]')!;
+    const search = page.querySelector<HTMLInputElement>('main input[type="search"]')!;
     search.value = 'football';
     search.dispatchEvent(new Event('input', { bubbles: true }));
     harness.detectChanges();
     expect(page.querySelectorAll('scx-sport-card').length).toBe(1);
-    expect(page.querySelector('#sports [role="status"]')?.textContent).toContain('1 sport shown');
+    expect(page.querySelector('#directory-results [role="status"]')?.textContent).toContain('1 result');
 
     search.value = 'swimming';
     search.dispatchEvent(new Event('input', { bubbles: true }));
     harness.detectChanges();
     expect(page.querySelectorAll('scx-sport-card').length).toBe(0);
-    expect(page.textContent).toContain('No matching sports');
+    expect(page.textContent).toContain('No sports found');
 
-    page.querySelector<HTMLButtonElement>('.empty-reset')!.click();
+    page.querySelector<HTMLButtonElement>('button[empty-action]')!.click();
     harness.detectChanges();
     expect(page.querySelectorAll('scx-sport-card').length).toBe(3);
 
-    const sort = page.querySelectorAll<HTMLSelectElement>('#sports select')[1]!;
-    sort.value = 'name-asc';
+    const sort = page.querySelector<HTMLSelectElement>('main select')!;
+    sort.value = '-name';
     sort.dispatchEvent(new Event('change', { bubbles: true }));
     harness.detectChanges();
     const names = [...page.querySelectorAll('scx-sport-card h3')].map(el => el.textContent?.trim());
-    expect(names).toEqual(['Basketball', 'Football', 'Tennis']);
+    expect(names).toEqual(['Tennis', 'Football', 'Basketball']);
 
-    const type = page.querySelector<HTMLSelectElement>('#sports select')!;
-    type.value = 'Field sports';
-    type.dispatchEvent(new Event('change', { bubbles: true }));
+    const type = [...page.querySelectorAll<HTMLButtonElement>('[aria-label="Sport categories"] button')]
+      .find(button => button.textContent?.trim() === 'Field sports')!;
+    type.click();
     harness.detectChanges();
-    expect(page.querySelector('#sports [aria-pressed="true"]')?.textContent?.trim()).toBe('Field sports');
+    expect(page.querySelector('[aria-label="Sport categories"] [aria-pressed="true"]')?.textContent?.trim()).toBe('Field sports');
     expect(page.querySelectorAll('scx-sport-card').length).toBe(1);
 
-    await harness.navigateByUrl('/member');
-    await harness.navigateByUrl('/');
-    expect(harness.routeNativeElement?.querySelector('#sports [aria-pressed="true"]')?.textContent?.trim()).toBe('All sports');
+    await harness.navigateByUrl('/about');
+    await harness.navigateByUrl('/sports');
+    expect(harness.routeNativeElement?.querySelector('[aria-label="Sport categories"] [aria-pressed="true"]')?.textContent?.trim()).toBe('All categories');
     expect(harness.routeNativeElement?.querySelectorAll('scx-sport-card').length).toBe(3);
   });
 

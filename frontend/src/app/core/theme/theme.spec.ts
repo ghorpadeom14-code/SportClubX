@@ -2,13 +2,27 @@ import { TestBed } from '@angular/core/testing';
 import { Theme } from './theme';
 
 describe('Theme', () => {
+  const values = new Map<string, string>();
+
+  beforeEach(() => {
+    values.clear();
+    Object.defineProperty(document.defaultView!, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+        removeItem: (key: string) => values.delete(key),
+      },
+    });
+  });
+
   afterEach(() => {
-    localStorage.removeItem('sportclubx-theme');
+    document.defaultView!.localStorage.removeItem('sportclubx-theme');
     document.documentElement.removeAttribute('data-theme');
   });
 
   it('initializes from the selected preference and applies explicit and system modes', () => {
-    localStorage.setItem('sportclubx-theme', 'dark');
+    document.defaultView!.localStorage.setItem('sportclubx-theme', 'dark');
     const theme = TestBed.inject(Theme);
     TestBed.tick();
     expect(theme.mode()).toBe('dark');
@@ -20,7 +34,7 @@ describe('Theme', () => {
 
     theme.set('system');
     TestBed.tick();
-    expect(localStorage.getItem('sportclubx-theme')).toBe('system');
+    expect(document.defaultView!.localStorage.getItem('sportclubx-theme')).toBe('system');
     expect(document.documentElement.dataset['theme']).toBe('system');
   });
 });

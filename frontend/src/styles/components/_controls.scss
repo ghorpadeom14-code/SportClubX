@@ -188,8 +188,8 @@
 }
 
 .three-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.8rem, 2.2vw, 1.6rem); }
-@media (max-width: 720px) { .three-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 525px) { .three-grid { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .three-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .three-grid { grid-template-columns: 1fr; } }
 
 .search-input-wrap { position: relative; display: flex; align-items: center; }
 .search-icon { position: absolute; inset-inline-start: .75rem; color: var(--ink-muted); pointer-events: none; }

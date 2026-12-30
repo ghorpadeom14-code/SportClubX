@@ -16,7 +16,7 @@ import { Icon } from '../../shared/ui/icon';
       <img [src]="url" [alt]="alt()"
         [attr.width]="frame() === 'portrait' ? 480 : frame() === 'facility' ? 1200 : 1600"
         [attr.height]="frame() === 'portrait' ? 640 : frame() === 'facility' ? 800 : frame() === 'landscape' ? 900 : 1200"
-        [loading]="eager() ? 'eager' : 'lazy'"
+        [attr.loading]="eager() ? 'eager' : 'lazy'"
         decoding="async" (error)="failed.set(url)">
     } @else {
       <div class="fallback" aria-hidden="true">

@@ -2,13 +2,27 @@ import { TestBed } from '@angular/core/testing';
 import { ThemeControl } from './theme-control';
 
 describe('ThemeControl', () => {
+  const values = new Map<string, string>();
+
+  beforeEach(() => {
+    values.clear();
+    Object.defineProperty(document.defaultView!, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+        removeItem: (key: string) => values.delete(key),
+      },
+    });
+  });
+
   afterEach(() => {
-    localStorage.removeItem('sportclubx-theme');
+    document.defaultView!.localStorage.removeItem('sportclubx-theme');
     document.documentElement.removeAttribute('data-theme');
   });
 
   it('opens with keyboard, moves focus, updates the checked mode and restores focus', () => {
-    localStorage.setItem('sportclubx-theme', 'dark');
+    document.defaultView!.localStorage.setItem('sportclubx-theme', 'dark');
     const fixture = TestBed.createComponent(ThemeControl);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
@@ -45,6 +59,6 @@ describe('ThemeControl', () => {
     expect(document.activeElement).toBe(trigger);
     expect(light.getAttribute('aria-checked')).toBe('true');
     expect(dark.getAttribute('aria-checked')).toBe('false');
-    expect(localStorage.getItem('sportclubx-theme')).toBe('light');
+    expect(document.defaultView!.localStorage.getItem('sportclubx-theme')).toBe('light');
   });
 });

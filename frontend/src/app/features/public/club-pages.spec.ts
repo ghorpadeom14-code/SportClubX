@@ -80,8 +80,19 @@ describe('essential club pages', () => {
     }
     submit();
     expect(page.querySelector('main [role=status]')?.textContent).toContain('Online submission is unavailable');
+    expect(page.querySelector('main [role=status]')?.textContent).toContain('message was not sent');
+    page.querySelector<HTMLInputElement>('[formControlName="name"]')!.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    expect(page.querySelector('main [role=status]')).toBeNull();
     await harness.navigateByUrl('/about');
     expect(harness.routeNativeElement?.querySelector('main a[href="/sports"]')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('main a[href="/memberships"]')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('.about-image img')?.getAttribute('src')).toBe('images/sports/football.jpg');
+    const footer = harness.routeNativeElement!.querySelector('footer')!;
+    expect(footer.textContent).toContain('Developed by Om S Ghorpade');
+    for (const route of ['/sports', '/facilities', '/coaches', '/memberships', '/events', '/about', '/contact']) {
+      expect(footer.querySelector(`a[href="${route}"]`)).toBeTruthy();
+    }
     http.expectNone(() => true);
   });
 

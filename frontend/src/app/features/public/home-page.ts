@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { injectCatalogueMode } from '../../data-access/catalogue-mode';
 import { RouterLink } from '@angular/router';
 import { homeHero } from '../../data-access/media/club-media';
@@ -7,20 +7,17 @@ import { ScrollReveal } from '../../shared/motion/scroll-reveal';
 import { Spotlight } from '../../shared/motion/spotlight';
 import { TaglineMarquee } from '../../shared/motion/tagline-marquee';
 import { VideoBackground } from '../../shared/motion/video-background';
-import { CatalogueState } from '../../shared/ui/catalogue-state';
-import { Dialog } from '../../shared/ui/dialog';
 import { Icon } from '../../shared/ui/icon';
-import { Pagination } from '../../shared/ui/pagination';
 import { ToastService } from '../../shared/ui/toast';
+import type { AccordionItem } from '../../shared/components/accordion-gallery';
 import { CoachCard } from './coach-card';
-import { CoachPhoto } from './coach-photo';
+import { FeaturedSportsExplorer } from './featured-sports-explorer';
 import { FacilityCard } from './facility-card';
 import { EventCard } from './event-card';
 import { MembershipCard } from './membership-card';
 import { MembershipComparison } from './membership-comparison';
-import { SportCard } from './sport-card';
 import { LivePublicCatalogue } from './live-public-catalogue';
-import type { EventCardModel, MembershipTier, SportCardModel } from './public-preview';
+import type { EventCardModel, MembershipTier } from './public-preview';
 import { PublicPreviewData } from './public-preview-data';
 import { SportsPreviewState } from './sports-preview-state';
 
@@ -28,8 +25,8 @@ import { SportsPreviewState } from './sports-preview-state';
   selector: 'scx-home-page',
   providers: [SportsPreviewState, PublicPreviewData],
   imports: [
-    LivePublicCatalogue, RouterLink, FadeContentComponent, ScrollReveal, Spotlight, TaglineMarquee, VideoBackground, Dialog, Icon,
-    CatalogueState, Pagination, CoachCard, CoachPhoto, EventCard, FacilityCard, MembershipCard, MembershipComparison, SportCard,
+    LivePublicCatalogue, RouterLink, FadeContentComponent, ScrollReveal, Spotlight, TaglineMarquee, VideoBackground, Icon,
+    CoachCard, EventCard, FacilityCard, FeaturedSportsExplorer, MembershipCard, MembershipComparison,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',
@@ -41,14 +38,15 @@ export class HomePage {
   protected readonly hero = homeHero;
   protected readonly preview = injectCatalogueMode() === 'preview' ? inject(PublicPreviewData) : null;
   protected readonly selectedTier = signal<MembershipTier | null>(null);
-  protected readonly selectedSport = signal<SportCardModel | null>(null);
-  protected readonly autoPlaySport = signal(false);
-
-  protected showSport(sport: SportCardModel, dialog: Dialog, autoPlay = false): void {
-    this.autoPlaySport.set(autoPlay);
-    this.selectedSport.set(sport);
-    dialog.open();
-  }
+  protected readonly previewFeatured = computed<readonly AccordionItem[]>(() =>
+    this.preview?.sports.catalogue.rows().map(sport => ({
+      id: sport.id,
+      label: sport.name,
+      route: ['/sports', sport.id],
+      image: sport.photoUrl ?? sport.media?.poster,
+      category: sport.type,
+      description: sport.detail ?? sport.tagline,
+    })) ?? []);
 
   protected selectTier(tier: MembershipTier): void {
     this.selectedTier.update(selected => selected === tier ? null : tier);

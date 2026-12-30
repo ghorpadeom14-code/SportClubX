@@ -21,7 +21,7 @@ export interface FacilityPreview extends EditorialPreview {
       <article class="panel catalogue-card directory-card">
         @if (!failed() && item.image; as image) {
           <div class="card-media media-skeleton">
-            <img [src]="image.src" [alt]="image.alt" width="1200" height="800" loading="lazy" decoding="async" (error)="failed.set(true)">
+            <img [src]="image.src" [alt]="image.alt" width="1200" height="800" [attr.loading]="priority() ? 'eager' : 'lazy'" decoding="async" (error)="failed.set(true)">
           </div>
         } @else {
           <div class="card-media facility-placeholder" aria-hidden="true"><scx-icon name="court" /></div>
@@ -70,7 +70,7 @@ export interface FacilityPreview extends EditorialPreview {
     .facility-placeholder scx-icon { inline-size: 2.5rem; block-size: 2.5rem; }
     .directory-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .card-content { min-inline-size: 0; display: flex; flex-direction: column; align-items: start; gap: .5rem; padding: clamp(.9rem, 1.8vw, 1.35rem); }
-    .card-content .facility-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-block-start: auto; padding-block-start: .4rem; }
+    .card-content .facility-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .45rem; margin-block-start: auto; padding-block-start: .4rem; }
     .facility-actions .button { flex: 1 1 auto; }
     .card-content h3 { font: 700 1.85rem / 1.05 var(--font-display); }
     .card-content .muted { font-size: .86rem; }
@@ -83,7 +83,7 @@ export interface FacilityPreview extends EditorialPreview {
     ul { display: flex; flex-wrap: wrap; gap: .45rem .9rem; list-style: none; padding: 0; font-size: .82rem; }
     li { display: inline-flex; align-items: center; gap: .35rem; }
     li scx-icon { color: var(--accent-ink); }
-    @media (max-width: 640px) {
+    @media (max-width: 900px) {
       .directory-card { grid-template-columns: minmax(0, 1fr); }
       .card-content { padding: 1rem; }
       .card-media { inline-size: 100%; }
@@ -95,6 +95,7 @@ export class FacilityCard {
   readonly entry = input<FacilityEntry>();
   readonly facility = input<FacilityPreview>();
   readonly sports = input<readonly Pick<SportEntry, 'id' | 'name'>[]>([]);
+  readonly priority = input(false);
   protected readonly kinds = facilityKinds;
   protected readonly sportNames = computed(() => {
     const item = this.entry();

@@ -1,0 +1,68 @@
+.site-footer { background: var(--midnight-forest); color: var(--ink); }
+.footer-inner { padding-block: 2rem 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: start; gap: 1.25rem 2rem; }
+.footer-inner > div p { margin-block-start: .4rem; }
+.footer-inner nav { display: grid; grid-template-columns: repeat(4, minmax(0, max-content)); align-content: start; gap: .1rem 1.2rem; }
+.footer-inner a, .footer-inner p { color: var(--ink-muted); font-size: .8rem; }
+.footer-inner a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.footer-inner a:hover { color: var(--electric-lime); }
+.footer-bottom { border-top: 1px solid rgb(220 239 232 / 18%); }
+.footer-bottom .container { display: flex; justify-content: center; padding-block: .85rem 1rem; }
+.footer-bottom p { color: var(--soft-mint); font-size: .76rem; font-weight: 650; text-align: center; }
+
+.about-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  align-items: center;
+  gap: clamp(1.25rem, 4vw, 3.5rem);
+  padding: clamp(1.2rem, 4vw, 3.25rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, var(--surface-muted), var(--surface) 66%);
+}
+.about-hero-copy { display: grid; justify-items: start; gap: .9rem; }
+.about-hero-copy .display-title { max-inline-size: 11ch; font-size: clamp(3.5rem, 7vw, 6.25rem); }
+.about-hero-copy > p:not(.kicker) { max-inline-size: 48ch; }
+.about-image { inline-size: 100%; max-block-size: 30rem; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-md); }
+.about-image img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center; }
+.about-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block-start: .45rem; }
+.about-offerings { padding-block: var(--section-space); }
+.about-card { display: flex; min-block-size: 15rem; flex-direction: column; align-items: flex-start; gap: .65rem; padding: clamp(1rem, 2.4vw, 1.6rem); }
+.about-index { color: var(--accent-ink); font: 800 2.2rem / 1 var(--font-display); }
+.about-card h3 { font: 750 1.65rem / 1.05 var(--font-display); text-transform: uppercase; }
+.about-card p { color: var(--ink-muted); font-size: .87rem; }
+.about-card .text-link { margin-block-start: auto; }
+.about-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; padding: clamp(1.1rem, 3vw, 2rem); }
+.about-next h2 { margin-block: .4rem; font: 800 clamp(2rem, 4vw, 3.5rem) / 1 var(--font-display); text-transform: uppercase; }
+.about-next .muted { max-inline-size: 54ch; }
+
+.contact-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.85rem, 2vw, 1.4rem); }
+.contact-options, .contact-form-panel { display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; }
+.contact-options nav { display: grid; inline-size: 100%; margin-block: .2rem; }
+.contact-options .text-link { justify-content: space-between; border-block-end: 1px solid var(--border); }
+.contact-unavailable { margin-block-start: auto; padding-block-start: .9rem; color: var(--ink-muted); font-size: .8rem; }
+.contact-form { display: grid; align-self: stretch; gap: .55rem; margin-block-start: .35rem; }
+.contact-form label { margin-block-start: .35rem; font-size: .83rem; font-weight: 750; }
+.contact-form .control { inline-size: 100%; min-inline-size: 0; }
+.contact-form textarea { min-block-size: 8rem; resize: vertical; }
+.contact-form .button { justify-self: start; margin-block-start: .45rem; }
+.field-error { color: var(--danger); font-size: .78rem; }
+.draft-status { padding: .7rem .8rem; border-inline-start: 3px solid var(--accent-ink); border-radius: var(--radius-sm); background: var(--surface-muted); font-size: .82rem; }
+
+@media (max-width: 900px) {
+  .footer-inner { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .footer-inner nav[aria-label='Your portals'] { grid-column: 2; }
+}
+@media (max-width: 720px) {
+  .about-hero { grid-template-columns: minmax(0, 1fr); }
+  .about-hero-copy .display-title { max-inline-size: 12ch; }
+  .about-image { aspect-ratio: 16 / 10; max-block-size: 24rem; }
+  .about-card { min-block-size: 0; }
+  .contact-layout { grid-template-columns: minmax(0, 1fr); }
+  .contact-unavailable { margin-block-start: .2rem; }
+}
+@media (max-width: 525px) {
+  .footer-inner { grid-template-columns: 1fr; gap: .8rem; }
+  .footer-inner nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .8rem; }
+  .footer-inner nav[aria-label='Your portals'] { grid-column: auto; }
+  .footer-inner nav a { min-inline-size: 0; }
+}

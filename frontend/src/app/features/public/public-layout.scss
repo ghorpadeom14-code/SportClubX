@@ -52,13 +52,6 @@
 .mobile-auth-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border); }
 .mobile-auth-actions .button { flex: 1 1 8rem; }
 
-.site-footer { background: var(--midnight-forest); color: var(--ink); }
-.footer-inner { padding-block: 2rem 2.5rem; display: flex; flex-wrap: wrap; gap: 1.4rem 2.5rem; justify-content: space-between; }
-.footer-inner nav { display: flex; flex-wrap: wrap; align-content: start; gap: .5rem 1.2rem; }
-.footer-inner a, .footer-inner p { color: var(--ink-muted); font-size: .8rem; }
-.footer-inner a { display: inline-flex; align-items: center; min-block-size: 44px; }
-.footer-inner a:hover { color: var(--electric-lime); }
-
 @media (max-width: 1160px) {
   .desktop-nav, .login-link { display: none; }
   .mobile-menu { display: inline-flex; }

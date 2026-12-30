@@ -1,13 +1,13 @@
 import { Injectable, computed, inject, type Signal } from '@angular/core';
 import {
-  CoachesCatalogue, EventsCatalogue, FacilitiesCatalogue, MembershipPlansCatalogue, SportsCatalogue,
+  CoachesCatalogue, EventsCatalogue, FacilitiesCatalogue, MembershipPlansCatalogue,
 } from '../../data-access/state/published-catalogues';
 import type { CatalogueStatus } from '../../data-access/state/cursor-catalogue';
 import type { FacilityKind } from '../../data-access/models/catalogue';
 import type { PublicEvent } from '../../data-access/models/events';
 import type { PlanCode, PlanVersion } from '../../data-access/models/finance';
 import type { ResultsState } from '../../shared/ui/catalogue-state';
-import { publishedCoach, publishedFacility, publishedSportCard } from './directory-data';
+import { publishedCoach, publishedFacility } from './directory-data';
 import { originalCataloguePhoto } from './original-catalogue-photo';
 import type { EventCardModel, MembershipCardModel, MembershipTier } from './public-preview';
 
@@ -63,10 +63,6 @@ const eventStatuses: Record<PublicEvent['status'], string> = {
 
 @Injectable()
 export class LiveCatalogueData {
-  private readonly sportsStore = inject(SportsCatalogue).catalogue;
-
-  readonly sports = { ...this.sportsStore, ...projectCatalogue(this.sportsStore, publishedSportCard) };
-
   readonly facilities = projectCatalogue(inject(FacilitiesCatalogue).catalogue, publishedFacility);
 
   readonly coaching = projectCatalogue(inject(CoachesCatalogue).catalogue, publishedCoach);
@@ -75,7 +71,7 @@ export class LiveCatalogueData {
   readonly events = projectCatalogue(inject(EventsCatalogue).catalogue, publishedEvent);
 
   constructor() {
-    for (const catalogue of [this.sports, this.facilities, this.coaching, this.plans, this.events]) catalogue.load();
+    for (const catalogue of [this.facilities, this.coaching, this.plans, this.events]) catalogue.load();
   }
 }
 

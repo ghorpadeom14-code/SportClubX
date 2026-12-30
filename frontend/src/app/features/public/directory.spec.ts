@@ -282,6 +282,7 @@ describe('public directory routes', () => {
     harness.detectChanges();
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.querySelector('scx-sport-card h3')?.textContent).toContain('Published tennis');
+    expect(harness.routeNativeElement?.querySelector('scx-sport-card scx-coach-photo img')?.getAttribute('loading')).toBe('eager');
     expectOriginal(harness, 'scx-sport-card scx-coach-photo img', '/images/originals/sports/tennis.png');
     expectOriginal(harness, 'scx-accordion-gallery img', '/images/originals/sports/tennis.png');
     expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery h3')?.textContent).toContain('Published tennis');
@@ -420,10 +421,28 @@ describe('public directory routes', () => {
     expect(text(harness)).toContain('Published tennis');
     expect(text(harness)).toContain('Second program');
     expectOriginal(harness, 'scx-video-background img', '/images/originals/sports/tennis.png');
+    expect(harness.routeNativeElement?.querySelector('scx-video-background img')?.getAttribute('loading')).toBe('eager');
     expect(harness.routeNativeElement?.querySelector('#programs img')?.getAttribute('src')).toBe(photoUrl);
     expect(harness.routeNativeElement?.querySelector('a[href="/facilities/main-court"]')).toBeTruthy();
     expect(harness.routeNativeElement?.querySelector('a[href="/coaches/coach-profile"]')).toBeTruthy();
     expect(harness.routeNativeElement?.querySelector('a[href="/member?section=training"]')).toBeTruthy();
+    http.verify();
+  });
+
+  it('renders a sport without cinematic media in the constrained still-image frame', async () => {
+    const http = setup('live');
+    const harness = await open('/sports/badminton');
+    http.expectOne(api + 'sports/badminton/').flush({ ...publishedSport, slug: 'badminton', name: 'Badminton' });
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(api + 'programs/?sportId=82').flush(emptyPage);
+    });
+    http.expectOne(api + 'facilities/?sportId=82&limit=4').flush(emptyPage);
+    http.expectOne(api + 'coaches/?sportId=82&limit=4').flush(emptyPage);
+    await harness.fixture.whenStable();
+    const image = harness.routeNativeElement?.querySelector('.detail-image--sport img');
+    expect(image?.getAttribute('src')).toBe('/images/originals/sports/badminton.png');
+    expect(image?.getAttribute('alt')).toBe('Badminton');
     http.verify();
   });
 
@@ -494,12 +513,14 @@ describe('public directory routes', () => {
     const http = setup('live');
     const harness = await open('/');
     const requests = http.match(request => request.url.startsWith(api));
-    expect(requests.some(request => request.request.url === api + 'sports/')).toBe(true);
+    expect(requests.some(request => request.request.url === api + 'sports/' && request.request.params.get('limit') === '100')).toBe(true);
     for (const request of requests) {
-      request.flush({ items: request.request.url === api + 'sports/' ? [publishedSport] : [], nextCursor: null });
+      request.flush({ items: request.request.url === api + 'sports/' && request.request.params.get('limit') === '100' ? [publishedSport] : [], nextCursor: null });
     }
+    await vi.waitFor(() => expect(harness.routeNativeElement?.querySelector('scx-accordion-gallery img')).toBeTruthy());
+    await harness.fixture.whenStable();
     harness.detectChanges();
-    expectOriginal(harness, '#sports scx-sport-card img', '/images/originals/sports/tennis.png');
+    expectOriginal(harness, '#sports scx-accordion-gallery img', '/images/originals/sports/tennis.png');
     http.verify();
   });
 
@@ -507,12 +528,21 @@ describe('public directory routes', () => {
     const http = setup('live');
     const harness = await open('/coaches');
     const photoUrl = '/api/v1/public/coaches/23/photo/?v=' + 'b'.repeat(32);
+    const newCoachPhoto = '/api/v1/public/coaches/24/photo/?v=' + 'c'.repeat(32);
     http.expectOne(api + 'coaches/').flush({
-      items: [{ ...publishedCoach, slug: 'kabir-malhotra', photoUrl }, { ...publishedCoach, id: '24', displayName: 'New coach' }],
+      items: [
+        { ...publishedCoach, slug: 'kabir-malhotra', photoUrl },
+        { ...publishedCoach, id: '24', displayName: 'New coach', photoUrl: newCoachPhoto },
+        { ...publishedCoach, id: '25', displayName: 'Coach without media', photoUrl: undefined },
+      ],
       nextCursor: null,
     });
     http.expectOne(api + 'sports/?limit=100').flush({ items: [publishedSport], nextCursor: null });
     await harness.fixture.whenStable();
+    const coachImages = harness.routeNativeElement!.querySelectorAll('scx-coach-card scx-coach-photo img');
+    expect(coachImages[0].getAttribute('loading')).toBe('eager');
+    expect(coachImages[1].getAttribute('loading')).toBe('lazy');
+    expect(coachImages[1].getAttribute('src')).toBe(newCoachPhoto);
     expectOriginal(harness, 'scx-coach-card:first-of-type img', '/images/originals/coaches/kabir-malhotra.png');
     expect(harness.routeNativeElement?.querySelectorAll('scx-coach-card .fallback')).toHaveLength(2);
     http.verify();
@@ -561,10 +591,18 @@ describe('public directory routes', () => {
     expect(cards[1].querySelector('article')?.classList.contains('catalogue-spotlight')).toBe(false);
     expect(cards[0].querySelector('img')?.getAttribute('src')).toBe('/images/originals/facilities/badminton-court-01.webp');
     expect(cards[1].querySelector('img')?.getAttribute('src')).toBe(futureFacility.photoUrl);
+    expect(cards[0].querySelector('img')?.getAttribute('loading')).toBe('eager');
+    expect(cards[1].querySelector('img')?.getAttribute('loading')).toBe('lazy');
     expect(cards[1].textContent).toContain('Published tennis');
     expect(cards[1].querySelector('a[href="/member?section=reservations"]')?.textContent).toContain('Book facility');
     expect(cards[0].querySelector('a[href="/member?section=reservations"]')).toBeNull();
     expect(cards[1].querySelector('a[href="/facilities/new-facility"]')).toBeTruthy();
+    const book = cards[1].querySelector<HTMLAnchorElement>('a[href="/member?section=reservations"]')!;
+    cards[1].querySelector('article')!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    cards[1].querySelector('article')!.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
+    book.focus();
+    expect(book.isConnected).toBe(true);
+    expect(book.getAttribute('href')).toBe('/member?section=reservations');
     http.verify();
   });
 });

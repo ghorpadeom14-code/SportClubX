@@ -78,7 +78,7 @@ describe('public catalogue data integration', () => {
   }
 
   function sportsNames(page: HTMLElement): readonly string[] {
-    return Array.from(page.querySelectorAll('scx-sport-card h3'), heading => heading.textContent!.trim());
+    return Array.from(page.querySelectorAll('#sports scx-accordion-gallery h3 button'), heading => heading.textContent!.trim());
   }
 
   afterEach(() => vi.useRealTimers());
@@ -86,6 +86,7 @@ describe('public catalogue data integration', () => {
   it('renders the existing preview and never requests business endpoints', async () => {
     const http = start('preview');
     const harness = await RouterTestingHarness.create('/');
+    harness.detectChanges();
     const page = harness.routeNativeElement!;
     expect(sportsNames(page)).toEqual(['Tennis', 'Basketball', 'Football']);
     expect(page.querySelector('#facilities')?.textContent).toContain('Booking schedule pending');
@@ -99,10 +100,11 @@ describe('public catalogue data integration', () => {
   it('renders only published HTTP records in all five live sections', async () => {
     const http = start('live');
     const harness = await RouterTestingHarness.create('/');
+    TestBed.tick();
     const page = harness.routeNativeElement!;
-    expect(page.querySelector('#sports [role=status]')?.textContent).toContain('Loading sports');
+    expect(page.querySelector('#sports [role=status]')?.textContent).toContain('Loading published sports');
 
-    http.expectOne(sportsUrl).flush({ items: [tennis, climbing], nextCursor: null });
+    http.expectOne(sportsUrl + '?limit=100').flush({ items: [tennis, climbing], nextCursor: null });
     http.expectOne(publicApi + 'facilities/').flush({
       items: [{ id: '11', slug: 'east-court', name: 'East Court', kind: 'COURT', capacity: 9, memberBookable: true, sportIds: [] }],
       nextCursor: null,
@@ -122,10 +124,12 @@ describe('public catalogue data integration', () => {
         capacity: 12, requiresMembership: false }],
       nextCursor: null,
     });
+    TestBed.tick();
     harness.detectChanges();
 
+    await vi.waitFor(() => expect(sportsNames(page)).toEqual(['Published tennis', 'Climbing']));
     expect(sportsNames(page)).toEqual(['Published tennis', 'Climbing']);
-    expect(page.querySelectorAll('#sports scx-sport-card img')).toHaveLength(1);
+    expect(page.querySelectorAll('#sports scx-accordion-gallery img')).toHaveLength(1);
     expect(page.querySelector('#sports img')?.getAttribute('src')).toBe('/images/originals/sports/tennis.png');
     expect(page.querySelector('#facilities')?.textContent).toContain('East Court');
     expect(page.querySelector('#coaches')?.textContent).toContain('Level 2');
@@ -140,10 +144,11 @@ describe('public catalogue data integration', () => {
   it('keeps live transport and permission errors visible, then retries without using fixtures', async () => {
     const http = start('live');
     const harness = await RouterTestingHarness.create('/');
+    TestBed.tick();
     const page = harness.routeNativeElement!;
 
     vi.useFakeTimers();
-    http.expectOne(sportsUrl).flush(
+    http.expectOne(sportsUrl + '?limit=100').flush(
       { code: 'validation_error', message: 'Review filters.', requestId: 'test-validation' },
       { status: 422, statusText: 'Unprocessable Content' },
     );
@@ -158,65 +163,54 @@ describe('public catalogue data integration', () => {
     http.expectOne(publicApi + 'facilities/').error(new ProgressEvent('error'));
     http.expectOne(publicApi + 'coaches/').error(new ProgressEvent('timeout'));
     vi.useRealTimers();
+    TestBed.tick();
     harness.detectChanges();
 
     for (const [id, message] of [
-      ['sports', 'Review filters'], ['facilities', 'could not be reached'], ['coaches', 'did not respond in time'],
+      ['facilities', 'could not be reached'], ['coaches', 'did not respond in time'],
       ['events', 'Sign in to continue'], ['membership', 'do not have access'],
     ]) {
       expect(page.querySelector(`#${id} [role=alert]`)?.textContent).toContain(message);
     }
+    expect(page.querySelector('#sports [role=alert]')?.textContent).toContain('All published sports could not be loaded');
     expect(sportsNames(page)).toEqual([]);
     expect(page.textContent).not.toContain('Meera Rao');
 
-    page.querySelector<HTMLButtonElement>('#sports .catalogue-actions > button')!.click();
-    http.expectOne(sportsUrl).flush(emptyPage);
+    page.querySelector<HTMLButtonElement>('#sports .featured-error button')!.click();
+    TestBed.tick();
+    http.expectOne(sportsUrl + '?limit=100').flush(emptyPage);
+    TestBed.tick();
+    await vi.waitFor(() => expect(page.querySelector('#sports')?.textContent).toContain('No sports are currently published'));
     harness.detectChanges();
     expect(page.querySelector('#sports [role=alert]')).toBeNull();
-    expect(page.querySelector('#sports scx-preview-state')?.textContent).toContain('No sports found');
+    expect(page.querySelector('#sports')?.textContent).toContain('No sports are currently published');
     http.verify();
   });
 
-  it('debounces search, cancels stale requests, and resets cursor on filter and sort changes', async () => {
+  it('loads every cursor page for the homepage Explorer and exposes each published sport', async () => {
     const http = start('live');
     const harness = await RouterTestingHarness.create('/');
+    TestBed.tick();
     const page = harness.routeNativeElement!;
-    const initial = http.expectOne(sportsUrl);
     finishOtherCatalogues(http);
-
-    vi.useFakeTimers();
-    const search = page.querySelector<HTMLInputElement>('#sports input[type=search]')!;
-    search.value = 'cl';
-    search.dispatchEvent(new Event('input'));
-    expect(initial.cancelled).toBe(true);
-    search.value = 'climbing';
-    search.dispatchEvent(new Event('input'));
-    vi.runOnlyPendingTimers();
-    http.expectOne(sportsUrl + '?q=climbing').flush({ items: [climbing], nextCursor: 'opaque+next' });
+    const first = http.expectOne(sportsUrl + '?limit=100');
+    const records = Array.from({ length: 5 }, (_, index) => ({
+      ...tennis, id: String(60 + index), slug: 'published-sport-' + index, name: 'Published sport ' + index,
+    }));
+    first.flush({ items: records.slice(0, 3), nextCursor: 'more-sports' });
+    http.expectOne(sportsUrl + '?limit=100&cursor=more-sports').flush({ items: records.slice(3), nextCursor: null });
+    TestBed.tick();
+    await vi.waitFor(() => expect(sportsNames(page)).toEqual(['Published sport 0', 'Published sport 1', 'Published sport 2']));
     harness.detectChanges();
-    expect(sportsNames(page)).toEqual(['Climbing']);
-
-    const next = page.querySelectorAll<HTMLButtonElement>('#sports nav button')[1];
+    expect(sportsNames(page)).toEqual(['Published sport 0', 'Published sport 1', 'Published sport 2']);
+    const next = page.querySelector<HTMLButtonElement>('#sports .featured-controls button[aria-label="Show more sports"]')!;
     next.click();
-    const pending = http.expectOne(req => req.params.get('cursor') === 'opaque+next');
-
-    const category = page.querySelector<HTMLInputElement>('#sports input[type=text]')!;
-    category.value = 'Indoor ';
-    category.dispatchEvent(new Event('input'));
     harness.detectChanges();
-    expect(category.value).toBe('Indoor ');
-    expect(pending.cancelled).toBe(true);
-    category.value += 'courts';
-    category.dispatchEvent(new Event('input'));
-    const sort = page.querySelector<HTMLSelectElement>('#sports select')!;
-    sort.value = '-name';
-    sort.dispatchEvent(new Event('change'));
-    vi.runOnlyPendingTimers();
-    http.expectOne(req => req.url === sportsUrl && req.params.get('q') === 'climbing' &&
-      req.params.get('category') === 'Indoor courts' && req.params.get('sort') === '-name' && !req.params.has('cursor'))
-      .flush({ items: [climbing], nextCursor: null });
+    expect(sportsNames(page)).toEqual(['Published sport 1', 'Published sport 2', 'Published sport 3']);
+    next.click();
     harness.detectChanges();
-    expect(page.querySelector('#sports nav')).toBeNull();
+    expect(sportsNames(page)).toEqual(['Published sport 2', 'Published sport 3', 'Published sport 4']);
+    expect(page.querySelector('#sports .featured-controls [role=status]')?.textContent).toContain('Showing 3–5 of 5');
     http.verify();
   });
 
